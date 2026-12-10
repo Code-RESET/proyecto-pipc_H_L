@@ -59,7 +59,7 @@ test('PDF con texto: se lee', async () => {
 test('PDF escaneado: NUNCA se da por leído', async () => {
   const r = await leer('Organigrama_escaneado_EJEMPLO.pdf');
   assert.equal(r.estado, 'escaneado'); assert.equal(r.anexoId, 'B');
-  assert.match(r.detalle, /Evaluación manual/);
+  assert.match(r.detalle, /Leer con OCR|a mano/);
 });
 
 test('archivo dañado: estado error, sin romper la app', async () => {
@@ -73,8 +73,21 @@ test('formato antiguo .doc: no soportado, con instrucción', async () => {
 });
 
 test('archivo demasiado grande se rechaza sin leerlo', async () => {
-  const r = await L.analizarArchivo('enorme.pdf', 60 * 1024 * 1024, () => { throw new Error('no debió leerse'); }, anexos, libs);
-  assert.equal(r.estado, 'error'); assert.match(r.detalle, /50 MB/);
+  const nunca = () => { throw new Error('no debió leerse'); };
+  const pdf = await L.analizarArchivo('enorme.pdf', 300 * 1024 * 1024, nunca, anexos, libs);
+  assert.equal(pdf.estado, 'error'); assert.match(pdf.detalle, /250 MB/);
+  const docx = await L.analizarArchivo('enorme.docx', 60 * 1024 * 1024, nunca, anexos, libs);
+  assert.equal(docx.estado, 'error'); assert.match(docx.detalle, /50 MB/);
+});
+
+test('rangos de páginas para el reporte de OCR', () => {
+  assert.equal(L.rangos([1, 2, 3, 7, 8, 10]), '1-3, 7-8, 10');
+  assert.equal(L.rangos([]), '');
+});
+
+test('anexos detectados dentro de un PDF con OCR cuentan como entregados', () => {
+  const faltan = L.anexosFaltantes([{ anexoId: null, anexosEnPaginas: { CROQUIS: [2], CARTA: [1] } }], anexos).map(a => a.id);
+  assert.ok(!faltan.includes('CROQUIS') && !faltan.includes('CARTA') && faltan.includes('P'));
 });
 
 test('anexos faltantes', async () => {
