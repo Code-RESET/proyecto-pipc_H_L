@@ -1,0 +1,3056 @@
+{
+  "version": "2027-OOAD-COAH",
+  "fuente": "PIPC_2027_TABLA_EXCEL_actualizado_1.xlsx (Apéndice A de la especificación v1.0)",
+  "totalSecciones": 41,
+  "totalPuntos": 462,
+  "notasGeneralesOOAD": [
+    "ANEXAR ACTA DE APOYO DEL INMUEBLE O INMUEBLES EN CUESTION.",
+    "TODOS LOS PLANOS O CROQUIS DEBERAN SER A PIE DE CALLE. INCLUIR RIESGOS EXTERNOS Y RUTAS DE EVACUACION, IDENTIFICAR SEDES DE APOYO",
+    "RIESGOS INTERNOS Y EXTERNOS.",
+    "LLENAR A MANO POR EL INTERESADO O ACOMPAÑANTE. EN UNIDADES NO MEDICAS EL REGISTRO ES PARA TODOS.",
+    "SE SOLICITA QUE DENTRO DEL PLAN INTERNO DE PROTECCION CIVIL 2027, INCLUYAN LA DOCUMENTACION COMPLETA DE LA REALIZACION DEL 1ER SIMULACRO BIMESTRAL 2027",
+    "La cedula de evaluacion documental del programa interno de proteccion civil debera entregarse debidamente",
+    "LAS MEDIDAS DE AUTO PROTECCION, SE DEBEN CONSIDERAR LAS MAS IMPORTANTES, RELEVANTES DE LAS METEOROLOGICAS DE DAÑO DE ANALISIS MESERI, T. FINE, MOSLER.",
+    "REFERENCIARSE EN LAS CIRCULARES/OFICIOS DEL CLIMA.",
+    "NO APLICA CENIZA VOLCANICA, ERUPCION VOLVANICA, HURACANES, TSUNAMIS, SISMOS, ETC.",
+    "SON EMERGENCIAS QUE NO SE DAN EN EL ESTADO DE COAHUILA.",
+    "EVALUAR DAÑOS.",
+    "AFECTACION A LA POBLACION DEL INMUEBLE",
+    "AFECTACION AL PATRIMONIO INSTITUCIONAL",
+    "AFECTACION A LA CONTINUIDAD DE OPERACIONES DEL INMUEBLE",
+    "AFECTACION A LOS SISTEMAS CRITICOS ( SERVICIOS BASICOS, AGUA, LUZ, INTERNET, PERSONAL DE TRABAJO)",
+    "SOLO LOS APLICABLES CON EL NIVEL DE RIESGO ACORDE A SU UNIDAD.",
+    "LLENAR CEDULA A MANO",
+    "REVISAR DETENIDAMENTE LA SUMATORIA",
+    "NO ABREVIAR EL NOMBRE DE LA UNIDAD",
+    "COLOCAR LAS CON \"X\"",
+    "COLOCAR EL DOMICILIO CORRECTAMENTE Y CON TODOS LOS DATOS",
+    "NOTA.- BRIGADISTAS CUENTA COMO TRABAJADORES. NO PUEDE HABER MAS BRIGADISTAS QUE TRABAJADORES. SON LOS MISMOS. EJEMPLO. 2 BRIGADISTAS, 8 TRABAJADORES. NUMERO TOTAL DE TRABAJORES 10.",
+    "LLENAR MINUTA DE TRABAJO Y ASISTENCIA CON EL FORMATO INSTITUCIONAL, MARCANDO LOS PUNTOS Y ACUERDOS TRATADOS.",
+    "ANEXO \"D\" EN EL DOCUMENTO \"D2\", VIENE LA HOJA DE CALCULO PARA ESTABLECER LA CARGA DE FUEGO.",
+    "TODOS LOS NUMEROS DE EMERGENCIA ES 911 Y OTROS APLIQUE EL TELEFONO CORRESPONDIENTE.",
+    "TODOS LOS PLANOS O CROQUIS DEBERAN SER A PIE DE CALLE",
+    "FOTOGRAFIA VISIBLE DE LA UNIDAD.",
+    "NOMBRE LA UNIDAD SIN ABREVIAR"
+  ],
+  "secciones": [
+    {
+      "id": "S01",
+      "titulo": "PRESIDENTE/DIRECTOR DE LA UNIDAD UNIDAD INTERNA DE PROTECCION CIVIL ( NOMBRE DE LA UNIDAD)",
+      "items": [
+        {
+          "id": "S01.01",
+          "texto": "FOTOGRAFIA VISIBLE DE LA UNIDAD",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S01.02",
+          "texto": "NOMBRE Y NUMERO DE UNIDAD",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S01.03",
+          "texto": "DOMICILIO, CALLE, NUMERO. COLONIA, C.P., MUNICIPIO, ESTADO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S01.04",
+          "texto": "MISION Y VISION DEL IMSS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S01.05",
+          "texto": "FECHA ELABORACION PIPC",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S01.06",
+          "texto": "FECHA VIGENCIA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S01.07",
+          "texto": "FIRMA PRESIDENTE UNIDAD",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S01.08",
+          "texto": "FIRMA COORDINADOR OPERATIVO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S01.09",
+          "texto": "FIRMA ELABORO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S01.10",
+          "texto": "FIRMA JEFE DE OFICINA DE PC",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S02",
+      "titulo": "CARTA DE CORRESPONSABILIDAD. SI EL PIPC NO CUMPLE, DEBE ELABORSE UN ACTA ADM PARA SUBSANAR OBSERVACIONES EN UN PLAZO MAX DE 15 DIAS NATURALES",
+      "items": [
+        {
+          "id": "S02.01",
+          "texto": "LA FECHA DE LA CARTA DEBE CORRESPONDER AL AÑO DEL PIPC",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S02.02",
+          "texto": "EL SEGUNDO PARRAFO DEBE CONTENER LOS DATOS REQUERIDOS DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S02.03",
+          "texto": "LA CARTA DEBE MENCIONAR EXPRESAMENTE QUE EL PIPC CUMPLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S02.04",
+          "texto": "DEBE CONTAR SIN EXCEPCION CON TODAS LAS FIRMAS SOLICITADAS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S02.05",
+          "texto": "DEBE ENVIARSE ESCANEADA, NO FOTOS, NI IMÁGENES PEGADAS EN WORD",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S02.06",
+          "texto": "LA CARTA DEBE ESTAR IFISICAMENTE INTEGRADA EN EL PICP DEL INMUEBLE Y EN OIFCINA DE PC",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S02.07",
+          "texto": "LA PRESENTANCION IDENTIFICA COMO FIRMANTES A LA UIPC DEL INMUEBLE Y AL JEFE LA OFICINA DE PC",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S03",
+      "titulo": "PROGRAMA ANUAL DE AUTO - VERIFICACION PIPC 2027",
+      "items": [
+        {
+          "id": "S03.01",
+          "texto": "NOMBRE Y NUMERO DE UNIDAD",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S03.02",
+          "texto": "DOMICILIO, CALLE, NUMERO. COLONIA, C.P., MUNICIPIO, ESTADO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S03.03",
+          "texto": "FECHA ELABORACION CEDULA PIPC",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S03.04",
+          "texto": "NOMBREY CARGO DEL EVALUADOR",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S03.05",
+          "texto": "FIRMA DEL EVALUADOR",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S03.06",
+          "texto": "RESULTADO CEDULA DE EVALUACION PIPC",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S04",
+      "titulo": "UNIDAD INTERNA DE PROTECCION CIVIL. A) ACTA CONSTITUTIVA DE LA UNIDAD INTERNA DE PROTECCION CIVIL ANEXO B4",
+      "items": [
+        {
+          "id": "S04.01",
+          "texto": "NOMBRE DE LA CIUDAD Y ESTADO SIN ABREVIATURAS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S04.02",
+          "texto": "HORA QUE INICIA LA REUNION",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S04.03",
+          "texto": "DIA, MES Y AÑO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S04.04",
+          "texto": "NOMBRE Y NUMERO DE UNIDAD",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S04.05",
+          "texto": "DOMICILIO, CALLE, NUMERO. COLONIA, C.P., MUNICIPIO, ESTADO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S04.06",
+          "texto": "LUGAR ESPECIFICO DE REUNION",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S04.07",
+          "texto": "NOMBRE DE QUIEN ENCABEZA EL CENTRO LABORAL Y CONVOCA LA REUNION",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S04.08",
+          "texto": "CARGO DE QUIEN ENCABEZA EL CENTRO LABORAL Y CONVOCA LA REUNION",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S04.09",
+          "texto": "NOMBRE DEL PRESIDENTE DE LA UIPC",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S04.10",
+          "texto": "NOMBRE DEL COORDINADOR OPERATIVO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S04.11",
+          "texto": "NOMBRE DE JEFES DE SERVICIO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S04.12",
+          "texto": "HORA QUE TERMINA LA REUINON",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S04.13",
+          "texto": "NOMBRE DE LAS AUTORIDADES POR TURNOS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S04.14",
+          "texto": "FIRMAS DE TODOS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S04.15",
+          "texto": "INTEGRAR ACTA ORIGINAL FIRMADA",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S05",
+      "titulo": "ORGANIGRAMA ANEXO B",
+      "items": [
+        {
+          "id": "S05.01",
+          "texto": "NOMBRE DEL PRESIDENTE Y FIRMA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S05.02",
+          "texto": "NOMBRE DEL COORDINADOR Y FIRMA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S05.03",
+          "texto": "COORDINADOR DE BRIGADA",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S06",
+      "titulo": "CALENDARIO DE ACTIVIDADES ANEXO C",
+      "items": [
+        {
+          "id": "S06.01",
+          "texto": "OOAD ESTATAL COAHUILA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S06.02",
+          "texto": "NOMBRE Y NUMERO DE UNIDAD",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S06.03",
+          "texto": "FECHA DE ELABORACION DE CALENDARIO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S06.04",
+          "texto": "ACTIVIDAD QUE SE REALIZARA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S06.05",
+          "texto": "DIA QUE SE REALIZARA LA ACTIVIDAD",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S06.06",
+          "texto": "NOMBRE DEL PRESIDENTE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S06.07",
+          "texto": "NOMBRE DEL COORDINADOR",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S06.08",
+          "texto": "NOMBRE COORDINADORES DE BRIGADAS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S06.09",
+          "texto": "SELLO DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S07",
+      "titulo": "DIRECTORIO DEL CUERPO DE GOBIERNO ANEXO C.4",
+      "items": [
+        {
+          "id": "S07.01",
+          "texto": "NOMBRE Y CARGO DE LAS AUTORIDADES",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S07.02",
+          "texto": "TELEFONO DIRECTO PERSONAL",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S07.03",
+          "texto": "TELEFONO DIRECTO DE LA UNIDAD",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S07.04",
+          "texto": "EXTENSIONES DE LA UNIDAD",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S08",
+      "titulo": "DIRECTORIO DE LOS INTEGRANTES DE LA UNIDAD INTERNA DE PROTECCION CIVIL ANEXO C.5",
+      "items": [
+        {
+          "id": "S08.01",
+          "texto": "NOMBRE Y CARGO DE LAS AUTORIDADES",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S08.02",
+          "texto": "UBICACIÓN DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S08.03",
+          "texto": "TELEFONO DIRECTO DE LA UNIDAD Y EXTENSION",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S08.04",
+          "texto": "CORREO INSTITUCIONAL",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S09",
+      "titulo": "TURNO MATUTINO",
+      "items": [
+        {
+          "id": "S09.01",
+          "texto": "BRIGADA (SON 6 TIPOS DE BRIGADA MAS LA ESPECIAL)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S09.02",
+          "texto": "TURNO MATUTINO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S09.03",
+          "texto": "COORDINADOR DE BRIGADA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S09.04",
+          "texto": "NOMBRE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S09.05",
+          "texto": "MATRICULA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S09.06",
+          "texto": "UBICACIÓN EN EL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S09.07",
+          "texto": "TELFONO O EXTENSION",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S09.08",
+          "texto": "CORREO INSTITUCIONAL",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S10",
+      "titulo": "TURNO VESPERTINO",
+      "items": [
+        {
+          "id": "S10.01",
+          "texto": "BRIGADA (SON 6 TIPOS DE BRIGADA MAS LA ESPECIAL)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S10.02",
+          "texto": "TURNO VESPERTINO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S10.03",
+          "texto": "COORDINADOR DE BRIGADA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S10.04",
+          "texto": "NOMBRE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S10.05",
+          "texto": "MATRICULA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S10.06",
+          "texto": "UBICACIÓN EN EL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S10.07",
+          "texto": "TELFONO O EXTENSION",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S10.08",
+          "texto": "CORREO INSTITUCIONAL",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S11",
+      "titulo": "TURNO NOCTURNO",
+      "items": [
+        {
+          "id": "S11.01",
+          "texto": "BRIGADA (SON 6 TIPOS DE BRIGADA MAS LA ESPECIAL)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S11.02",
+          "texto": "TURNO NOCTURNO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S11.03",
+          "texto": "COORDINADOR DE BRIGADA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S11.04",
+          "texto": "NOMBRE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S11.05",
+          "texto": "MATRICULA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S11.06",
+          "texto": "UBICACIÓN EN EL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S11.07",
+          "texto": "TELFONO O EXTENSION",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S11.08",
+          "texto": "CORREO INSTITUCIONAL",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S12",
+      "titulo": "TURNO JORNADA ACUMULADA",
+      "items": [
+        {
+          "id": "S12.01",
+          "texto": "BRIGADA (SON 6 TIPOS DE BRIGADA MAS LA ESPECIAL)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S12.02",
+          "texto": "TURNO JORNADA ACUMULADA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S12.03",
+          "texto": "COORDINADOR DE BRIGADA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S12.04",
+          "texto": "NOMBRE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S12.05",
+          "texto": "MATRICULA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S12.06",
+          "texto": "UBICACIÓN EN EL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S12.07",
+          "texto": "TELFONO O EXTENSION",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S12.08",
+          "texto": "CORREO INSTITUCIONAL",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S13",
+      "titulo": "DIRECTORIO DE SERVICIOS DE APOYO EN EMERGENCIAS ANEXO C.8",
+      "items": [
+        {
+          "id": "S13.01",
+          "texto": "TELEFONO DIRECTO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S13.02",
+          "texto": "CONMUTADOR",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S13.03",
+          "texto": "EXTENSIONES",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S13.04",
+          "texto": "TIEMPO APROXIMADO DE RESPUESTA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S13.05",
+          "texto": "KILOMETROS DE DISTANCIA",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S14",
+      "titulo": "DIRECTORIO DE INMUEBLES DE ALTO RIESGO ANEXO C.9",
+      "items": [
+        {
+          "id": "S14.01",
+          "texto": "NOMBRE DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S14.02",
+          "texto": "DOMICILIO, CALLE, NUMERO. COLONIA, C.P., MUNICIPIO, ESTADO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S14.03",
+          "texto": "TELEFONO DEL INMUEBLE O CONTACTO DIRECTO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S14.04",
+          "texto": "CORREO ELECTRONICO DEL CONTACTO DIRECTO DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S14.05",
+          "texto": "RESPONSABLE DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S14.06",
+          "texto": "ACTIVIDAD O GIRO DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S15",
+      "titulo": "DIRECTORIO DE INMUEBLES QUE PRESTAN APOYO EN CASO DE EMERGENCIA ANEXO C.9",
+      "items": [
+        {
+          "id": "S15.01",
+          "texto": "NOMBRE DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S15.02",
+          "texto": "DOMICILIO, CALLE, NUMERO. COLONIA, C.P., MUNICIPIO, ESTADO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S15.03",
+          "texto": "TELEFONO DEL INMUEBLE O CONTACTO DIRECTO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S15.04",
+          "texto": "CORREO ELECTRONICO DEL CONTACTO DIRECTO DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S15.05",
+          "texto": "RESPONSABLE DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S15.06",
+          "texto": "ACTIVIDAD O GIRO DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S16",
+      "titulo": "CARACTERISTICAS E INVENTARIOS DEL INMUEBLE ANEXO C.10 C.11",
+      "items": [
+        {
+          "id": "S16.01",
+          "texto": "NOMBRE COMPLETO DE LA UNIDAD O CENTRO LABROARL",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S16.02",
+          "texto": "CLAVE PRESUPUESTAL",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S16.03",
+          "texto": "ACTIVIDAD QUE DESARROLLA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S16.04",
+          "texto": "FECHA DE INICIO DE ACTIVIDADES",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S16.05",
+          "texto": "DOMICILIO, CALLE, NUMERO. COLONIA, C.P., MUNICIPIO, ESTADO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S16.06",
+          "texto": "ZONA RURAL O URBANA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S16.07",
+          "texto": "TELEFONO DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S16.08",
+          "texto": "ENTRE CALLES DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S16.09",
+          "texto": "DESCRIPCION REFERENCIAS CIRCUNDANTES DEL INMIUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S16.10",
+          "texto": "LATITUD NORTE EN COORDENADAS GEOGRAFICAS DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S16.11",
+          "texto": "LONGITUD OESTE EN COORDENADAS GEOGRAFICAS DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S16.12",
+          "texto": "NOMBRE PRESIDENTE O MAXIMA AUTORIDAD A VARGO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S16.13",
+          "texto": "CARGO DE LA AUTORIDAD MAXIMA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S16.14",
+          "texto": "CORREO ELECTRONICA DE LA MAXIMA AUTORIDAD",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S16.15",
+          "texto": "NUMERO DE NIVELES SOBRE BANQUETA Y BAJO BANQUETA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S16.16",
+          "texto": "NUMERO DE CUERPOS DE LA UNIDAD QUE FORMAN EL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S16.17",
+          "texto": "SUPERFICIE DEL TERRENO EN METROS CUADRADOS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S16.18",
+          "texto": "SUPERFICIE CONSTRUIDA EN EL TERRENO EN METROS CUADRADOS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S16.19",
+          "texto": "SUPERFICIE DE AREAS VERDES, RESERVA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S16.20",
+          "texto": "SALIDAS DE EMERGENCIA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S16.21",
+          "texto": "ESCALERA DE EMERGENCIA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S16.22",
+          "texto": "ESTACIONAMIENTOS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S16.23",
+          "texto": "ELEVADORES",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S16.24",
+          "texto": "RAMPAS DE EMERGENCIA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S16.25",
+          "texto": "SERVICIOS DEL CENTRO LABORAL (CONSULTORIOS, SALAS, QUIROFANOS, ETC)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S16.26",
+          "texto": "CANTIDAD DE AREAS EN CUESTION",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S16.27",
+          "texto": "CANTIDAD DE TRABAJADORES",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S16.28",
+          "texto": "CANTIDAD DE TRABAJADORES JORNADA ACUMULADA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S16.29",
+          "texto": "TOTAL DE LA CANTIDAD DE TRABAJADORES",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S16.30",
+          "texto": "CANTIDAD BRIGADISTAS POR TURNO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S16.31",
+          "texto": "TOTAL BRIGADISTAS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S16.32",
+          "texto": "SISTEMA CONSTRUCTIVO DEL INMUEBLE (CARACTERISTICAS GENERALES)",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S17",
+      "titulo": "PLANOS O CROQUIS",
+      "items": [
+        {
+          "id": "S17.01",
+          "texto": "PLANO O CROQUIS DE RIESGOS EXTERNOS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S17.02",
+          "texto": "PLANO O CROQUIS DE RUTAS DE EVACUACION",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S17.03",
+          "texto": "PLANO O CROQUIS DE INMUEBLES QUE PUEDEN PRESTAR APOYO EN EMERGENCIA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S17.04",
+          "texto": "PLANO O CROQUIS DE RUTAS DE EVACUACION INTERNAS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S17.05",
+          "texto": "PLANO O CROQUIS DEL EQUIPO CONTRA INCENDIO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S17.06",
+          "texto": "PLANO O CROQUIS DEL EQUIPO DE DETECCION DE INCENDIO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S17.07",
+          "texto": "PLANO O CROQUIS DE LA SEÑALIZACION EXISTENTE EN MATERIA DE PC CONFORME A LA NORMA NOM-003-SSPC-211",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S17.08",
+          "texto": "PLANO O CROQUIS DE AREAS DE RIESGO INTERNAS",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S18",
+      "titulo": "CEDULA DE EVALUACION DE RIESGOS",
+      "items": [
+        {
+          "id": "S18.01",
+          "texto": "NOMBRE COMPLETO DE LA UNIDAD O CENTRO LABORAL",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S18.02",
+          "texto": "DOMICILIO, CALLE, NUMERO. COLONIA, C.P., MUNICIPIO, ESTADO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S18.03",
+          "texto": "MARCAR CON UNA \"X\" SI HA PRESENTADO DAÑOS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S18.04",
+          "texto": "INDICAR AÑO Y TIPO DE FENOMENO, DAÑO A LA INSTALACION, ETC.",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S18.05",
+          "texto": "MARCAR CON UNA \"X\" AÑO Y TIPO DE DAÑO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S18.06",
+          "texto": "DESCRIBE BREVEMENTE QUE FUE LO QUE PASO",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S19",
+      "titulo": "CLASIFICACION DEL RIESGO DE INCENDIO CONFORME A LA NOM-002-STPS-2010 ANEXO D",
+      "items": [
+        {
+          "id": "S19.01",
+          "texto": "NOMBRE COMPLETO DEL CENTRO LABORAL",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S19.02",
+          "texto": "DOMICILIO, CALLE, NUMERO. COLONIA, C.P., MUNICIPIO, ESTADO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S19.03",
+          "texto": "AREA EN LA QUE SE CALCULAN LOS INSUMOS, IDENTIFICADA EN EL PLANO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S19.04",
+          "texto": "ACTIVIDAD QUE SE REALIZA EN EL AREA, PARA QUE SE USA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S19.05",
+          "texto": "TIPO DE MATERIAL  A CALCULAR",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S19.06",
+          "texto": "DESCRIPCION DEL MATERIAL A CALCULAR (SI ES GAS, PAPEL ,EN KG, SI ES LIQUIDO EN LTS)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S19.07",
+          "texto": "NUMERO DE TURNOS EN EL AREA A CALCULAR",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S19.08",
+          "texto": "NUMERO DE DERECHOHABIENTES, PROVEEEDORES Y VISITANTES A LA UNIDAD EN UN DIA PROMEDIO",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S20",
+      "titulo": "METODO SIMPLIFICADO DE EVALUACION DE RIESGO DE INCENDIO \"MESERI\" ANEXO D",
+      "items": [
+        {
+          "id": "S20.01",
+          "texto": "NOMBRE COMPLETO DEL CENTRO LABORAL",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S20.02",
+          "texto": "FECHA DE ELABORACIOON DE LA METODOLOGIA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S20.03",
+          "texto": "ACTIVIDAD DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S20.04",
+          "texto": "NOMBRE DEL RESPONSABLE DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S20.05",
+          "texto": "FACTORES DE CONSTRUCCION. /(NUMERO DE PISOS, SOTANO, ETC.)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S20.06",
+          "texto": "FACTORES DE CONSTRUCCION ( ZONA LIMITADA POR ELEMENTOS RESISTENTES AL FUEGO)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S20.07",
+          "texto": "FACTORES DE CONSTRUCCION (RESISTENCIA AL FUEGO, ESTRUCTURA DEL EDIFICIO)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S20.08",
+          "texto": "FACTORES DE CONSTRUCCION (FALSOS TECHOS)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S20.09",
+          "texto": "FACTORES DE SITUACION (TIEMPO Y DISTANCIA DE LOS BOMBEROS)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S20.10",
+          "texto": "FACTORES DE SITUACION (ACCESIBILIDAD DEL EDIFICIO)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S20.11",
+          "texto": "FACTORES DE PROCESOS (PELIGRO DE ACTIVACION)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S20.12",
+          "texto": "FACTORES DE PROCESOS (CARGA DE FUEGO)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S20.13",
+          "texto": "FACTORES DE PROCESOS (COMBUSTIBILIDAD)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S20.14",
+          "texto": "FACTORES DE PROCESOS (ORDEN Y LIMPIEZA)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S20.15",
+          "texto": "FACTORES DE PROCESOS (ALACENAMIENTO EN ALTURAS MAYORES A DOS METROS)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S20.16",
+          "texto": "FACTOR DE CONCENTRACION ( CUANTIA DE PERDIDAS ECONOMICAS POR INCENDIO)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S20.17",
+          "texto": "FACTOR DE DESTRUCTIBILIDAD ( POR INCENDIO, CALOR)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S20.18",
+          "texto": "FACTOR DE DESTRUCTIBILIDAD ( POR HUMO)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S20.19",
+          "texto": "FACTOR DE DESTRUCTIBILIDAD ( POR CORROSION)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S20.20",
+          "texto": "FACTOR DE DESTRUCTIBILIDAD ( POR AGUA)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S20.21",
+          "texto": "FACTIR DE PROPAGABILIDAD (VERTICAL, HOZIROZNTAL) SE MIDE EN VALOR ALTO, MEDIO, BAJO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S20.22",
+          "texto": "FACTOR DE PROTECCION (MEDIDAS ORGANIZATIVAS-HUMANAS) PLANES DE EMERGENCIA ETC",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S20.23",
+          "texto": "VALOR DEL RIESGO",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S21",
+      "titulo": "MANTENIMIENTO PREVENTIVO Y CORRECTIVO ANEXO E",
+      "items": [
+        {
+          "id": "S21.01",
+          "texto": "OOAD ESTATAL COAHUILA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S21.02",
+          "texto": "NOMBRE COMPLETO DEL CENTRO LABORAL",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S21.03",
+          "texto": "FECHA DE ELABORACION DEL PROGRAMA DE MANTENIMIENTO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S21.04",
+          "texto": "PERIODO EN QUE SE PRIGRAMA LA ACTIVIDAD (SERA TRIMESTRAL)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S21.05",
+          "texto": "INDICAR EN LA FILA DE PROGRAMADO EL DIA QIE SE EFECTUA LA ACTIVIDAD (DIA, MES)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S21.06",
+          "texto": "INDICAR EN LA FILA DE REALIZADO EL DIA QIE SE EFECTUA LA ACTIVIDAD (DIA, MES)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S21.07",
+          "texto": "ANOTAR OBSERVACIONES O ACLARACIONES QUE CONSIDERE PERTINENTES",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S21.08",
+          "texto": "NOMBRE COMLETO Y FIRMA DEL PRESIDENTE DE LA UNIDAD INTERNA DE PROTECCION CIVIL",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S21.09",
+          "texto": "NOMBRE COMLETO Y FIRMA DEL COORDINADOR OPERATIVO DE LA UNIDAD INTERNA DE PROTECCION CIVIL",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S21.10",
+          "texto": "NOMBRE COMLETO Y FIRMA DE LOS COORDINADORES DE BRIGADAS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S21.11",
+          "texto": "NOMBRE COMLETO Y FIRMA DEL JEFE DE CONSERVACION",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S21.12",
+          "texto": "SELLO Y FECHA DE LA UNIDAD MEDICA O ADMINISTRATIVA QUE CORRESPONDE AL DOCUMENTO",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S22",
+      "titulo": "REGISTRO DE VISITANTES CON ALGUNA DISCAPACIDAD ANEXO F",
+      "items": [
+        {
+          "id": "S22.01",
+          "texto": "OOAD ESTATAL COAHUILA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S22.02",
+          "texto": "NOMBRE COMLETO DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S22.03",
+          "texto": "UBICACIÓN DEL PUESTO DE CONTROL (CASETA, VIGILANCIA, ESTACIONAMIENTO)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S22.04",
+          "texto": "DIA, MES, AÑO DE ELABORACION DE DOCUMENTO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S22.05",
+          "texto": "DIA MES AÑO DE REGISTRO DE LA PERSONA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S22.06",
+          "texto": "NOMBRE COMPLETO DEL VISITANTE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S22.07",
+          "texto": "SEXO DEL VISITANTE (MARCAR CON X)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S22.08",
+          "texto": "TIPO DE DISCAPACIDAD (MARCAR CON X EN LA IMAGEN ESTABLECIDA)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S22.09",
+          "texto": "EL VISITANTE CUENTA CON ACOMPAÑANTE (MARCAR CON X)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S22.10",
+          "texto": "ASUNTO DE LA VISITA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S22.11",
+          "texto": "LUGAR O DEPENDENCIA DEL VISITANTE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S22.12",
+          "texto": "DESTINO O AREA A DONDE SE DIRIGE EL VISITANTE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S22.13",
+          "texto": "HORA DE ENTRADA DEL VISITANTE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S22.14",
+          "texto": "HORA DE SALIDA DEL VISITANTE",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S23",
+      "titulo": "REGISTRO DE TRABAJADORES ANEXO G",
+      "items": [
+        {
+          "id": "S23.01",
+          "texto": "0AC ESTATAL COAHUILA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S23.02",
+          "texto": "NOMBRE COMLETO DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S23.03",
+          "texto": "DIA, MES, AÑO DE ELABORACION DE DOCUMENTO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S23.04",
+          "texto": "NOMBRE DE LA PERSONA QUE ELABORA EL DOCUMENTO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S23.05",
+          "texto": "NOMBRE COMPLETO DEL TRABAJADOR",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S23.06",
+          "texto": "EDAD DEL TRABAJADOR",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S23.07",
+          "texto": "SEXO DEL TRABAJADOR (MARCAR CON \"X\")",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S23.08",
+          "texto": "TIPO DE DISCAPACIDAD (MARCAR CON \"X\" EN LA IMAGEN ESTABLECIDA)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S23.09",
+          "texto": "NIVEL DE ESTUDIOS DEL TRABAJOR",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S23.10",
+          "texto": "GRADO DE DIFICULTAD CONFORME AL TIPO DE DISCAPACIDAD QUE PRESENTA (MARCAR CON UNA \"X\")",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S24",
+      "titulo": "DATOS PERSONALES Y REQUERIMIENTOS ANEXO G.7.1.2.5",
+      "items": [
+        {
+          "id": "S24.01",
+          "texto": "OOAD ESTATAL COAHUILA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S24.02",
+          "texto": "NOMBRE COMLETO DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S24.03",
+          "texto": "DIA MES Y AÑO DE ELABORACION DE DOCUMENTOS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S24.04",
+          "texto": "NOMBRE DE QUIEN REGISTRO EL DOCUMENTO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S24.05",
+          "texto": "NOMBRE COMLETO DEL TRABAJADOR",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S24.06",
+          "texto": "PISO O AREA QUE VISITA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S24.07",
+          "texto": "UBICACIÓN DEL PUESTO DE CONTROL",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S24.08",
+          "texto": "ANTIGÜEDAD EN EL PUESTO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S24.09",
+          "texto": "TIPO DE CONTRATACION",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S24.10",
+          "texto": "ESTADO CIVIL",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S24.11",
+          "texto": "TELEFONOSY PARTICULAR Y DE TRABAJO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S24.12",
+          "texto": "BARRERAS FISICAS QUE DIFICULTEN EL DESPLAZAMIENTO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S24.13",
+          "texto": "INDICAR SI REQUIERE UN TIPO DE APOYO PARA DESPLAZARSE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S24.14",
+          "texto": "INDICAR SI REQUIERE UN TIPO DE APOYO PARA DESPLAZARSE",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S25",
+      "titulo": "AMENAZA DE BOMBA ( HOJA AMARILLA ) ANEXO H",
+      "items": [
+        {
+          "id": "S25.01",
+          "texto": "DIA MES Y AÑO QUE RECIBIO LA LLAMADA O AVISO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S25.02",
+          "texto": "HORA EN QUE RECIBIO LA LLAMDA O AVISO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S25.03",
+          "texto": "ESCRIBIR LAS PALABRAS EXACTAS DEL MENSAJE ORAL DE LA AMENAZA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S25.04",
+          "texto": "REALIZAR PREGUNTAS ENLISTADAS Y ANOTAR RESPUESTAS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S25.05",
+          "texto": "CARACTERISTICAS DE VOZ IDENTIFICADAS MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S25.06",
+          "texto": "PALABRAS UTILIZADAS POR EL AGRESOR MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S25.07",
+          "texto": "RUIDOS DE FONDO IDENTIFICADOS PARA VER EL CONTEXTO EN QUE SE ENCUENTRA EL AGRESOR MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S25.08",
+          "texto": "DATOS COMPLEMENTARIOS DE QUIEN RECIBIO LA LLAMADA, AREA, HORA, TELEFONO Y SI DIO AVISO AL SEGURIDAD PUBLICA Y NOMBRE DE QUIEN RECIBIO EL AVISO.",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S26",
+      "titulo": "EQUIPO DE SEGURIDAD INSTALADO ANEXO H.7",
+      "items": [
+        {
+          "id": "S26.01",
+          "texto": "CANTIDAD DE EQUIPO INSTALADO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S26.02",
+          "texto": "UBICACIÓN DONDE SE ENCUENTRA EL EQUIPO DE SEGURIDAD",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S26.03",
+          "texto": "DESPLEGAR LISTA E INDICAR SI EL EQUIPO FUNCIONA O NO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S26.04",
+          "texto": "INDICAR FECHA DEL ULTIMO MANTENIMIENTO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S26.05",
+          "texto": "DETALLAR ALGUN ASPECTO IMPORTANTE",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S27",
+      "titulo": "EQUIPO DE SEGURIDAD E IDENTIFICACION ANEXO H.8",
+      "items": [
+        {
+          "id": "S27.01",
+          "texto": "CANTIDAD DE DISTINTIVOS Y EQUIPO CON EL QUE SE CUENTA",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S28",
+      "titulo": "MINUTA DE TRABAJO Y ASISTENCIA ANEXO K.1",
+      "items": [
+        {
+          "id": "S28.01",
+          "texto": "MENCIONAR LUGAR ESPECIFICO DONDE SE LLEVARA LA REUNION (EDIFICIO, AREA, PISO Y DOMICILIO)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S28.02",
+          "texto": "FECHA DE LA REUNION DE TRABAJO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S28.03",
+          "texto": "NOMBRE COMLETO DE LOS PARTICIPANTES",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S28.04",
+          "texto": "ANOTAR DIRECCION NORMATIVA O AREA A LA QUE PERTENECE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S28.05",
+          "texto": "ANOTAR CARGO QUE OCUPA DENTRO DE LA UIPC",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S28.06",
+          "texto": "NUMERO IDENTIFICADOR CONSECUTIVO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S28.07",
+          "texto": "ANOTAR LOS TEMAS, ASUNTOS TRATADOS EN LA REUNION",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S28.08",
+          "texto": "ANOTAR LOS COMPROMISOS Y ACUERDOS A LOS QUE LLEGARON",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S28.09",
+          "texto": "FIRMA DE PARTICIPANTES",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S29",
+      "titulo": "PLANEACION DE SIMULACRO ANEXO K.2",
+      "items": [
+        {
+          "id": "S29.01",
+          "texto": "OOAD ESTATAL COAHUILA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S29.02",
+          "texto": "NOMBRE COMLETO DEL INMUEBLE CENTRO LABORAL",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S29.03",
+          "texto": "FINALIDAD DEL SIMULACRO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S29.04",
+          "texto": "FECHA DE REALIZACION DE LA REUNION DE TRABAJO DEL SIMULACRO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S29.05",
+          "texto": "HORA DE INICIO DEL SIMULACRO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S29.06",
+          "texto": "DURACION TOTAL DEL SIMULACRO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S29.07",
+          "texto": "TIPO  DE EMERGENCIA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S29.08",
+          "texto": "HIPOTESIS DE DAÑO A LAS INSTALACIONES",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S29.09",
+          "texto": "LUGAR O SERVICIO AFECTADO POR LA EMERGENCIA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S29.10",
+          "texto": "AREAS O SERVICIOS EVACUADOS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S29.11",
+          "texto": "NUMERO DE LESIONADOS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S29.12",
+          "texto": "NOMBRE DE LAS BRIGADAS DE PC QUE PARTICIPAN EN EL SIMULACRO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S29.13",
+          "texto": "NOMBRE DE LAS DEPENDENCIAS, EMPRESAS O GRUPOS QUE PARTICIPAN EN EL SIMULACRO",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S30",
+      "titulo": "DESARROLLO DEL SIMULACRO MINUTO A MINUTO ANEXO K.3",
+      "items": [
+        {
+          "id": "S30.01",
+          "texto": "OOAD ESTATAL COAHUILA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S30.02",
+          "texto": "NOMBRE COMLETO DEL INMUEBLE CENTRO LABORAL",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S30.03",
+          "texto": "DOMICILIO, CALLE, NUMERO. COLONIA, C.P., MUNICIPIO, ESTADO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S30.04",
+          "texto": "FECHA DE REALIZACION DEL SIMULACRO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S30.05",
+          "texto": "TIEMPO MINUTO A MINUTO DE ESTIMACION PARA REALIZAR LAS ACTIVIDADES PROGRAMADAS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S30.06",
+          "texto": "ACTIVIDADES QUE SE PROPONE PARA LLEVARSE A CABO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S30.07",
+          "texto": "NOMBRE DE LOS PARTICIPANTES Y RESPONSABLES DE CADA ACTIVIDAD PROGRAMADA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S30.08",
+          "texto": "NOMBRE Y FIRMA DEL PRESIDENTE DE LA UNIDAD INTERNA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S30.09",
+          "texto": "NOMBRE Y FIRMA DEL COORDINADOR OPERATIVO DE LA UNIDAD",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S31",
+      "titulo": "CEDULA DE SIMULACRO * LLENAR CEDULA A MANO ANEXO K.6",
+      "items": [
+        {
+          "id": "S31.01",
+          "texto": "FECHA DEL EJERCICIO DEL SIMULACRO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.02",
+          "texto": "OOAD/UMAE/N.C./C.V. ESTATAL O REGIONAL QUE PERTENECE EL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.03",
+          "texto": "NOMBRE COMPLETO DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.04",
+          "texto": "DOMICILIO, CALLE, NUMERO. COLONIA, C.P., MUNICIPIO, ESTADO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.05",
+          "texto": "TELEFONO CON CLAVE LADA DEL CENTRO LABORAL",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.06",
+          "texto": "NOMBRE DEL PRESIDENTE DE LA UIPC",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.07",
+          "texto": "CARGO DEL TRABAJOR",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.08",
+          "texto": "TIPO DE INSTALACION MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.09",
+          "texto": "CANTIDAD DE TRABAJORES EN EL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.10",
+          "texto": "CANTIDAD APROXIMADA DE VISITANTES DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.11",
+          "texto": "NUMERO DE NIVELES EN EL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.12",
+          "texto": "ELEVADORES MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.13",
+          "texto": "ESCALERA DE EMERGENCIA MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.14",
+          "texto": "SALIDA DE EMERGENCIA MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.15",
+          "texto": "RAMPA DE EMERGENCIA MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.16",
+          "texto": "ESTACIONAMIENTO MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.17",
+          "texto": "HELIPUERTO MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.18",
+          "texto": "DOCUMENTOS ELABORADOS PARA EFECTUAR SIMULACRO MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.19",
+          "texto": "DOCUMENTOS ELABORADOS PARA EFECTUAR SIMULACRO MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.20",
+          "texto": "DOCUMENTOS ELABORADOS PARA EFECTUAR SIMULACRO MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.21",
+          "texto": "DOCUMENTOS ELABORADOS PARA EFECTUAR SIMULACRO MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.22",
+          "texto": "DOCUMENTOS ELABORADOS PARA EFECTUAR SIMULACRO MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.23",
+          "texto": "DOCUMENTOS ELABORADOS PARA EFECTUAR SIMULACRO MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.24",
+          "texto": "HIPOTESIS PLANTEADA PARA EFECTUAR SIMULACRO MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.25",
+          "texto": "CLAVE DE ALERTAMIENTO SEGÚN LA HIPOTESIS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.26",
+          "texto": "CUMPLE CON TODOS LOS DICUMENTOS MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.27",
+          "texto": "FECHA DE REPROGRAMACION DE SIMULACRO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.28",
+          "texto": "PREVIO AVISO O SIN PREVIO AVISO MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.29",
+          "texto": "TIPO DE EVACUACION MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.30",
+          "texto": "PARTICIPACION DEL SIMULACRO (INDIVIDUAL, INTEGRAL, MACRO MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.31",
+          "texto": "HORA EXACTA DE INICIO DEL SIMULACRO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.32",
+          "texto": "HORA EXACTA CONCLUSION DEL SIMULACRO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.33",
+          "texto": "TIEMPO TOTAL DE EVACUACION TOTAL DE LAS PERSONAS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.34",
+          "texto": "TIEMPO DURANTE EL CUAL SE DESARROLLO EL SIMULACRO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.35",
+          "texto": "NUMERO DE BRIGADISTAS PARTICIPANTES EN EL SIMULACRO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.36",
+          "texto": "CANTIDAD TOTAL DE TRABAJADORES EVACUADOS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.37",
+          "texto": "CANTIDAD TOTAL DE PERSONAS CON DISCAPACIDAD EVACUADOS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.38",
+          "texto": "CANTIDAD TOTAL DE DERECHOHABIENTES Y VISITANTES EVACUADOS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.39",
+          "texto": "CANTIDAD TOTAL DE PERSONAS EVACUADAS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.40",
+          "texto": "CANTIDAD DE PERSONAS QUE SE NEGARON A PARTICIPAR EN EL SIMULACRO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.41",
+          "texto": "REUNION DE EVALUACION DEL SIMULACRO MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.42",
+          "texto": "SISTEMA DE ALERTAMIENTO MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.43",
+          "texto": "SISTEMA DE APOYO PARA PERSONAS CON DISCAPACIDAD MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.44",
+          "texto": "AUTORIDADES QUE PARTICIPARON EN EL SIMULACRO MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.45",
+          "texto": "EQUIPOS E INSTALACIONES DE EMERGENCIA UTILIZADOS MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.46",
+          "texto": "EQUIPOS E INSTALACIONES DE EMERGENCIA  ESTABA SEÑALIZADO MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.47",
+          "texto": "EQUIPOS E INSTALACIONES DE EMERGENCIA UTILIZADOS MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.48",
+          "texto": "INSTITUCIONES DE APOYO QUE PARTICIPARON MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.49",
+          "texto": "BRIGADAS MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.50",
+          "texto": "BRIGADISTAS CUENTAN CON IDENTIFICACION MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.51",
+          "texto": "PERSONAL DE SEGURIDAD PARTICIPO MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.52",
+          "texto": "EVALUACION, MAL, REGULAR, BIEN MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.53",
+          "texto": "AREAS DE OPORTINIDAD DEL SIMULACRO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.54",
+          "texto": "NOMBRE COMLETO Y FIRMA DE AUTORIDADES PRESENTES",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.55",
+          "texto": "NOMBRE COMPLETO Y FIRMA DE OBSERVADORES DE PROTECCION CIVIL",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S31.56",
+          "texto": "COLOCAR SELLO DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S32",
+      "titulo": "PROCEDIMIENTOS DE EMERGENCIA. PLAN DE ALERTAMIENTO.TIPO DE ALERTA",
+      "items": [
+        {
+          "id": "S32.01",
+          "texto": "TIPO 1 ALERTA LOCAL. AFECTA SOLO UNA AREA DE LA UNIDAD",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S32.02",
+          "texto": "TIPO 2 ALERTA ZONAL. AFECTA UNA REGION O ZONA DE LA UNIDAD",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S32.03",
+          "texto": "TIPO 3 ALERTA GENERAL. AFECTA TODA LA UNIDAD",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S33",
+      "titulo": "PROCEDIMIENTOS DE EMERGENCIA *NO TODOS APLICA, EJ. VOLCANES, TSUNAMIS, ETC.",
+      "items": [
+        {
+          "id": "S33.01",
+          "texto": "LUGAR DONDE SE UBICA EL PUNTO DE REUNION O ZONA DE MENOR RIESGO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S33.02",
+          "texto": "LUGAR DONDE SE UBICA EL PUESTO DE PRIMEROS AUXILIOS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S33.03",
+          "texto": "LUGAR ALTERNO DONDE SE UBICA EL PUESTO DE MANDO INTERNO DE LOS INTEGRANTES DE LA UNIDAD INTERNA",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S34",
+      "titulo": "EVALUACION DE DAÑOS ANEXO L ANEXO M",
+      "items": [
+        {
+          "id": "S34.01",
+          "texto": "NOMBRE COMPLETO DEL INMUEBLE CENTRO LABORAL",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S34.02",
+          "texto": "DOMICILIO, CALLE, NUMERO. COLONIA, C.P., MUNICIPIO, ESTADO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S34.03",
+          "texto": "TELEFONO DEL CENTRO LABORAL",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S34.04",
+          "texto": "ACTIVIDAD DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S34.05",
+          "texto": "NUMERO DE TRABAJADORES DEL INMUEBLE APROXIMADO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S34.06",
+          "texto": "NOMBRE DEL RESPONSABLE DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S34.07",
+          "texto": "CORREO ELECTRONICO DEL RESPONSABLE DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S34.08",
+          "texto": "AREA O NIVEL PISO DONDE SE PRESENTO LA EMERGENCIA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S34.09",
+          "texto": "FECHA Y HORA EN LA OCURRIO LA EMERGENCIA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S34.10",
+          "texto": "TIPO DE EMERGENCIA MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S34.11",
+          "texto": "DESCRIBIR CLARAMENTE LA EMERGENCIA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S34.12",
+          "texto": "DESCRIBIR LOS DAÑOS POR LA EMERGENCIA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S34.13",
+          "texto": "INDICAR LAS ACCIONES REALIZADAS POR LA EMERGENCIA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S34.14",
+          "texto": "SEÑALAR LOS RECURSO POR LA UIPC PARA LA EMERGENCIA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S34.15",
+          "texto": "AFECTACIONES POR AL EMERGENCIA MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S34.16",
+          "texto": "APOYO EXTERNO MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S34.17",
+          "texto": "TIPO DE APOYO Y A QUIEN SE SOLICITO MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S34.18",
+          "texto": "MONTO ESTIMADO POR LOS DAÑOS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S34.19",
+          "texto": "QUIEN REALIZO LA ESTIMACION DE DAÑOS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S34.20",
+          "texto": "DOCUMENTOS, REPORTES, INFORMES DE LA EMERGENCIA MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S34.21",
+          "texto": "NOMBRE, CARGO, FIRMA, DE LOS INTEGRANTES DE LA UIPC QUE ESTUVIERON PRESENTES",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S35",
+      "titulo": "EVALUACION INICAL DEL RIESGO METODOLOGIA WILLIAM T. FINE ANEXO N",
+      "items": [
+        {
+          "id": "S35.01",
+          "texto": "NOMBRE COMPLETO DEL INMUEBLE CENTRO LABORAL",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S35.02",
+          "texto": "DOMICILIO, CALLE, NUMERO. COLONIA, C.P., MUNICIPIO, ESTADO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S35.03",
+          "texto": "TELEFONO DEL CENTRO LABORAL",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S35.04",
+          "texto": "ACTIVIDAD DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S35.05",
+          "texto": "NOMBRE DEL RESPONSABLE DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S35.06",
+          "texto": "CORREO ELECTRONICO DEL RESPONSABLE DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S35.07",
+          "texto": "FECHA DE ELABORACION",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S35.08",
+          "texto": "ENLISTAR PELIGROS DEL INMUEBLE ( SISMOS, CICLONES, VANDALISMO, ETC)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S35.09",
+          "texto": "DAÑOS PERSONALES Y MATERIALES MARCAR POR PUNTOS DE 0 A 100 SIENDO LO MAXIMO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S35.10",
+          "texto": "FRECUENCIA EN LA QUE OCURRA UNA SITUACION (EXPOSICION)",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S35.11",
+          "texto": "PROBABILIDAD DE ACCIDENTES DE MUY PROBABLE A NULA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S35.12",
+          "texto": "EL GRADO DE RIESGO ACEPTABLE, MODERADO, NOTABLE, ALTO Y MUY ALTO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S35.13",
+          "texto": "DESCRIBIR QUE TIPO DE CONTROL SE UTILIZA PAR AMITIGAR EL RIESGO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S35.14",
+          "texto": "PROPONER UNA MEJORA AL CONTROL YA ESTABLECIDO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S35.15",
+          "texto": "ATENCION DE EMERGENCIA:",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S36",
+      "titulo": "VALORACION DE RIESGO METODO MOSLER ANEXO N",
+      "items": [
+        {
+          "id": "S36.01",
+          "texto": "NOMBRE COMPLETO DEL INMUEBLE CENTRO LABORAL",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S36.02",
+          "texto": "DOMICILIO, CALLE, NUMERO. COLONIA, C.P., MUNICIPIO, ESTADO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S36.03",
+          "texto": "TELEFONO DEL CENTRO LABORAL",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S36.04",
+          "texto": "ACTIVIDAD DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S36.05",
+          "texto": "NOMBRE DEL RESPONSABLE DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S36.06",
+          "texto": "CORREO ELECTRONICO DEL RESPONSABLE DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S36.07",
+          "texto": "FECHA DE ELABORACION",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S36.08",
+          "texto": "ENLISTAR PELIGROS DEL INMUEBLE ( SISMOS, CICLONES, VANDALISMO, ETC) PELIGROS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S36.09",
+          "texto": "FUNCION: DAÑOS QUE AFECTAN LAS ACTIVIDADES DE LA UNIDAD Y SU FUNCIONALIDAD",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S36.10",
+          "texto": "SUSTITUCION: PORBABILIDAD DE DAÑOS REALMENTE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S36.11",
+          "texto": "PROFUNDIDAD: EFECTOS PSICOLOGICOS COMO CONSECUENCIAS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S36.12",
+          "texto": "EXTENSION: ALCANCE DE LOS DAÑOS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S36.13",
+          "texto": "AGRESION: POSIBILIDAD DE QUE EL RIEGO OCURRA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S36.14",
+          "texto": "VULNERABILIDAD:  PORBABILIDAD DE DAÑOS REALMENTE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S36.15",
+          "texto": "CALCULO DE CARÁCTER DE RIESGO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S36.16",
+          "texto": "CALCULO DE LA PROBABILIDAD",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S36.17",
+          "texto": "CUANTIFICACION DEL RIEGO CONSIDERADO",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S37",
+      "titulo": "MEDIDAS Y ACCIONES DE AUTOPROTECCION",
+      "items": [
+        {
+          "id": "S37.01",
+          "texto": "NUMERACION CONSECUTIVA DEL LISTADO DE RIESGOS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S37.02",
+          "texto": "DESCRPCION DEL RIESGO DETECTADO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S37.03",
+          "texto": "CLASIFICACION DEL RIESGO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S37.04",
+          "texto": "INDICAR LA ACCION PREVENTIVA A DESARROLLAR",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S37.05",
+          "texto": "FECHA DE INICIO Y TERMINO PARA CUMPLIR CON LA ACCION PREVENTIVA EN NUMERO ARABIGO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S37.06",
+          "texto": "NOMBRE COMLETO DEL RESPONSABLE DE CUMPLIR LA ACCION PREVENTIVA",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S38",
+      "titulo": "PLAN DE CONTINUIDAD DE OPERACIONES ANEXO P. EL PCO COMO UN PLAN LOGISTICO PARA RECUPERAR Y RESTAURAR FUNCIONES CRITICAS INTERRUMPIDAS",
+      "items": [
+        {
+          "id": "S38.01",
+          "texto": "NOMBRE DEL PROCESO CRITICO DETERMINADO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.02",
+          "texto": "NOMBRE COMLETO DEL INMUEBLE ESTATAL O REGIONAL",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.03",
+          "texto": "NOMBRE DE LOS SUBPROCESOS CRITICOS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.04",
+          "texto": "OBJETIVOS Y BENEFICIOS DEL PROCESO CRITICO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.05",
+          "texto": "TIEMPO LIMITE PARA RESTABLECER EL PROCESO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.06",
+          "texto": "IMPLEMENTAR ACCIONES MARCAR CON UNA \"X\"",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.07",
+          "texto": "FECHA DEL EJERCICIO DEL SIMULACRO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.08",
+          "texto": "ACTIVIDADES DESARROLLADAS EN LAS PRIMERAS TRES HORAS UNA VEZ INTERRUMPIDOS LOS PROCESOS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.09",
+          "texto": "DESPUES DE LAS 3 HORAS, QUE ACTIVIDADES SE DESARROLLARAN",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.10",
+          "texto": "NOMBRE COMPLETO DE LA SEDE ALTERNA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.11",
+          "texto": "DOMICILIO, CALLE, NUMERO, COLONIA, C.P., ESTADO DEL AREA LABORAL",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.12",
+          "texto": "NOMBRE COMLETO DEL RESPONSABLE DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.13",
+          "texto": "TELEFONO CON CLAVE LADA DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.14",
+          "texto": "RECURSO FINANCIERO NECESARIO PARA CONTINUAR CON EL PROCESO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.15",
+          "texto": "NOMBRE COMLETO DEL RESPOSABLE DEL PROCESO CRITICO EN EL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.16",
+          "texto": "CARGO DEL RESPONSABLE DEL PROCESO CRITICO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.17",
+          "texto": "AREA, DIRECCION DEL RESPOSABLE DEL PROCESO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.18",
+          "texto": "CORREO ELECTRONICO DEL RESPONSABLE DEL PROCESO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.19",
+          "texto": "TELEFONO CON CLAVE LADA DEL NUMERO FIJO DEL RESPONSABLE DEL PROCESO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.20",
+          "texto": "NUMERO CELULAR CON CLAVE DEL RESPONSABLE DEL PROCESO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.21",
+          "texto": "TELEFONO CON CLAVE LADA DEL CENTRO LABORAL DEL RESPONSABLE DEL PROCESO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.22",
+          "texto": "TELEFONO CON CLAVE LADA DEL LA EXTESION DEL CENTRO LABORAL DEL RESPONSABLE DEL PROCESO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.23",
+          "texto": "NOMBRE DEL SEGUNDO AL MANDO DEL RESPONSABLE DEL PROCESO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.24",
+          "texto": "CARGO DEL RESPONSABLE DEL SEGUNDO AL MANDO DEL RESPONSABLE DEL PROCESO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.25",
+          "texto": "AREA DEL RESPONSABLE DEL SEGUNDO AL MANDO DEL RESPONSABLE DEL PROCESO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.26",
+          "texto": "CORREO ELECTRONICO DEL RESPONSABLE DEL INMUEBLE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.27",
+          "texto": "TELEFONO CON CLAVE LADA DEL NUMERO DEL INMUEBLE DEL RESPONSABLE DEL PROCESO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.28",
+          "texto": "TELEFONO CON CLAVE LADA DEL CELULAR DEL INMUEBLE DEL RESPONSABLE DEL PROCESO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.29",
+          "texto": "TELEFONO CON CLAVE LADA DEL CENTRO LABORAL DEL RESPONSABLE DEL PROCESO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.30",
+          "texto": "TELEFONO CON CLAVE LADA DEL LA EXTESION DEL CENTRO LABORAL DEL RESPONSABLE DEL PROCESO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.31",
+          "texto": "NOMBRE COMPLETO DEL EQUIPO DE TRABAJO DEL RESPONSABLE DEL PROCESO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.32",
+          "texto": "TELEFONO CON LADA DE LA EXTENSION DEL EQUIPO DE TRABAJO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.33",
+          "texto": "SERIE DE ACCIONES Y ACTIVIDADES",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.34",
+          "texto": "NOMBRE COMPLETO DE DEPENDENCIAS DE APOYO INTERNAS AL PROCESO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.35",
+          "texto": "NOMBRE COMPLETO DE DEPENDENCIAS DE APOYO EXTERNAS AL PROCESO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.36",
+          "texto": "EQUIPO DE COMUNICACIÓN QUE SE REQUIERA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.37",
+          "texto": "PROVEEDOR ENCARGADO DE EQUIPOS REQUERIDO POR EL PROCESO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.38",
+          "texto": "DESCRIPCION DETALLADA DEL EQUIPO UTILIZADO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.39",
+          "texto": "RESPONDER SI O NO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.40",
+          "texto": "PRODUCTOS Y SUBPROCESO OBTENIDOS  DEL PROCESO CRITICO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.41",
+          "texto": "REQUERIMIENTOS SECUNDARIOS PARA EL SOSTENIMIENTO DEL PROCESO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.42",
+          "texto": "NUMERO DE ELENTOS REQUERIDOS Y UNIDAD DE MEDIDA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.43",
+          "texto": "DESCROCION DETALLADA DE LOS ELEMENTOS REQUERIDOS",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.44",
+          "texto": "RESPONDER SI O NO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.45",
+          "texto": "FECHA DEL EJERCICIO DEL SIMULACRO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.46",
+          "texto": "FECHA DE REPROGRAMACION DEL SIMULACRO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.47",
+          "texto": "NOMBRE Y FIRMA DEL COORDINADOR OPERATIVO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.48",
+          "texto": "NOMBRE Y FIRMA DEL PRESIDENTE DE LA UNIDAD INTERNA DE PROTECCION CIVIL",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S38.49",
+          "texto": "NOMBRE Y FIRMA DE LOS JEFES DE BRIGADAS Y SELLO DE LA UNIDAD",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S39",
+      "titulo": "SEDES ALTERNAS ANEXO P.1 BORRAR UNICAMENTE PUNTOS DE REFERENCA",
+      "items": [
+        {
+          "id": "S39.01",
+          "texto": "NOMBRE COMLETO DEL INMUEBLE ESTATAL O REGIONAL",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S39.02",
+          "texto": "DOMICILIO, CALLE, NUMERO. COLONIA, C.P., MUNICIPIO, ESTADO DEL AREA LABORAL",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S39.03",
+          "texto": "TELEFONOS DIRECTO, CELULAR, EXTENSION DE LA SEDE ALTERNA",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S39.04",
+          "texto": "CORREO ELECTRONICO DE CONTACTO DE LA SEDE",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S39.05",
+          "texto": "NOMBRE COMLETO Y CARGO DEL CONTACTO",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S39.06",
+          "texto": "ACTIVIDAD QUE DESARROLLA LA SEDE",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S40",
+      "titulo": "LINEA DE SUCESION DE MANDO. BORRAR UNICAMENTE PUNTOS DE REFERENCA",
+      "items": [
+        {
+          "id": "S40.01",
+          "texto": "NOMBRE COMPLETO DEL TITULAR O SUPLENTES.",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    },
+    {
+      "id": "S41",
+      "titulo": "DEPENDENCIAS E INTERDEPENDENCIAS. BORRAR UNICAMENTE PUNTOS DE REFERENCA",
+      "items": [
+        {
+          "id": "S41.01",
+          "texto": "NOMBRE COMPLETO DE LA DEPENDENCIA O SECTOR",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S41.02",
+          "texto": "DOMICILIO, CALLE, NUMERO. COLONIA, C.P., MUNICIPIO, ESTADO DE LA DEPENDENCIA O SECTOR",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S41.03",
+          "texto": "TELEFONOS DIRECTO, CELULAR, EXTENSION DE LA DEPENDENCIA O SECTOR",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S41.04",
+          "texto": "CORREO ELECTRONICO DE CONTACTODE LA DEPENDENCIA O SECTOR",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S41.05",
+          "texto": "NOMBRE COMLETO Y CARGO DEL CONTACTO DE LA DEPENDENCIA O SECTOR",
+          "notas": [],
+          "reglaIds": []
+        },
+        {
+          "id": "S41.06",
+          "texto": "ACTIVIDAD QUE DESARROLLA LA DEPENDENCIA O SECTOR",
+          "notas": [],
+          "reglaIds": []
+        }
+      ]
+    }
+  ]
+}
