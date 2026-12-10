@@ -1,0 +1,13 @@
+{
+  "name": "evaluador-pipc-pruebas",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:reglas": "firebase emulators:exec --only firestore --project demo-pipc --config ../firebase.json \"node reglas.test.mjs\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.0",
+    "firebase": "^13.5.0",
+    "firebase-tools": "^15.39.0"
+  }
+}

@@ -1,0 +1,60 @@
+rules_version = '2';
+// Reglas de seguridad de Firestore · Evaluador PIPC v0.1.1
+// Pruébalas PRIMERO en un proyecto de prueba (emulador o Rules Playground).
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function signedIn() { return request.auth != null; }
+    // El rol vive en usuarios/{uid} y solo se edita desde la consola de Firebase.
+    function isEvaluador() {
+      return signedIn()
+        && exists(/databases/$(db)/documents/usuarios/$(request.auth.uid))
+        && get(/databases/$(db)/documents/usuarios/$(request.auth.uid)).data.rol in ['evaluador', 'admin'];
+    }
+
+    // Cada quien puede leer SOLO su propio documento de usuario. Nadie escribe desde la app.
+    match /usuarios/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /evaluaciones/{id} {
+      allow read: if isEvaluador();
+
+      // Crear: solo a tu nombre, en borrador.
+      allow create: if isEvaluador()
+        && request.resource.data.evaluadorUid == request.auth.uid
+        && request.resource.data.estado == 'borrador';
+
+      // Modificar: solo si NO está cerrada, y solo estos campos.
+      // Así nadie puede cambiar la unidad, el evaluador, la fecha ni reabrir una evaluación.
+      allow update: if isEvaluador()
+        && resource.data.estado != 'cerrada'
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['resumen', 'actualizado', 'estado', 'cerradaPor', 'cerradaFecha'])
+        && request.resource.data.estado in ['borrador', 'cerrada'];
+
+      allow delete: if false; // una evaluación es evidencia: no se borra
+
+      match /puntos/{p} {
+        allow read: if isEvaluador();
+        allow write: if isEvaluador()
+          && get(/databases/$(db)/documents/evaluaciones/$(id)).data.estado != 'cerrada'
+          && request.resource.data.keys().hasOnly(['humano'])
+          && request.resource.data.humano.uid == request.auth.uid
+          && request.resource.data.humano.valor in ['SI', 'NO', null]
+          && request.resource.data.humano.observacion is string
+          && request.resource.data.humano.observacion.size() <= 500;
+      }
+    }
+
+    // Aviso de errores silenciosos: cualquiera con sesión puede registrar; nadie lee desde la app.
+    match /errores/{e} {
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.mensaje is string
+        && request.resource.data.mensaje.size() <= 500;
+      allow read, update, delete: if false;
+    }
+  }
+}

@@ -1,0 +1,48 @@
+import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
+import { readFileSync } from 'node:fs';
+import { doc, getDoc, setDoc, updateDoc, addDoc, collection, deleteDoc, writeBatch } from 'firebase/firestore';
+
+const env = await initializeTestEnvironment({ projectId: 'demo-pipc', firestore: { rules: readFileSync('../firestore.rules', 'utf8'), host: '127.0.0.1', port: 8080 } });
+await env.withSecurityRulesDisabled(async c => {
+  const db = c.firestore();
+  await setDoc(doc(db, 'usuarios/rev1'), { rol: 'evaluador' });
+  await setDoc(doc(db, 'usuarios/rev2'), { rol: 'evaluador' });
+  await setDoc(doc(db, 'usuarios/nada'), { rol: 'visitante' });
+  await setDoc(doc(db, 'evaluaciones/abierta'), { evaluadorUid: 'rev1', estado: 'borrador', unidad: { nombreCompleto: 'X' }, resumen: {}, fecha: 'f' });
+  await setDoc(doc(db, 'evaluaciones/cerrada'), { evaluadorUid: 'rev1', estado: 'cerrada', unidad: { nombreCompleto: 'X' }, resumen: {}, fecha: 'f' });
+});
+const rev1 = env.authenticatedContext('rev1').firestore();
+const sinRol = env.authenticatedContext('nada').firestore();
+const sinCuenta = env.authenticatedContext('fantasma').firestore();
+const anon = env.unauthenticatedContext().firestore();
+const punto = (uid, valor = 'SI') => ({ humano: { valor, observacion: '', uid, fecha: 'f' } });
+let ok = 0, mal = 0;
+async function t(nombre, p) { try { await p; ok++; console.log('✓', nombre); } catch (e) { mal++; console.log('✗', nombre, e.message); } }
+
+await t('evaluador lee evaluaciones', assertSucceeds(getDoc(doc(rev1, 'evaluaciones/abierta'))));
+await t('usuario sin rol NO lee evaluaciones', assertFails(getDoc(doc(sinRol, 'evaluaciones/abierta'))));
+await t('usuario sin documento NO lee evaluaciones', assertFails(getDoc(doc(sinCuenta, 'evaluaciones/abierta'))));
+await t('anónimo NO lee evaluaciones', assertFails(getDoc(doc(anon, 'evaluaciones/abierta'))));
+await t('evaluador lee su usuario', assertSucceeds(getDoc(doc(rev1, 'usuarios/rev1'))));
+await t('evaluador NO lee otro usuario', assertFails(getDoc(doc(rev1, 'usuarios/rev2'))));
+await t('evaluador NO se da rol admin', assertFails(setDoc(doc(rev1, 'usuarios/rev1'), { rol: 'admin' })));
+await t('crear evaluación a su nombre', assertSucceeds(addDoc(collection(rev1, 'evaluaciones'), { evaluadorUid: 'rev1', estado: 'borrador' })));
+await t('NO crear evaluación a nombre de otro', assertFails(addDoc(collection(rev1, 'evaluaciones'), { evaluadorUid: 'rev2', estado: 'borrador' })));
+await t('NO crear evaluación ya cerrada', assertFails(addDoc(collection(rev1, 'evaluaciones'), { evaluadorUid: 'rev1', estado: 'cerrada' })));
+await t('guardar punto + resumen en lote', assertSucceeds((() => { const b = writeBatch(rev1);
+  b.set(doc(rev1, 'evaluaciones/abierta/puntos/S01.01'), punto('rev1')); b.update(doc(rev1, 'evaluaciones/abierta'), { resumen: { si: 1 }, actualizado: 'f' }); return b.commit(); })()));
+await t('NO cambiar la unidad', assertFails(updateDoc(doc(rev1, 'evaluaciones/abierta'), { unidad: { nombreCompleto: 'Y' } })));
+await t('NO cambiar el evaluador', assertFails(updateDoc(doc(rev1, 'evaluaciones/abierta'), { evaluadorUid: 'rev2' })));
+await t('NO punto con valor inválido', assertFails(setDoc(doc(rev1, 'evaluaciones/abierta/puntos/S01.02'), punto('rev1', 'TAL VEZ'))));
+await t('NO punto a nombre de otro', assertFails(setDoc(doc(rev1, 'evaluaciones/abierta/puntos/S01.02'), punto('rev2'))));
+await t('NO observación de más de 500', assertFails(setDoc(doc(rev1, 'evaluaciones/abierta/puntos/S01.02'), { humano: { valor: 'SI', observacion: 'x'.repeat(501), uid: 'rev1', fecha: 'f' } })));
+await t('NO borrar evaluación', assertFails(deleteDoc(doc(rev1, 'evaluaciones/abierta'))));
+await t('NO editar punto de evaluación cerrada', assertFails(setDoc(doc(rev1, 'evaluaciones/cerrada/puntos/S01.01'), punto('rev1'))));
+await t('NO reabrir evaluación cerrada', assertFails(updateDoc(doc(rev1, 'evaluaciones/cerrada'), { estado: 'borrador' })));
+await t('NO cambiar resumen de evaluación cerrada', assertFails(updateDoc(doc(rev1, 'evaluaciones/cerrada'), { resumen: {} })));
+await t('cerrar evaluación abierta', assertSucceeds(updateDoc(doc(rev1, 'evaluaciones/abierta'), { estado: 'cerrada', cerradaPor: 'rev1', cerradaFecha: 'f' })));
+await t('registrar error con sesión', assertSucceeds(addDoc(collection(sinRol, 'errores'), { uid: 'nada', mensaje: 'x' })));
+await t('NO registrar error sin sesión', assertFails(addDoc(collection(anon, 'errores'), { uid: 'x', mensaje: 'x' })));
+await t('NO leer errores', assertFails(getDoc(doc(rev1, 'errores/a'))));
+console.log(`\n${ok} pasaron, ${mal} fallaron`);
+await env.cleanup(); process.exit(mal ? 1 : 0);

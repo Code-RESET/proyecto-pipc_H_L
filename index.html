@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evaluador PIPC 2027</title>
+<meta name="theme-color" content="#16332D">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  :root{--verde:#16332D;--fondo:#F4F3EE;--borde:#DDD9CC;--texto:#2A3432;--suave:#5A6662;
+        --ok:#2F7D5B;--mal:#B23A26;--aviso:#FFF6CC}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--fondo);color:var(--texto)}
+  header{background:var(--verde);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  header b{font-size:18px} header .sp{flex:1} header button{background:transparent;color:#fff;border:1px solid #fff8}
+  main{max-width:1100px;margin:0 auto;padding:20px}
+  h1{font-size:24px;margin:0 0 4px;color:var(--verde)} .sub{color:var(--suave);margin:0 0 16px}
+  button,.btn{font:inherit;font-weight:600;padding:8px 14px;border-radius:8px;border:1px solid var(--verde);background:#fff;color:var(--verde);cursor:pointer;text-decoration:none;display:inline-block}
+  .prim{background:var(--verde);color:#fff}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  input,select,textarea{font:inherit;padding:8px;border:1px solid #C9C5B8;border-radius:6px;width:100%}
+  label{display:block;font-weight:600;margin:12px 0 4px}
+  .card{background:#fff;border:1px solid var(--borde);border-radius:12px;padding:16px;margin-bottom:16px}
+  table{width:100%;border-collapse:collapse} th,td{text-align:left;padding:10px;border-bottom:1px solid #ECE9DF;vertical-align:top}
+  .barra{height:8px;background:#E6E3D8;border-radius:4px;overflow:hidden} .barra i{display:block;height:100%;background:var(--ok)}
+  .pill{font-size:12px;font-weight:700;padding:3px 9px;border-radius:12px;background:#ECEAE1}
+  .pill.cerrada{background:#ddd} .pill.borrador{background:#FBEFCF}
+  /* Banners: el rojo es el aviso de errores silenciosos */
+  .banner{padding:10px 20px;font-weight:600}
+  #errores{background:#B23A26;color:#fff;display:none} #errores button{color:#fff;border-color:#fff;margin-left:10px;padding:2px 8px}
+  #modo{background:#FBEFCF;color:#5c4300;display:none}
+  /* Evaluación */
+  details.sec{background:#fff;border:1px solid var(--borde);border-radius:10px;margin-bottom:8px}
+  details.sec>summary{cursor:pointer;padding:12px 16px;display:flex;gap:12px;align-items:center;font-weight:600}
+  details.sec>summary .t{flex:1} details.sec>summary .n{font-variant-numeric:tabular-nums;color:var(--suave)}
+  .item{padding:12px 16px;border-top:1px solid #ECE9DF}
+  .item .txt{margin-bottom:8px} .item .id{color:var(--suave);font-size:13px;margin-right:6px}
+  .fila{display:flex;gap:8px;align-items:center}
+  .sn{min-width:56px} .sn.si.on{background:var(--ok);color:#fff;border-color:var(--ok)} .sn.no.on{background:var(--mal);color:#fff;border-color:var(--mal)}
+  .notas{background:var(--aviso);border-left:4px solid #E0B400;padding:10px 14px;margin-bottom:16px}
+  .notas li{margin:2px 0}
+  .oculto{display:none!important}
+  /* Reporte imprimible */
+  .rep table{font-size:12px} .rep th,.rep td{border:1px solid #888;padding:5px 6px}
+  .rep .c{text-align:center;width:36px} .rep tr.s td{background:#EEE;font-weight:700}
+  .firmas{display:flex;justify-content:space-around;margin-top:48px;text-align:center;font-size:12px}
+  .pie{font-size:11px;color:#444;margin-top:24px}
+  @media print{
+    @page{size:letter;margin:12mm}
+    header,#modo,.no-print{display:none!important}
+    body{background:#fff} main{max-width:none;padding:0}
+    .rep tr{page-break-inside:avoid} .rep thead{display:table-header-group}
+  }
+</style>
+</head>
+<body>
+<div id="errores" class="banner" role="alert"></div>
+<div id="modo" class="banner">MODO DEMO LOCAL: Firebase no está configurado. Los datos se guardan solo en este navegador. No usar con PIPC reales.</div>
+<header>
+  <b>Evaluador PIPC 2027</b><span>· OOAD Coahuila</span><span class="sp"></span>
+  <span id="usuario"></span><button id="salir" class="oculto">Salir</button>
+</header>
+<main id="app"><p>Cargando…</p></main>
+
+<script type="module">
+/* =====================================================================
+   Evaluador PIPC · Fase A (lista de cotejo digital)
+   ===================================================================== */
+const VERSION = '0.1.1';
+
+/* 1) CONFIGURACIÓN DE FIREBASE
+   Pega aquí la configuración de tu proyecto (Consola Firebase > Configuración del proyecto).
+   Mientras apiKey diga "PEGAR_AQUI", la app corre en MODO DEMO LOCAL (localStorage).
+   Empieza SIEMPRE con un proyecto de prueba, no con el de producción. */
+const firebaseConfig = {
+  apiKey: 'PEGAR_AQUI',
+  authDomain: '',
+  projectId: '',
+  appId: ''
+};
+const FIREBASE_VER = '13.5.0';
+const USA_FIREBASE = firebaseConfig.apiKey !== 'PEGAR_AQUI';
+
+/* ---------- utilidades ---------- */
+const $ = (sel) => document.querySelector(sel);
+// esc(): convierte texto del usuario en texto seguro para HTML (evita inyección de código / XSS)
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hoy = () => new Date().toISOString();
+const fechaMx = (iso) => iso ? new Date(iso).toLocaleDateString('es-MX') : '';
+
+let store; // se asigna en el arranque (sección 7)
+
+/* 2) AVISO DE ERRORES SILENCIOSOS
+   Todo error no atrapado se muestra en un banner rojo y se registra en la colección "errores". */
+const erroresVistos = [];
+function avisarError(mensaje, detalle) {
+  erroresVistos.push(mensaje);
+  const b = $('#errores');
+  b.innerHTML = `⚠️ Ocurrió un error (${erroresVistos.length}): ${esc(mensaje)} <button id="cerrarErr">Ocultar</button>`;
+  b.style.display = 'block';
+  $('#cerrarErr').onclick = () => (b.style.display = 'none');
+  console.error(mensaje, detalle);
+  // Registrar sin que un fallo al registrar provoque otro error en cadena
+  store?.registrarError({ mensaje: String(mensaje).slice(0, 500), stack: String(detalle?.stack || '').slice(0, 2000),
+    url: location.href.slice(0, 300), version: VERSION }).catch(() => {});
+}
+window.addEventListener('error', e => avisarError(e.message, e.error));
+window.addEventListener('unhandledrejection', e => avisarError(e.reason?.message || String(e.reason), e.reason));
+
+/* 3) ALMACENAMIENTO
+   Las pantallas solo llaman a "store". Hay dos versiones con las mismas funciones:
+   - demo: localStorage (para probar sin Firebase)
+   - firebase: Auth + Firestore */
+
+function crearStoreDemo() {
+  const leer = (k, d) => JSON.parse(localStorage.getItem('pipc_' + k) || JSON.stringify(d));
+  const guardar = (k, v) => localStorage.setItem('pipc_' + k, JSON.stringify(v));
+  let usuario = null;
+  return {
+    async alCambiarUsuario(cb) { usuario = leer('usuario', null); cb(usuario); this._cb = cb; },
+    async entrar(correo) { usuario = { uid: 'demo', correo, rol: 'admin' }; guardar('usuario', usuario); this._cb(usuario); },
+    async salir() { usuario = null; localStorage.removeItem('pipc_usuario'); this._cb(null); },
+    async listarEvaluaciones() { return Object.values(leer('evaluaciones', {})).sort((a, b) => b.fecha.localeCompare(a.fecha)); },
+    async crearEvaluacion(datos) {
+      const revs = leer('evaluaciones', {}); const id = 'r' + Date.now();
+      revs[id] = { ...datos, id }; guardar('evaluaciones', revs); return id;
+    },
+    async obtenerEvaluacion(id) { return leer('evaluaciones', {})[id] || null; },
+    async obtenerPuntos(id) { return leer('puntos_' + id, {}); },
+    async guardarPunto(id, itemId, humano, resumen) {
+      const revs = leer('evaluaciones', {});
+      if (revs[id].estado === 'cerrada') throw new Error('La evaluación está cerrada.');
+      const p = leer('puntos_' + id, {}); p[itemId] = { humano }; guardar('puntos_' + id, p);
+      revs[id].resumen = resumen; revs[id].actualizado = hoy(); guardar('evaluaciones', revs);
+    },
+    async cerrarEvaluacion(id, uid) {
+      const revs = leer('evaluaciones', {}); Object.assign(revs[id], { estado: 'cerrada', cerradaPor: uid, cerradaFecha: hoy() });
+      guardar('evaluaciones', revs);
+    },
+    async registrarError(e) { const l = leer('errores', []); l.push({ ...e, fecha: hoy() }); guardar('errores', l.slice(-50)); }
+  };
+}
+
+async function crearStoreFirebase() {
+  const base = `https://www.gstatic.com/firebasejs/${FIREBASE_VER}/`;
+  const { initializeApp } = await import(base + 'firebase-app.js');
+  const A = await import(base + 'firebase-auth.js');
+  const F = await import(base + 'firebase-firestore.js');
+  const app = initializeApp(firebaseConfig);
+  const auth = A.getAuth(app);
+  const db = F.getFirestore(app);
+  return {
+    alCambiarUsuario(cb) {
+      A.onAuthStateChanged(auth, async (u) => {
+        if (!u) return cb(null);
+        // El rol se lee de usuarios/{uid}. Ese documento solo se crea desde la consola de Firebase.
+        const snap = await F.getDoc(F.doc(db, 'usuarios', u.uid));
+        cb({ uid: u.uid, correo: u.email, rol: snap.exists() ? snap.data().rol : null });
+      });
+    },
+    entrar: (correo, pass) => A.signInWithEmailAndPassword(auth, correo, pass),
+    salir: () => A.signOut(auth),
+    async listarEvaluaciones() {
+      const q = F.query(F.collection(db, 'evaluaciones'), F.orderBy('fecha', 'desc'));
+      return (await F.getDocs(q)).docs.map(d => ({ id: d.id, ...d.data() }));
+    },
+    async crearEvaluacion(datos) { return (await F.addDoc(F.collection(db, 'evaluaciones'), datos)).id; },
+    async obtenerEvaluacion(id) { const s = await F.getDoc(F.doc(db, 'evaluaciones', id)); return s.exists() ? { id, ...s.data() } : null; },
+    async obtenerPuntos(id) {
+      const out = {}; (await F.getDocs(F.collection(db, 'evaluaciones', id, 'puntos'))).forEach(d => (out[d.id] = d.data())); return out;
+    },
+    async guardarPunto(id, itemId, humano, resumen) {
+      // writeBatch: el punto y el resumen se guardan juntos o no se guarda ninguno
+      const b = F.writeBatch(db);
+      b.set(F.doc(db, 'evaluaciones', id, 'puntos', itemId), { humano });
+      b.update(F.doc(db, 'evaluaciones', id), { resumen, actualizado: hoy() });
+      await b.commit();
+    },
+    cerrarEvaluacion: (id, uid) => F.updateDoc(F.doc(db, 'evaluaciones', id), { estado: 'cerrada', cerradaPor: uid, cerradaFecha: hoy() }),
+    registrarError: (e) => auth.currentUser
+      ? F.addDoc(F.collection(db, 'errores'), { ...e, uid: auth.currentUser.uid, fecha: hoy() })
+      : Promise.resolve()
+  };
+}
+
+/* 4) CATÁLOGO (lista de cotejo). Viene de un archivo JSON, no está escrito en el código. */
+let catalogo, totalPuntos;
+async function cargarCatalogo() {
+  const r = await fetch('data/catalogo-2027.json');
+  if (!r.ok) throw new Error('No se pudo cargar el catálogo (' + r.status + ')');
+  catalogo = await r.json();
+  totalPuntos = catalogo.secciones.reduce((suma, s) => suma + s.items.length, 0);
+  if (totalPuntos !== catalogo.totalPuntos) throw new Error('El catálogo está incompleto: ' + totalPuntos + ' de ' + catalogo.totalPuntos);
+}
+
+/* 5) CÁLCULO DEL AVANCE
+   avance = puntos contestados / total · cumplimiento = SÍ / contestados */
+function calcularResumen(puntos) {
+  let si = 0, no = 0;
+  for (const p of Object.values(puntos)) { if (p.humano?.valor === 'SI') si++; else if (p.humano?.valor === 'NO') no++; }
+  const contestados = si + no;
+  return { total: totalPuntos, si, no, pendientes: totalPuntos - contestados,
+           avance: Math.round(contestados * 100 / totalPuntos),
+           cumplimiento: contestados ? Math.round(si * 100 / contestados) : 0 };
+}
+
+/* 6) PANTALLAS (navegación por #ruta) */
+let usuario = null;
+const app = $('#app');
+
+async function router() {
+  if (!usuario) return pantallaLogin();
+  if (!['evaluador', 'admin'].includes(usuario.rol)) {
+    app.innerHTML = `<div class="card"><h1>Sin permisos</h1><p>Tu cuenta (${esc(usuario.correo)}) no tiene rol de evaluador. Pide al administrador que te dé de alta.</p></div>`;
+    return;
+  }
+  const [, ruta, id] = location.hash.split('/');
+  if (ruta === 'nueva') return pantallaNueva();
+  if (ruta === 'rev') return pantallaEvaluacion(id);
+  if (ruta === 'rep') return pantallaReporte(id);
+  return pantallaInicio();
+}
+
+function pantallaLogin() {
+  app.innerHTML = `<div class="card" style="max-width:420px;margin:40px auto">
+    <h1>Iniciar sesión</h1><p class="sub">Usa tu correo de evaluador.</p>
+    <form id="f"><label>Correo</label><input id="correo" type="email" required autocomplete="username">
+    <label>Contraseña</label><input id="pass" type="password" ${USA_FIREBASE ? 'required' : 'placeholder="(no se pide en modo demo)"'} autocomplete="current-password">
+    <p id="msg" style="color:var(--mal)"></p><button class="prim">Entrar</button></form></div>`;
+  $('#f').onsubmit = async (e) => {
+    e.preventDefault();
+    try { await store.entrar($('#correo').value.trim(), $('#pass').value); }
+    catch (err) { $('#msg').textContent = 'No se pudo entrar: revisa correo y contraseña.'; console.warn(err); }
+  };
+}
+
+async function pantallaInicio() {
+  const revs = await store.listarEvaluaciones();
+  const filas = revs.map(r => `<tr>
+      <td><b>${esc(r.unidad.nombreCompleto)}</b><br><small>${esc(r.unidad.municipio)}</small></td>
+      <td>${fechaMx(r.fecha)}</td>
+      <td style="width:240px"><div class="barra"><i style="width:${r.resumen.avance}%"></i></div>
+        <small>Avance ${r.resumen.avance} % · Cumplimiento ${r.resumen.cumplimiento} %</small></td>
+      <td><span class="pill ${r.estado}">${r.estado === 'cerrada' ? 'Cerrada' : 'En curso'}</span></td>
+      <td><a class="btn" href="#/rev/${esc(r.id)}">Abrir</a></td></tr>`).join('');
+  app.innerHTML = `<div class="fila" style="justify-content:space-between;margin-bottom:16px">
+      <div><h1>Evaluaciones</h1><p class="sub">Lista de cotejo ${esc(catalogo.version)} · ${totalPuntos} puntos en ${catalogo.secciones.length} secciones</p></div>
+      <a class="btn prim" href="#/nueva">+ Nueva evaluación</a></div>
+    <div class="card">${revs.length ? `<table><tr><th>Unidad</th><th>Fecha</th><th>Avance</th><th>Estado</th><th></th></tr>${filas}</table>`
+      : '<p>Aún no hay evaluaciones. Crea la primera con «Nueva evaluación».</p>'}</div>`;
+}
+
+function pantallaNueva() {
+  app.innerHTML = `<div class="card" style="max-width:640px">
+    <h1>Nueva evaluación</h1><p class="sub">Datos de la unidad. Escribe el nombre completo, sin abreviar.</p>
+    <form id="f">
+      <label>Nombre completo de la unidad</label><input id="nombre" required maxlength="150">
+      <label>Clave presupuestal</label><input id="clave" maxlength="30">
+      <label>Municipio</label><input id="municipio" required maxlength="80">
+      <label>Turnos con personal</label>
+      ${['MATUTINO', 'VESPERTINO', 'NOCTURNO', 'JORNADA ACUMULADA'].map(t =>
+        `<label style="font-weight:400;display:flex;gap:8px;align-items:center"><input type="checkbox" name="turno" value="${t}" style="width:auto">${t}</label>`).join('')}
+      <p style="margin-top:20px"><button class="prim">Crear evaluación</button> <a class="btn" href="#/">Cancelar</a></p>
+    </form></div>`;
+  $('#f').onsubmit = async (e) => {
+    e.preventDefault();
+    const turnos = [...document.querySelectorAll('input[name=turno]:checked')].map(c => c.value);
+    const id = await store.crearEvaluacion({
+      unidad: { nombreCompleto: $('#nombre').value.trim(), clavePresupuestal: $('#clave').value.trim(),
+                municipio: $('#municipio').value.trim(), estado: 'Coahuila', turnos },
+      catalogoVersion: catalogo.version, evaluadorUid: usuario.uid, evaluadorCorreo: usuario.correo,
+      fecha: hoy(), actualizado: hoy(), estado: 'borrador', resumen: calcularResumen({})
+    });
+    location.hash = '#/rev/' + id;
+  };
+}
+
+async function pantallaEvaluacion(id) {
+  const rev = await store.obtenerEvaluacion(id);
+  if (!rev) { app.innerHTML = '<div class="card">No se encontró la evaluación.</div>'; return; }
+  if (rev.catalogoVersion !== catalogo.version) avisarError('Esta evaluación se hizo con otra versión del catálogo (' + rev.catalogoVersion + ').');
+  const puntos = await store.obtenerPuntos(id);
+  const cerrada = rev.estado === 'cerrada';
+
+  app.innerHTML = `<div class="fila" style="justify-content:space-between;flex-wrap:wrap">
+      <div><h1>${esc(rev.unidad.nombreCompleto)}</h1><p class="sub" id="resumen"></p></div>
+      <div class="fila"><a class="btn" href="#/">Inicio</a><a class="btn" href="#/rep/${esc(id)}">Reporte</a>
+      ${cerrada ? '<span class="pill cerrada">Cerrada: solo lectura</span>' : '<button id="cerrar" class="prim">Cerrar evaluación</button>'}</div></div>
+    <details class="notas"><summary><b>Notas del evaluador OOAD (${catalogo.notasGeneralesOOAD.length})</b></summary>
+      <ul>${catalogo.notasGeneralesOOAD.map(n => `<li>${esc(n)}</li>`).join('')}</ul></details>
+    <div id="secciones"></div>`;
+
+  const cont = $('#secciones');
+  for (const sec of catalogo.secciones) {
+    const d = document.createElement('details'); d.className = 'sec';
+    d.innerHTML = `<summary><span class="t">${esc(sec.id)} · ${esc(sec.titulo)}</span><span class="n" data-sec="${sec.id}"></span></summary>` +
+      sec.items.map(it => {
+        const h = puntos[it.id]?.humano || {};
+        return `<div class="item" data-item="${it.id}">
+          <div class="txt"><span class="id">${it.id}</span>${esc(it.texto)}</div>
+          ${it.notas.length ? `<div class="notas">${it.notas.map(esc).join('<br>')}</div>` : ''}
+          <div class="fila"><button class="sn si ${h.valor === 'SI' ? 'on' : ''}" data-v="SI" ${cerrada ? 'disabled' : ''}>SÍ</button>
+          <button class="sn no ${h.valor === 'NO' ? 'on' : ''}" data-v="NO" ${cerrada ? 'disabled' : ''}>NO</button>
+          <input class="obs" maxlength="500" placeholder="Observación (sin nombres, matrículas ni teléfonos)" value="${esc(h.observacion)}" ${cerrada ? 'disabled' : ''}></div></div>`;
+      }).join('');
+    cont.appendChild(d);
+  }
+
+  const pintarResumen = () => {
+    const r = calcularResumen(puntos);
+    $('#resumen').textContent = `Avance ${r.avance} % (${r.si + r.no} de ${r.total}) · Cumplimiento ${r.cumplimiento} % · ${r.no} en NO`;
+    for (const sec of catalogo.secciones) {
+      const hechos = sec.items.filter(it => puntos[it.id]?.humano?.valor).length;
+      document.querySelector(`[data-sec="${sec.id}"]`).textContent = `${hechos}/${sec.items.length}`;
+    }
+    return r;
+  };
+  pintarResumen();
+
+  // Guardar un punto: primero en pantalla, luego en la base. Si falla, se avisa y se revierte.
+  async function guardar(itemId, cambio) {
+    const anterior = puntos[itemId];
+    const previo = anterior?.humano || { valor: null, observacion: '' };
+    puntos[itemId] = { humano: { ...previo, ...cambio, uid: usuario.uid, fecha: hoy() } };
+    const resumen = pintarResumen();
+    try { await store.guardarPunto(id, itemId, puntos[itemId].humano, resumen); }
+    catch (err) {
+      if (anterior) puntos[itemId] = anterior; else delete puntos[itemId];
+      pintarResumen(); avisarError('No se guardó el punto ' + itemId + ': ' + err.message, err); return false;
+    }
+    return true;
+  }
+
+  cont.addEventListener('click', async (e) => {
+    const b = e.target.closest('button.sn'); if (!b) return;
+    const caja = b.closest('.item'); const itemId = caja.dataset.item;
+    const valor = puntos[itemId]?.humano?.valor === b.dataset.v ? null : b.dataset.v; // segundo clic = desmarcar
+    if (await guardar(itemId, { valor })) {
+      caja.querySelectorAll('.sn').forEach(x => x.classList.toggle('on', x.dataset.v === valor));
+    }
+  });
+  cont.addEventListener('change', (e) => {
+    if (!e.target.classList.contains('obs')) return;
+    guardar(e.target.closest('.item').dataset.item, { observacion: e.target.value.trim() });
+  });
+
+  $('#cerrar')?.addEventListener('click', async () => {
+    const r = calcularResumen(puntos);
+    const aviso = r.pendientes ? `Quedan ${r.pendientes} puntos sin contestar. ` : '';
+    if (!confirm(aviso + 'Una evaluación cerrada ya no se puede modificar. ¿Cerrar?')) return;
+    await store.cerrarEvaluacion(id, usuario.uid);
+    router();
+  });
+}
+
+async function pantallaReporte(id) {
+  const rev = await store.obtenerEvaluacion(id);
+  if (!rev) { app.innerHTML = '<div class="card">No se encontró la evaluación.</div>'; return; }
+  const puntos = await store.obtenerPuntos(id);
+  const r = calcularResumen(puntos);
+  const filas = catalogo.secciones.map(sec =>
+    `<tr class="s"><td colspan="4">${esc(sec.id)} · ${esc(sec.titulo)}</td></tr>` +
+    sec.items.map(it => {
+      const h = puntos[it.id]?.humano || {};
+      return `<tr><td>${esc(it.texto)}</td><td class="c">${h.valor === 'SI' ? 'X' : ''}</td><td class="c">${h.valor === 'NO' ? 'X' : ''}</td><td>${esc(h.observacion)}</td></tr>`;
+    }).join('')).join('');
+  app.innerHTML = `<div class="no-print fila" style="margin-bottom:16px"><a class="btn" href="#/rev/${esc(id)}">Volver</a>
+      <button class="prim" onclick="window.print()">Imprimir / Guardar PDF</button>
+      ${rev.estado !== 'cerrada' ? '<span class="pill borrador">Borrador: la evaluación aún no está cerrada</span>' : ''}</div>
+    <div class="rep card">
+      <h1 style="text-align:center;font-size:18px">LISTA DE COTEJO PIPC 2027 · OOAD COAHUILA</h1>
+      <p style="text-align:center;margin:4px 0 12px">${esc(rev.unidad.nombreCompleto)} · ${esc(rev.unidad.municipio)}, Coahuila<br>
+      Evaluación del ${fechaMx(rev.fecha)} · Catálogo ${esc(rev.catalogoVersion)} · ${rev.estado === 'cerrada' ? 'Cerrada el ' + fechaMx(rev.cerradaFecha) : 'BORRADOR'}</p>
+      <p><b>Resultado:</b> ${r.si} SÍ · ${r.no} NO · ${r.pendientes} sin contestar · Cumplimiento ${r.cumplimiento} %</p>
+      <table><thead><tr><th>CONCEPTO</th><th class="c">SÍ</th><th class="c">NO</th><th>OBSERVACIONES</th></tr></thead><tbody>${filas}</tbody></table>
+      <div class="firmas"><div>______________________________<br>Evaluó</div><div>______________________________<br>Jefe de Oficina de Protección Civil</div></div>
+      <p class="pie">Herramienta de apoyo. El dictamen lo emite y firma el Jefe de Oficina de Protección Civil. Evaluador PIPC v${VERSION}.</p>
+    </div>`;
+}
+
+/* 7) ARRANQUE */
+try {
+  $('#modo').style.display = USA_FIREBASE ? 'none' : 'block';
+  await cargarCatalogo();
+  store = USA_FIREBASE ? await crearStoreFirebase() : crearStoreDemo();
+  store.alCambiarUsuario((u) => {
+    usuario = u;
+    $('#usuario').textContent = u ? u.correo : '';
+    $('#salir').classList.toggle('oculto', !u);
+    router().catch(err => avisarError(err.message, err));
+  });
+  $('#salir').onclick = () => store.salir();
+  window.addEventListener('hashchange', () => router().catch(err => avisarError(err.message, err)));
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(err => console.warn('SW', err));
+} catch (err) {
+  avisarError('La app no pudo iniciar: ' + err.message, err);
+  app.innerHTML = '<div class="card">La app no pudo iniciar. Revisa el aviso rojo.</div>';
+}
+</script>
+</body>
+</html>
