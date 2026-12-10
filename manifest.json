@@ -1,0 +1,14 @@
+{
+  "name": "Revisor PIPC 2027 · OOAD Coahuila",
+  "short_name": "Revisor PIPC",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F4F3EE",
+  "theme_color": "#16332D",
+  "lang": "es-MX",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
