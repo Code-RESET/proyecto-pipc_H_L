@@ -1,5 +1,5 @@
 /* =====================================================================
-   Lector de archivos del PIPC · Fase 2 (B-1) · Evaluador PIPC v0.2.0
+   Lector de archivos del PIPC · Fase 2 (B-1) · Evaluador PIPC v0.3.0
    ---------------------------------------------------------------------
    Lee .docx, .xlsx y .pdf DENTRO DEL NAVEGADOR. Ningún archivo se envía
    a internet ni se guarda: el texto vive solo en la memoria de la pestaña.
@@ -8,7 +8,8 @@
    Así este mismo archivo funciona en el navegador y en las pruebas de Node.
    ===================================================================== */
 
-export const LIMITE_MB = 50;
+export const LIMITE_MB = 50;        // Word, Excel y PDF con texto
+export const LIMITE_MB_PDF = 250;   // un PIPC escaneado completo puede pesar más de 100 MB
 
 /* ---------- 1) Normalizar texto ----------
    Quita acentos, pasa a MAYÚSCULAS y junta espacios. Así "Carta de
@@ -166,14 +167,15 @@ export async function analizarArchivo(nombre, tamano, obtenerBuffer, anexos, lib
   const base = { nombre, tamano, ext: extension(nombre), texto: '', hojas: null, paginas: null };
   const conAnexo = (r) => ({ ...r, ...detectarAnexo(nombre, r.texto, anexos) });
   try {
-    if (tamano > LIMITE_MB * 1024 * 1024) return conAnexo({ ...base, estado: 'error', detalle: `Archivo de más de ${LIMITE_MB} MB.` });
+    const limite = base.ext === 'pdf' ? LIMITE_MB_PDF : LIMITE_MB;
+    if (tamano > limite * 1024 * 1024) return conAnexo({ ...base, estado: 'error', detalle: `Archivo de más de ${limite} MB.` });
     switch (base.ext) {
       case 'docx': return conAnexo({ ...base, ...(await leerDocx(await obtenerBuffer(), libs)), estado: 'leido' });
       case 'xlsx': case 'xlsm': return conAnexo({ ...base, ...(await leerXlsx(await obtenerBuffer(), libs)), estado: 'leido' });
       case 'pdf': {
         const r = await leerPdf(await obtenerBuffer(), libs);
         return conAnexo({ ...base, ...r, estado: r.escaneado ? 'escaneado' : 'leido',
-          detalle: r.escaneado ? 'PDF escaneado: no legible sin OCR. Evaluación manual.' : '' });
+          detalle: r.escaneado ? 'PDF escaneado: sin texto. Usa «Leer con OCR» o evalúalo a mano.' : '' });
       }
       case 'jpg': case 'jpeg': case 'png':
         return conAnexo({ ...base, estado: 'imagen', detalle: 'Imagen: evaluación manual (por ejemplo, croquis).' });
@@ -193,8 +195,81 @@ export async function analizarArchivo(nombre, tamano, obtenerBuffer, anexos, lib
   }
 }
 
-/* ---------- 8) Anexos que faltan ---------- */
+/* ---------- 8) OCR de PDF escaneados (Fase 2.1) ----------
+   Convierte cada página en imagen con pdf.js y la "lee" con Tesseract
+   (modelo en español incluido en vendor/). Todo corre en esta computadora.
+   - libs: { pdfjs, Tesseract }
+   - crearCanvas(ancho, alto): lo pone el navegador
+   - rutas: dónde están worker, core y modelo de idioma (dentro de la app)
+   El resultado trae, por página, la confianza y el anexo cuyo título aparece. */
+export async function ocrPdf(buffer, libs, { anexos, rutas, crearCanvas, dpi = 300, hilos = 2,
+                                             onProgreso = () => {}, cancelado = () => false }) {
+  const { pdfjs, Tesseract } = libs;
+  const tarea = pdfjs.getDocument({ data: new Uint8Array(buffer), isEvalSupported: false, verbosity: 0 });
+  const doc = await tarea.promise;
+  const total = doc.numPages;
+  const scheduler = Tesseract.createScheduler();
+  try {
+    for (let i = 0; i < hilos; i++) {
+      // oem 1 = solo LSTM (la red neuronal; es el modo más preciso)
+      scheduler.addWorker(await Tesseract.createWorker('spa', 1, { ...rutas, gzip: true, cacheMethod: 'none' }));
+    }
+    const porPagina = new Array(total);
+    const enCurso = new Set();
+    let hechas = 0;
+    const inicio = Date.now();
+    for (let n = 1; n <= total; n++) {
+      if (cancelado()) break;
+      // Imagen de la página a la resolución pedida (72 puntos = 1 pulgada en PDF)
+      const pagina = await doc.getPage(n);
+      const vista = pagina.getViewport({ scale: dpi / 72 });
+      const canvas = crearCanvas(Math.round(vista.width), Math.round(vista.height));
+      await pagina.render({ canvasContext: canvas.getContext('2d'), viewport: vista, canvas }).promise;
+      const imagen = await (canvas.convertToBlob ? canvas.convertToBlob({ type: 'image/png' })
+        : new Promise(ok => canvas.toBlob(ok, 'image/png')));
+      canvas.width = canvas.height = 0; // libera memoria
+      pagina.cleanup();
+      const trabajo = scheduler.addJob('recognize', imagen).then(({ data }) => {
+        porPagina[n - 1] = { n, texto: data.text, confianza: Math.round(data.confidence),
+                             anexoId: detectarAnexo('', data.text, anexos).anexoId };
+        hechas++;
+        const seg = (Date.now() - inicio) / 1000;
+        onProgreso({ hechas, total, restanteSeg: Math.round(seg / hechas * (total - hechas)) });
+      });
+      enCurso.add(trabajo); trabajo.finally(() => enCurso.delete(trabajo));
+      if (enCurso.size >= hilos * 2) await Promise.race(enCurso); // no acumular cientos de imágenes en memoria
+    }
+    await Promise.all(enCurso);
+    const leidas = porPagina.filter(Boolean);
+    const confs = leidas.map(p => p.confianza).sort((a, b) => a - b);
+    const anexosEnPaginas = {};
+    for (const p of leidas) if (p.anexoId) (anexosEnPaginas[p.anexoId] ||= []).push(p.n);
+    return {
+      texto: leidas.map(p => `[Página ${p.n} · confianza ${p.confianza} %]\n${p.texto}`).join('\n\n'),
+      paginas: total, paginasLeidas: leidas.length, cancelado: leidas.length < total,
+      confianzaMediana: confs.length ? confs[Math.floor(confs.length / 2)] : 0,
+      paginasBajaConfianza: leidas.filter(p => p.confianza < 60).map(p => p.n),
+      anexosEnPaginas, segundos: Math.round((Date.now() - inicio) / 1000)
+    };
+  } finally {
+    await scheduler.terminate();
+    await tarea.destroy();
+  }
+}
+
+// [1,2,3,7,8] -> "1-3, 7-8"
+export function rangos(nums) {
+  const out = [];
+  for (let i = 0; i < nums.length; i++) {
+    let j = i; while (j + 1 < nums.length && nums[j + 1] === nums[j] + 1) j++;
+    out.push(i === j ? `${nums[i]}` : `${nums[i]}-${nums[j]}`); i = j;
+  }
+  return out.join(', ');
+}
+
+/* ---------- 9) Anexos que faltan ----------
+   Cuenta el anexo de cada archivo y también los que el OCR encontró dentro de un PDF grande. */
 export function anexosFaltantes(resultados, anexos) {
-  const presentes = new Set(resultados.map(r => r.anexoId).filter(Boolean));
+  const presentes = new Set(resultados.flatMap(r => [r.anexoId, ...Object.keys(r.anexosEnPaginas || {})]).filter(Boolean));
   return anexos.filter(a => !presentes.has(a.id));
 }

@@ -17,7 +17,7 @@ PWA de un solo `index.html` (HTML/JS sin build) para evaluar Programas Internos 
 | `tests/reglas.test.mjs` | 24 pruebas de las reglas en el emulador |
 | `lector.js` | Lee .docx, .xlsx y .pdf en el navegador y reconoce el anexo |
 | `data/anexos-2027.json` | Cómo reconocer cada anexo (por nombre de archivo y por título). Ajustable sin tocar código |
-| `vendor/` | JSZip 3.10.2 y pdf.js 6.5.438 (legacy) con sus licencias. Se incluyen para no depender de un CDN |
+| `vendor/` | JSZip 3.10.2, pdf.js 6.5.438 (legacy) y Tesseract.js 7.0.0 con modelo de español, con sus licencias. Se incluyen para no depender de un CDN |
 | `tests/lector.test.mjs` | 12 pruebas del lector con archivos ficticios de `tests/archivos-prueba/` |
 | `sw.js`, `manifest.json`, `icons/` | Lo que la hace PWA (instalable y abre sin internet) |
 
@@ -53,7 +53,7 @@ npm run test:lector   # debe decir: pass 12, fail 0
 
 ## Privacidad de los archivos
 
-La pantalla «Cargar archivos» lee los documentos **dentro del navegador**. No se suben a Firebase ni a ningún servidor, y el texto se borra al cerrar la pestaña. La app no hace peticiones a internet para leerlos (las librerías están en `vendor/`).
+La pantalla «Cargar archivos» lee los documentos **dentro del navegador**. No se suben a Firebase ni a ningún servidor, y el texto se borra al cerrar la pestaña. La app no hace peticiones a internet para leerlos (las librerías están en `vendor/`). Los PDF escaneados se pueden leer con **OCR local** (Tesseract.js, modelo de español incluido): tarda ~4 s por página y marca las páginas de baja confianza para revisarlas a mano.
 
 ## Modelo de datos
 
