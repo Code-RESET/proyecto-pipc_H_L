@@ -1,5 +1,5 @@
 {
-  "name": "revisor-pipc-pruebas",
+  "name": "evaluador-pipc-pruebas",
   "private": true,
   "type": "module",
   "scripts": {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Revisor PIPC 2027</title>
+<title>Evaluador PIPC 2027</title>
 <meta name="theme-color" content="#16332D">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
@@ -30,7 +30,7 @@
   .banner{padding:10px 20px;font-weight:600}
   #errores{background:#B23A26;color:#fff;display:none} #errores button{color:#fff;border-color:#fff;margin-left:10px;padding:2px 8px}
   #modo{background:#FBEFCF;color:#5c4300;display:none}
-  /* Revisión */
+  /* Evaluación */
   details.sec{background:#fff;border:1px solid var(--borde);border-radius:10px;margin-bottom:8px}
   details.sec>summary{cursor:pointer;padding:12px 16px;display:flex;gap:12px;align-items:center;font-weight:600}
   details.sec>summary .t{flex:1} details.sec>summary .n{font-variant-numeric:tabular-nums;color:var(--suave)}
@@ -58,16 +58,16 @@
 <div id="errores" class="banner" role="alert"></div>
 <div id="modo" class="banner">MODO DEMO LOCAL: Firebase no está configurado. Los datos se guardan solo en este navegador. No usar con PIPC reales.</div>
 <header>
-  <b>Revisor PIPC 2027</b><span>· OOAD Coahuila</span><span class="sp"></span>
+  <b>Evaluador PIPC 2027</b><span>· OOAD Coahuila</span><span class="sp"></span>
   <span id="usuario"></span><button id="salir" class="oculto">Salir</button>
 </header>
 <main id="app"><p>Cargando…</p></main>
 
 <script type="module">
 /* =====================================================================
-   Revisor PIPC · Fase A (lista de cotejo digital)
+   Evaluador PIPC · Fase A (lista de cotejo digital)
    ===================================================================== */
-const VERSION = '0.1.0';
+const VERSION = '0.1.1';
 
 /* 1) CONFIGURACIÓN DE FIREBASE
    Pega aquí la configuración de tu proyecto (Consola Firebase > Configuración del proyecto).
@@ -121,22 +121,22 @@ function crearStoreDemo() {
     async alCambiarUsuario(cb) { usuario = leer('usuario', null); cb(usuario); this._cb = cb; },
     async entrar(correo) { usuario = { uid: 'demo', correo, rol: 'admin' }; guardar('usuario', usuario); this._cb(usuario); },
     async salir() { usuario = null; localStorage.removeItem('pipc_usuario'); this._cb(null); },
-    async listarRevisiones() { return Object.values(leer('revisiones', {})).sort((a, b) => b.fecha.localeCompare(a.fecha)); },
-    async crearRevision(datos) {
-      const revs = leer('revisiones', {}); const id = 'r' + Date.now();
-      revs[id] = { ...datos, id }; guardar('revisiones', revs); return id;
+    async listarEvaluaciones() { return Object.values(leer('evaluaciones', {})).sort((a, b) => b.fecha.localeCompare(a.fecha)); },
+    async crearEvaluacion(datos) {
+      const revs = leer('evaluaciones', {}); const id = 'r' + Date.now();
+      revs[id] = { ...datos, id }; guardar('evaluaciones', revs); return id;
     },
-    async obtenerRevision(id) { return leer('revisiones', {})[id] || null; },
+    async obtenerEvaluacion(id) { return leer('evaluaciones', {})[id] || null; },
     async obtenerPuntos(id) { return leer('puntos_' + id, {}); },
     async guardarPunto(id, itemId, humano, resumen) {
-      const revs = leer('revisiones', {});
-      if (revs[id].estado === 'cerrada') throw new Error('La revisión está cerrada.');
+      const revs = leer('evaluaciones', {});
+      if (revs[id].estado === 'cerrada') throw new Error('La evaluación está cerrada.');
       const p = leer('puntos_' + id, {}); p[itemId] = { humano }; guardar('puntos_' + id, p);
-      revs[id].resumen = resumen; revs[id].actualizado = hoy(); guardar('revisiones', revs);
+      revs[id].resumen = resumen; revs[id].actualizado = hoy(); guardar('evaluaciones', revs);
     },
-    async cerrarRevision(id, uid) {
-      const revs = leer('revisiones', {}); Object.assign(revs[id], { estado: 'cerrada', cerradaPor: uid, cerradaFecha: hoy() });
-      guardar('revisiones', revs);
+    async cerrarEvaluacion(id, uid) {
+      const revs = leer('evaluaciones', {}); Object.assign(revs[id], { estado: 'cerrada', cerradaPor: uid, cerradaFecha: hoy() });
+      guardar('evaluaciones', revs);
     },
     async registrarError(e) { const l = leer('errores', []); l.push({ ...e, fecha: hoy() }); guardar('errores', l.slice(-50)); }
   };
@@ -161,23 +161,23 @@ async function crearStoreFirebase() {
     },
     entrar: (correo, pass) => A.signInWithEmailAndPassword(auth, correo, pass),
     salir: () => A.signOut(auth),
-    async listarRevisiones() {
-      const q = F.query(F.collection(db, 'revisiones'), F.orderBy('fecha', 'desc'));
+    async listarEvaluaciones() {
+      const q = F.query(F.collection(db, 'evaluaciones'), F.orderBy('fecha', 'desc'));
       return (await F.getDocs(q)).docs.map(d => ({ id: d.id, ...d.data() }));
     },
-    async crearRevision(datos) { return (await F.addDoc(F.collection(db, 'revisiones'), datos)).id; },
-    async obtenerRevision(id) { const s = await F.getDoc(F.doc(db, 'revisiones', id)); return s.exists() ? { id, ...s.data() } : null; },
+    async crearEvaluacion(datos) { return (await F.addDoc(F.collection(db, 'evaluaciones'), datos)).id; },
+    async obtenerEvaluacion(id) { const s = await F.getDoc(F.doc(db, 'evaluaciones', id)); return s.exists() ? { id, ...s.data() } : null; },
     async obtenerPuntos(id) {
-      const out = {}; (await F.getDocs(F.collection(db, 'revisiones', id, 'puntos'))).forEach(d => (out[d.id] = d.data())); return out;
+      const out = {}; (await F.getDocs(F.collection(db, 'evaluaciones', id, 'puntos'))).forEach(d => (out[d.id] = d.data())); return out;
     },
     async guardarPunto(id, itemId, humano, resumen) {
       // writeBatch: el punto y el resumen se guardan juntos o no se guarda ninguno
       const b = F.writeBatch(db);
-      b.set(F.doc(db, 'revisiones', id, 'puntos', itemId), { humano });
-      b.update(F.doc(db, 'revisiones', id), { resumen, actualizado: hoy() });
+      b.set(F.doc(db, 'evaluaciones', id, 'puntos', itemId), { humano });
+      b.update(F.doc(db, 'evaluaciones', id), { resumen, actualizado: hoy() });
       await b.commit();
     },
-    cerrarRevision: (id, uid) => F.updateDoc(F.doc(db, 'revisiones', id), { estado: 'cerrada', cerradaPor: uid, cerradaFecha: hoy() }),
+    cerrarEvaluacion: (id, uid) => F.updateDoc(F.doc(db, 'evaluaciones', id), { estado: 'cerrada', cerradaPor: uid, cerradaFecha: hoy() }),
     registrarError: (e) => auth.currentUser
       ? F.addDoc(F.collection(db, 'errores'), { ...e, uid: auth.currentUser.uid, fecha: hoy() })
       : Promise.resolve()
@@ -211,20 +211,20 @@ const app = $('#app');
 
 async function router() {
   if (!usuario) return pantallaLogin();
-  if (!['revisor', 'admin'].includes(usuario.rol)) {
-    app.innerHTML = `<div class="card"><h1>Sin permisos</h1><p>Tu cuenta (${esc(usuario.correo)}) no tiene rol de revisor. Pide al administrador que te dé de alta.</p></div>`;
+  if (!['evaluador', 'admin'].includes(usuario.rol)) {
+    app.innerHTML = `<div class="card"><h1>Sin permisos</h1><p>Tu cuenta (${esc(usuario.correo)}) no tiene rol de evaluador. Pide al administrador que te dé de alta.</p></div>`;
     return;
   }
   const [, ruta, id] = location.hash.split('/');
   if (ruta === 'nueva') return pantallaNueva();
-  if (ruta === 'rev') return pantallaRevision(id);
+  if (ruta === 'rev') return pantallaEvaluacion(id);
   if (ruta === 'rep') return pantallaReporte(id);
   return pantallaInicio();
 }
 
 function pantallaLogin() {
   app.innerHTML = `<div class="card" style="max-width:420px;margin:40px auto">
-    <h1>Iniciar sesión</h1><p class="sub">Usa tu correo de revisor.</p>
+    <h1>Iniciar sesión</h1><p class="sub">Usa tu correo de evaluador.</p>
     <form id="f"><label>Correo</label><input id="correo" type="email" required autocomplete="username">
     <label>Contraseña</label><input id="pass" type="password" ${USA_FIREBASE ? 'required' : 'placeholder="(no se pide en modo demo)"'} autocomplete="current-password">
     <p id="msg" style="color:var(--mal)"></p><button class="prim">Entrar</button></form></div>`;
@@ -236,7 +236,7 @@ function pantallaLogin() {
 }
 
 async function pantallaInicio() {
-  const revs = await store.listarRevisiones();
+  const revs = await store.listarEvaluaciones();
   const filas = revs.map(r => `<tr>
       <td><b>${esc(r.unidad.nombreCompleto)}</b><br><small>${esc(r.unidad.municipio)}</small></td>
       <td>${fechaMx(r.fecha)}</td>
@@ -245,15 +245,15 @@ async function pantallaInicio() {
       <td><span class="pill ${r.estado}">${r.estado === 'cerrada' ? 'Cerrada' : 'En curso'}</span></td>
       <td><a class="btn" href="#/rev/${esc(r.id)}">Abrir</a></td></tr>`).join('');
   app.innerHTML = `<div class="fila" style="justify-content:space-between;margin-bottom:16px">
-      <div><h1>Revisiones</h1><p class="sub">Lista de cotejo ${esc(catalogo.version)} · ${totalPuntos} puntos en ${catalogo.secciones.length} secciones</p></div>
-      <a class="btn prim" href="#/nueva">+ Nueva revisión</a></div>
+      <div><h1>Evaluaciones</h1><p class="sub">Lista de cotejo ${esc(catalogo.version)} · ${totalPuntos} puntos en ${catalogo.secciones.length} secciones</p></div>
+      <a class="btn prim" href="#/nueva">+ Nueva evaluación</a></div>
     <div class="card">${revs.length ? `<table><tr><th>Unidad</th><th>Fecha</th><th>Avance</th><th>Estado</th><th></th></tr>${filas}</table>`
-      : '<p>Aún no hay revisiones. Crea la primera con «Nueva revisión».</p>'}</div>`;
+      : '<p>Aún no hay evaluaciones. Crea la primera con «Nueva evaluación».</p>'}</div>`;
 }
 
 function pantallaNueva() {
   app.innerHTML = `<div class="card" style="max-width:640px">
-    <h1>Nueva revisión</h1><p class="sub">Datos de la unidad. Escribe el nombre completo, sin abreviar.</p>
+    <h1>Nueva evaluación</h1><p class="sub">Datos de la unidad. Escribe el nombre completo, sin abreviar.</p>
     <form id="f">
       <label>Nombre completo de la unidad</label><input id="nombre" required maxlength="150">
       <label>Clave presupuestal</label><input id="clave" maxlength="30">
@@ -261,33 +261,33 @@ function pantallaNueva() {
       <label>Turnos con personal</label>
       ${['MATUTINO', 'VESPERTINO', 'NOCTURNO', 'JORNADA ACUMULADA'].map(t =>
         `<label style="font-weight:400;display:flex;gap:8px;align-items:center"><input type="checkbox" name="turno" value="${t}" style="width:auto">${t}</label>`).join('')}
-      <p style="margin-top:20px"><button class="prim">Crear revisión</button> <a class="btn" href="#/">Cancelar</a></p>
+      <p style="margin-top:20px"><button class="prim">Crear evaluación</button> <a class="btn" href="#/">Cancelar</a></p>
     </form></div>`;
   $('#f').onsubmit = async (e) => {
     e.preventDefault();
     const turnos = [...document.querySelectorAll('input[name=turno]:checked')].map(c => c.value);
-    const id = await store.crearRevision({
+    const id = await store.crearEvaluacion({
       unidad: { nombreCompleto: $('#nombre').value.trim(), clavePresupuestal: $('#clave').value.trim(),
                 municipio: $('#municipio').value.trim(), estado: 'Coahuila', turnos },
-      catalogoVersion: catalogo.version, revisorUid: usuario.uid, revisorCorreo: usuario.correo,
+      catalogoVersion: catalogo.version, evaluadorUid: usuario.uid, evaluadorCorreo: usuario.correo,
       fecha: hoy(), actualizado: hoy(), estado: 'borrador', resumen: calcularResumen({})
     });
     location.hash = '#/rev/' + id;
   };
 }
 
-async function pantallaRevision(id) {
-  const rev = await store.obtenerRevision(id);
-  if (!rev) { app.innerHTML = '<div class="card">No se encontró la revisión.</div>'; return; }
-  if (rev.catalogoVersion !== catalogo.version) avisarError('Esta revisión se hizo con otra versión del catálogo (' + rev.catalogoVersion + ').');
+async function pantallaEvaluacion(id) {
+  const rev = await store.obtenerEvaluacion(id);
+  if (!rev) { app.innerHTML = '<div class="card">No se encontró la evaluación.</div>'; return; }
+  if (rev.catalogoVersion !== catalogo.version) avisarError('Esta evaluación se hizo con otra versión del catálogo (' + rev.catalogoVersion + ').');
   const puntos = await store.obtenerPuntos(id);
   const cerrada = rev.estado === 'cerrada';
 
   app.innerHTML = `<div class="fila" style="justify-content:space-between;flex-wrap:wrap">
       <div><h1>${esc(rev.unidad.nombreCompleto)}</h1><p class="sub" id="resumen"></p></div>
       <div class="fila"><a class="btn" href="#/">Inicio</a><a class="btn" href="#/rep/${esc(id)}">Reporte</a>
-      ${cerrada ? '<span class="pill cerrada">Cerrada: solo lectura</span>' : '<button id="cerrar" class="prim">Cerrar revisión</button>'}</div></div>
-    <details class="notas"><summary><b>Notas del revisor OOAD (${catalogo.notasGeneralesOOAD.length})</b></summary>
+      ${cerrada ? '<span class="pill cerrada">Cerrada: solo lectura</span>' : '<button id="cerrar" class="prim">Cerrar evaluación</button>'}</div></div>
+    <details class="notas"><summary><b>Notas del evaluador OOAD (${catalogo.notasGeneralesOOAD.length})</b></summary>
       <ul>${catalogo.notasGeneralesOOAD.map(n => `<li>${esc(n)}</li>`).join('')}</ul></details>
     <div id="secciones"></div>`;
 
@@ -348,15 +348,15 @@ async function pantallaRevision(id) {
   $('#cerrar')?.addEventListener('click', async () => {
     const r = calcularResumen(puntos);
     const aviso = r.pendientes ? `Quedan ${r.pendientes} puntos sin contestar. ` : '';
-    if (!confirm(aviso + 'Una revisión cerrada ya no se puede modificar. ¿Cerrar?')) return;
-    await store.cerrarRevision(id, usuario.uid);
+    if (!confirm(aviso + 'Una evaluación cerrada ya no se puede modificar. ¿Cerrar?')) return;
+    await store.cerrarEvaluacion(id, usuario.uid);
     router();
   });
 }
 
 async function pantallaReporte(id) {
-  const rev = await store.obtenerRevision(id);
-  if (!rev) { app.innerHTML = '<div class="card">No se encontró la revisión.</div>'; return; }
+  const rev = await store.obtenerEvaluacion(id);
+  if (!rev) { app.innerHTML = '<div class="card">No se encontró la evaluación.</div>'; return; }
   const puntos = await store.obtenerPuntos(id);
   const r = calcularResumen(puntos);
   const filas = catalogo.secciones.map(sec =>
@@ -367,15 +367,15 @@ async function pantallaReporte(id) {
     }).join('')).join('');
   app.innerHTML = `<div class="no-print fila" style="margin-bottom:16px"><a class="btn" href="#/rev/${esc(id)}">Volver</a>
       <button class="prim" onclick="window.print()">Imprimir / Guardar PDF</button>
-      ${rev.estado !== 'cerrada' ? '<span class="pill borrador">Borrador: la revisión aún no está cerrada</span>' : ''}</div>
+      ${rev.estado !== 'cerrada' ? '<span class="pill borrador">Borrador: la evaluación aún no está cerrada</span>' : ''}</div>
     <div class="rep card">
       <h1 style="text-align:center;font-size:18px">LISTA DE COTEJO PIPC 2027 · OOAD COAHUILA</h1>
       <p style="text-align:center;margin:4px 0 12px">${esc(rev.unidad.nombreCompleto)} · ${esc(rev.unidad.municipio)}, Coahuila<br>
-      Revisión del ${fechaMx(rev.fecha)} · Catálogo ${esc(rev.catalogoVersion)} · ${rev.estado === 'cerrada' ? 'Cerrada el ' + fechaMx(rev.cerradaFecha) : 'BORRADOR'}</p>
+      Evaluación del ${fechaMx(rev.fecha)} · Catálogo ${esc(rev.catalogoVersion)} · ${rev.estado === 'cerrada' ? 'Cerrada el ' + fechaMx(rev.cerradaFecha) : 'BORRADOR'}</p>
       <p><b>Resultado:</b> ${r.si} SÍ · ${r.no} NO · ${r.pendientes} sin contestar · Cumplimiento ${r.cumplimiento} %</p>
       <table><thead><tr><th>CONCEPTO</th><th class="c">SÍ</th><th class="c">NO</th><th>OBSERVACIONES</th></tr></thead><tbody>${filas}</tbody></table>
-      <div class="firmas"><div>______________________________<br>Revisó</div><div>______________________________<br>Jefe de Oficina de Protección Civil</div></div>
-      <p class="pie">Herramienta de apoyo. El dictamen lo emite y firma el Jefe de Oficina de Protección Civil. Revisor PIPC v${VERSION}.</p>
+      <div class="firmas"><div>______________________________<br>Evaluó</div><div>______________________________<br>Jefe de Oficina de Protección Civil</div></div>
+      <p class="pie">Herramienta de apoyo. El dictamen lo emite y firma el Jefe de Oficina de Protección Civil. Evaluador PIPC v${VERSION}.</p>
     </div>`;
 }
 

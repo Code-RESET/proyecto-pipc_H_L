@@ -1,15 +1,15 @@
 rules_version = '2';
-// Reglas de seguridad de Firestore · Revisor PIPC v0.1.0
+// Reglas de seguridad de Firestore · Evaluador PIPC v0.1.1
 // Pruébalas PRIMERO en un proyecto de prueba (emulador o Rules Playground).
 service cloud.firestore {
   match /databases/{db}/documents {
 
     function signedIn() { return request.auth != null; }
     // El rol vive en usuarios/{uid} y solo se edita desde la consola de Firebase.
-    function isRevisor() {
+    function isEvaluador() {
       return signedIn()
         && exists(/databases/$(db)/documents/usuarios/$(request.auth.uid))
-        && get(/databases/$(db)/documents/usuarios/$(request.auth.uid)).data.rol in ['revisor', 'admin'];
+        && get(/databases/$(db)/documents/usuarios/$(request.auth.uid)).data.rol in ['evaluador', 'admin'];
     }
 
     // Cada quien puede leer SOLO su propio documento de usuario. Nadie escribe desde la app.
@@ -18,28 +18,28 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    match /revisiones/{id} {
-      allow read: if isRevisor();
+    match /evaluaciones/{id} {
+      allow read: if isEvaluador();
 
       // Crear: solo a tu nombre, en borrador.
-      allow create: if isRevisor()
-        && request.resource.data.revisorUid == request.auth.uid
+      allow create: if isEvaluador()
+        && request.resource.data.evaluadorUid == request.auth.uid
         && request.resource.data.estado == 'borrador';
 
       // Modificar: solo si NO está cerrada, y solo estos campos.
-      // Así nadie puede cambiar la unidad, el revisor, la fecha ni reabrir una revisión.
-      allow update: if isRevisor()
+      // Así nadie puede cambiar la unidad, el evaluador, la fecha ni reabrir una evaluación.
+      allow update: if isEvaluador()
         && resource.data.estado != 'cerrada'
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['resumen', 'actualizado', 'estado', 'cerradaPor', 'cerradaFecha'])
         && request.resource.data.estado in ['borrador', 'cerrada'];
 
-      allow delete: if false; // una revisión es evidencia: no se borra
+      allow delete: if false; // una evaluación es evidencia: no se borra
 
       match /puntos/{p} {
-        allow read: if isRevisor();
-        allow write: if isRevisor()
-          && get(/databases/$(db)/documents/revisiones/$(id)).data.estado != 'cerrada'
+        allow read: if isEvaluador();
+        allow write: if isEvaluador()
+          && get(/databases/$(db)/documents/evaluaciones/$(id)).data.estado != 'cerrada'
           && request.resource.data.keys().hasOnly(['humano'])
           && request.resource.data.humano.uid == request.auth.uid
           && request.resource.data.humano.valor in ['SI', 'NO', null]

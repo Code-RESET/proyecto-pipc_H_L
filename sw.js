@@ -1,7 +1,7 @@
 // Service worker: permite abrir la app sin internet después de la primera carga.
 // Estrategia "red primero": si hay internet usa la versión nueva; si no, la guardada.
 // Al publicar una versión nueva, cambia CACHE para que se borre la anterior.
-const CACHE = 'revisor-pipc-v0.1.0';
+const CACHE = 'evaluador-pipc-v0.1.1';
 const ARCHIVOS = ['./', 'index.html', 'manifest.json', 'data/catalogo-2027.json', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
