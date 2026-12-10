@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.5.0 · Tipo de unidad
+- Lista desplegable obligatoria «Tipo de unidad» al crear una evaluación (21 opciones: tipos del concentrado regional 2026 de Coahuila, UMAE y «Otro»).
+- Filtro por tipo en «Evaluaciones», con conteo por tipo. Las evaluaciones anteriores aparecen como «Sin tipo».
+- El tipo se muestra en la lista, en la evaluación y en el reporte.
+- Por ahora todos los tipos usan la misma lista de cotejo de 462 puntos.
+
 ## 0.4.0 · Borrar evaluaciones
 - Botón «Borrar» en la lista de evaluaciones, con confirmación en dos pasos (sin ventanas emergentes).
 - El evaluador solo borra SUS evaluaciones en curso. El admin puede borrar cualquiera, también las cerradas.

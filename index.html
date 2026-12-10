@@ -76,7 +76,7 @@
 /* =====================================================================
    Evaluador PIPC · Fase A (lista de cotejo digital)
    ===================================================================== */
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 import * as Lector from './lector.js';
 
 /* 1) CONFIGURACIÓN DE FIREBASE
@@ -261,10 +261,30 @@ function pantallaLogin() {
   };
 }
 
+/* Tipos de unidad. Tomados del concentrado regional 2026 de Coahuila + UMAE.
+   Por ahora TODOS usan la misma lista de cotejo de 462 puntos. */
+const TIPOS_UNIDAD = [
+  ['UMF', 'UMF · Unidad de Medicina Familiar'], ['UMAA', 'UMAA · Unidad Médica de Atención Ambulatoria'],
+  ['HGZ', 'HGZ · Hospital General de Zona'], ['HGZ/MF', 'HGZ/MF · Hospital General de Zona con Medicina Familiar'],
+  ['HGSZ', 'HGSZ · Hospital General de Subzona'], ['HGSZ/MF', 'HGSZ/MF · Hospital General de Subzona con Medicina Familiar'],
+  ['HR', 'HR · Hospital Rural'], ['UMAE', 'UMAE · Unidad Médica de Alta Especialidad'],
+  ['UEH', 'UEH · Unidad de Extensión Hospitalaria'], ['CLIN_MAMA', 'Clínica de Mama'],
+  ['GUARDERIA', 'Guardería'], ['CSS', 'Centro de Seguridad Social'], ['CIEFD', 'CIEFD · Centro de Investigación Educativa y Formación Docente'],
+  ['SUBDELEG', 'Subdelegación'], ['OFICINAS', 'Oficinas administrativas'], ['ALMACEN', 'Almacén'],
+  ['TIENDA', 'Tienda IMSS'], ['CENTRAL_SERV', 'Central de servicios'], ['LAVADO', 'Planta de lavado'],
+  ['VELATORIO', 'Velatorio'], ['OTRO', 'Otro']];
+const nombreTipo = (t) => (TIPOS_UNIDAD.find(x => x[0] === t) || [, 'Sin tipo'])[1];
+const siglaTipo = (t) => t ? nombreTipo(t).split(' · ')[0] : 'Sin tipo';
+let filtroTipo = ''; // '' = todas
+
 async function pantallaInicio() {
-  const revs = await store.listarEvaluaciones();
+  const todas = await store.listarEvaluaciones();
+  const clave = (r) => r.unidad.tipo || '__sin'; // evaluaciones viejas no tienen tipo
+  const presentes = [...new Set(todas.map(clave))];
+  if (filtroTipo && !presentes.includes(filtroTipo)) filtroTipo = '';
+  const revs = filtroTipo === '' ? todas : todas.filter(r => clave(r) === filtroTipo);
   const filas = revs.map(r => `<tr>
-      <td><b>${esc(r.unidad.nombreCompleto)}</b><br><small>${esc(r.unidad.municipio)}</small></td>
+      <td><b>${esc(r.unidad.nombreCompleto)}</b><br><small><span class="pill">${esc(siglaTipo(r.unidad.tipo))}</span> ${esc(r.unidad.municipio)}</small></td>
       <td>${fechaMx(r.fecha)}</td>
       <td style="width:240px"><div class="barra"><i style="width:${r.resumen.avance}%"></i></div>
         <small>Avance ${r.resumen.avance} % · Cumplimiento ${r.resumen.cumplimiento} %</small></td>
@@ -274,8 +294,15 @@ async function pantallaInicio() {
   app.innerHTML = `<div class="fila" style="justify-content:space-between;margin-bottom:16px">
       <div><h1>Evaluaciones</h1><p class="sub">Lista de cotejo ${esc(catalogo.version)} · ${totalPuntos} puntos en ${catalogo.secciones.length} secciones</p></div>
       <a class="btn prim" href="#/nueva">+ Nueva evaluación</a></div>
+    ${todas.length ? `<div class="fila" style="margin-bottom:12px"><label for="filtro" style="margin:0">Tipo de unidad</label>
+      <select id="filtro" style="width:auto"><option value="__todas">Todas (${todas.length})</option>
+      ${TIPOS_UNIDAD.map(([v]) => v).concat(['__sin']).filter(v => presentes.includes(v)).map(v =>
+        `<option value="${esc(v)}" ${v === filtroTipo ? 'selected' : ''}>${esc(v === '__sin' ? 'Sin tipo' : nombreTipo(v))} (${todas.filter(r => clave(r) === v).length})</option>`).join('')}
+      </select></div>` : ''}
     <div class="card">${revs.length ? `<table><tr><th>Unidad</th><th>Fecha</th><th>Avance</th><th>Estado</th><th></th></tr>${filas}</table>`
       : '<p>Aún no hay evaluaciones. Crea la primera con «Nueva evaluación».</p>'}</div>`;
+  const sel = $('#filtro');
+  if (sel) { if (filtroTipo === '') sel.value = '__todas'; sel.onchange = () => { filtroTipo = sel.value === '__todas' ? '' : sel.value; pantallaInicio(); }; }
   // Borrar en dos pasos: «Borrar» → «¿Seguro? Sí, borrar / No». Sin ventanas emergentes.
   app.querySelector('.card').onclick = async (e) => {
     const b = e.target.closest('[data-borrar] button'); if (!b) return;
@@ -302,6 +329,9 @@ function pantallaNueva() {
   app.innerHTML = `<div class="card" style="max-width:640px">
     <h1>Nueva evaluación</h1><p class="sub">Datos de la unidad. Escribe el nombre completo, sin abreviar.</p>
     <form id="f">
+      <label>Tipo de unidad</label>
+      <select id="tipo" required><option value="">— Elige el tipo —</option>
+        ${TIPOS_UNIDAD.map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join('')}</select>
       <label>Nombre completo de la unidad</label><input id="nombre" required maxlength="150">
       <label>Clave presupuestal</label><input id="clave" maxlength="30">
       <label>Municipio</label><input id="municipio" required maxlength="80">
@@ -314,7 +344,7 @@ function pantallaNueva() {
     e.preventDefault();
     const turnos = [...document.querySelectorAll('input[name=turno]:checked')].map(c => c.value);
     const id = await store.crearEvaluacion({
-      unidad: { nombreCompleto: $('#nombre').value.trim(), clavePresupuestal: $('#clave').value.trim(),
+      unidad: { tipo: $('#tipo').value, nombreCompleto: $('#nombre').value.trim(), clavePresupuestal: $('#clave').value.trim(),
                 municipio: $('#municipio').value.trim(), estado: 'Coahuila', turnos },
       catalogoVersion: catalogo.version, evaluadorUid: usuario.uid, evaluadorCorreo: usuario.correo,
       fecha: hoy(), actualizado: hoy(), estado: 'borrador', resumen: calcularResumen({})
@@ -331,7 +361,7 @@ async function pantallaEvaluacion(id) {
   const cerrada = rev.estado === 'cerrada';
 
   app.innerHTML = `<div class="fila" style="justify-content:space-between;flex-wrap:wrap">
-      <div><h1>${esc(rev.unidad.nombreCompleto)}</h1><p class="sub" id="resumen"></p></div>
+      <div><h1>${esc(rev.unidad.nombreCompleto)}</h1><p class="sub">${esc(nombreTipo(rev.unidad.tipo))}</p><p class="sub" id="resumen"></p></div>
       <div class="fila"><a class="btn" href="#/">Inicio</a><a class="btn" href="#/carga/${esc(id)}">Cargar archivos</a><a class="btn" href="#/rep/${esc(id)}">Reporte</a>
       ${cerrada ? '<span class="pill cerrada">Cerrada: solo lectura</span>' : '<button id="cerrar" class="prim">Cerrar evaluación</button>'}</div></div>
     <details class="notas"><summary><b>Notas del evaluador OOAD (${catalogo.notasGeneralesOOAD.length})</b></summary>
@@ -417,7 +447,7 @@ async function pantallaReporte(id) {
       ${rev.estado !== 'cerrada' ? '<span class="pill borrador">Borrador: la evaluación aún no está cerrada</span>' : ''}</div>
     <div class="rep card">
       <h1 style="text-align:center;font-size:18px">LISTA DE COTEJO PIPC 2027 · OOAD COAHUILA</h1>
-      <p style="text-align:center;margin:4px 0 12px">${esc(rev.unidad.nombreCompleto)} · ${esc(rev.unidad.municipio)}, Coahuila<br>
+      <p style="text-align:center;margin:4px 0 12px">${esc(rev.unidad.nombreCompleto)} · ${esc(nombreTipo(rev.unidad.tipo))} · ${esc(rev.unidad.municipio)}, Coahuila<br>
       Evaluación del ${fechaMx(rev.fecha)} · Catálogo ${esc(rev.catalogoVersion)} · ${rev.estado === 'cerrada' ? 'Cerrada el ' + fechaMx(rev.cerradaFecha) : 'BORRADOR'}</p>
       <p><b>Resultado:</b> ${r.si} SÍ · ${r.no} NO · ${r.pendientes} sin contestar · Cumplimiento ${r.cumplimiento} %</p>
       <table><thead><tr><th>CONCEPTO</th><th class="c">SÍ</th><th class="c">NO</th><th>OBSERVACIONES</th></tr></thead><tbody>${filas}</tbody></table>
