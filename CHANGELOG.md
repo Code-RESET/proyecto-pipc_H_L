@@ -1,5 +1,23 @@
 # Cambios
 
+## 0.3.0 · OCR local para PDF escaneados
+- Botón «Leer con OCR (≈ N min)» en PDF escaneados, con avance por página y «Cancelar OCR».
+- Tesseract.js 7.0.0 con modelo de español (`spa`, best_int) incluido en `vendor/tesseract-7.0.0/`. Sin CDN ni servicios externos; el PDF no sale de la computadora.
+- Resultado «Leído con OCR»: confianza mediana, páginas de baja confianza (< 60 %) para revisar a mano y texto por página.
+- Detecta títulos de anexo página por página dentro del PDF («Anexos dentro del PDF») y los cuenta para la lista de faltantes.
+- Límite para PDF sube a 250 MB (el PIPC escaneado de la UMF 23 pesa 136 MB). Otros archivos siguen en 50 MB.
+- Medido con el PIPC real de la UMF 23 (247 págs., 300 dpi, 3 hilos): ~4 s por página, ~17 min el documento; confianza mediana 83 %.
+
+## 0.2.0 · Fase 2 (B-1): lectura de archivos
+- Pantalla «Cargar archivos» en cada evaluación: arrastrar o elegir .docx, .xlsx y .pdf.
+- Lectura 100 % local con `lector.js`. Los archivos no se envían a internet ni se guardan.
+- Word: cuerpo, tablas, encabezados y pies. Excel: lector propio (hojas y celdas). PDF: pdf.js; los escaneados se marcan «evaluación manual», nunca como leídos.
+- Reconoce el anexo por el nombre del archivo y, si no, por el título dentro del texto. Se puede elegir a mano.
+- Lista de anexos faltantes. Catálogo de anexos en `data/anexos-2027.json` (editable sin tocar código).
+- Archivos dañados, con contraseña, .doc/.xls antiguos o de más de 50 MB: aviso claro y banner rojo.
+- Librerías incluidas en `vendor/` (JSZip 3.10.2, pdf.js 6.5.438 legacy): no depende de CDN y funciona sin internet.
+- 12 pruebas del lector (`tests/lector.test.mjs`) con archivos ficticios en `tests/archivos-prueba/`.
+
 ## 0.1.1
 - Terminología: «revisor» pasa a «evaluador» y «revisión» a «evaluación» en pantallas, datos (`evaluaciones`, `evaluadorUid`, rol `evaluador`), reglas y pruebas.
 

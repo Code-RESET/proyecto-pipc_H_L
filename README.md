@@ -2,7 +2,7 @@
 
 PWA de un solo `index.html` (HTML/JS sin build) para evaluar Programas Internos de Protección Civil contra la lista de cotejo del OOAD Coahuila (462 puntos, 41 secciones).
 
-**Versión:** 0.1.1 · Fase A (lista de cotejo digital). Sin inteligencia artificial: ningún documento del PIPC sale de la computadora del evaluador.
+**Versión:** 0.2.0 · Fase A (lista de cotejo digital) + Fase 2 (lectura local de archivos). Sin inteligencia artificial: ningún documento del PIPC sale de la computadora del evaluador.
 
 > Herramienta de apoyo. El dictamen lo emite y firma el Jefe de Oficina de Protección Civil.
 
@@ -15,6 +15,10 @@ PWA de un solo `index.html` (HTML/JS sin build) para evaluar Programas Internos 
 | `tools/build_catalog.py` | Genera el catálogo a partir del Apéndice A de la especificación |
 | `firestore.rules` | Reglas de seguridad de Firestore |
 | `tests/reglas.test.mjs` | 24 pruebas de las reglas en el emulador |
+| `lector.js` | Lee .docx, .xlsx y .pdf en el navegador y reconoce el anexo |
+| `data/anexos-2027.json` | Cómo reconocer cada anexo (por nombre de archivo y por título). Ajustable sin tocar código |
+| `vendor/` | JSZip 3.10.2, pdf.js 6.5.438 (legacy) y Tesseract.js 7.0.0 con modelo de español, con sus licencias. Se incluyen para no depender de un CDN |
+| `tests/lector.test.mjs` | 12 pruebas del lector con archivos ficticios de `tests/archivos-prueba/` |
 | `sw.js`, `manifest.json`, `icons/` | Lo que la hace PWA (instalable y abre sin internet) |
 
 ## Probar sin Firebase (modo demo)
@@ -44,7 +48,12 @@ Requiere Node y Java.
 cd tests
 npm install
 npm run test:reglas   # debe decir: 24 pasaron, 0 fallaron
+npm run test:lector   # debe decir: pass 12, fail 0
 ```
+
+## Privacidad de los archivos
+
+La pantalla «Cargar archivos» lee los documentos **dentro del navegador**. No se suben a Firebase ni a ningún servidor, y el texto se borra al cerrar la pestaña. La app no hace peticiones a internet para leerlos (las librerías están en `vendor/`). Los PDF escaneados se pueden leer con **OCR local** (Tesseract.js, modelo de español incluido): tarda ~4 s por página y marca las páginas de baja confianza para revisarlas a mano.
 
 ## Modelo de datos
 

@@ -1,0 +1,295 @@
+{
+  "version": "2027-OOAD-COAH",
+  "nota": "Propuesta v0.2.0: patrones para reconocer cada anexo. Validar con los archivos reales de un PIPC y ajustar aquí, sin tocar el código. El orden importa: se prueba de arriba hacia abajo.",
+  "anexos": [
+    {
+      "id": "PORTADA",
+      "nombre": "Portada",
+      "secciones": [
+        "S01"
+      ],
+      "nombreArchivo": "portada",
+      "titulo": "MISION.{0,400}VISION|VISION.{0,400}MISION"
+    },
+    {
+      "id": "CARTA",
+      "nombre": "Carta de corresponsabilidad",
+      "secciones": [
+        "S02"
+      ],
+      "nombreArchivo": "carta|corresponsab",
+      "titulo": "CARTA DE CORRESPONSABILIDAD"
+    },
+    {
+      "id": "AUTOVERIF",
+      "nombre": "Programa anual de auto-verificación",
+      "secciones": [
+        "S03"
+      ],
+      "nombreArchivo": "auto ?verific",
+      "titulo": "AUTO ?- ?VERIFICACION|AUTOVERIFICACION"
+    },
+    {
+      "id": "B4",
+      "nombre": "Anexo B.4 · Acta constitutiva de la UIPC",
+      "secciones": [
+        "S04"
+      ],
+      "nombreArchivo": "acta constitutiva|\\bb ?4\\b",
+      "titulo": "ACTA CONSTITUTIVA"
+    },
+    {
+      "id": "B",
+      "nombre": "Anexo B · Organigrama",
+      "secciones": [
+        "S05"
+      ],
+      "nombreArchivo": "organigrama",
+      "titulo": "ORGANIGRAMA"
+    },
+    {
+      "id": "C",
+      "nombre": "Anexo C · Calendario de actividades",
+      "secciones": [
+        "S06"
+      ],
+      "nombreArchivo": "calendario",
+      "titulo": "CALENDARIO DE ACTIVIDADES"
+    },
+    {
+      "id": "C4",
+      "nombre": "Anexo C.4 · Directorio del cuerpo de gobierno",
+      "secciones": [
+        "S07"
+      ],
+      "nombreArchivo": "cuerpo de gobierno|\\bc ?0?4\\b",
+      "titulo": "CUERPO DE GOBIERNO"
+    },
+    {
+      "id": "C5",
+      "nombre": "Anexo C.5 · Directorio de integrantes de la UIPC",
+      "secciones": [
+        "S08"
+      ],
+      "nombreArchivo": "integrantes|\\bc ?0?5\\b",
+      "titulo": "INTEGRANTES DE LA UNIDAD INTERNA"
+    },
+    {
+      "id": "BRIGADAS",
+      "nombre": "Directorio de brigadas por turno",
+      "secciones": [
+        "S09",
+        "S10",
+        "S11",
+        "S12"
+      ],
+      "nombreArchivo": "brigad",
+      "titulo": "DIRECTORIO DE (LAS |LOS )?BRIGAD|COORDINADOR DE BRIGADA"
+    },
+    {
+      "id": "C8",
+      "nombre": "Anexo C.8 · Servicios de apoyo en emergencias",
+      "secciones": [
+        "S13"
+      ],
+      "nombreArchivo": "servicios de apoyo|\\bc ?0?8\\b",
+      "titulo": "SERVICIOS DE APOYO EN (CASO DE )?EMERGENCIA"
+    },
+    {
+      "id": "C9",
+      "nombre": "Anexo C.9 · Inmuebles de alto riesgo y de apoyo",
+      "secciones": [
+        "S14",
+        "S15"
+      ],
+      "nombreArchivo": "alto riesgo|inmuebles|\\bc ?0?9\\b",
+      "titulo": "INMUEBLES DE ALTO RIESGO|INMUEBLES QUE PRESTAN APOYO"
+    },
+    {
+      "id": "C10",
+      "nombre": "Anexo C.10 / C.11 · Características e inventarios del inmueble",
+      "secciones": [
+        "S16"
+      ],
+      "nombreArchivo": "caracteristicas|inventario|\\bc ?1[01]\\b",
+      "titulo": "CARACTERISTICAS (E INVENTARIOS )?DEL INMUEBLE"
+    },
+    {
+      "id": "CROQUIS",
+      "nombre": "Planos o croquis",
+      "secciones": [
+        "S17"
+      ],
+      "nombreArchivo": "croquis|plano|\\b4 ?1 ?\\d\\b",
+      "titulo": "CROQUIS|PLANO DE"
+    },
+    {
+      "id": "C_RIESGOS",
+      "nombre": "Cédula de evaluación de riesgos",
+      "secciones": [
+        "S18"
+      ],
+      "nombreArchivo": "cedula.{0,15}riesgo",
+      "titulo": "CEDULA DE EVALUACION DE RIESGOS"
+    },
+    {
+      "id": "D_NOM002",
+      "nombre": "Anexo D · Clasificación del riesgo de incendio (NOM-002)",
+      "secciones": [
+        "S19"
+      ],
+      "nombreArchivo": "nom ?002|carga de fuego|riesgo de incendio|\\bd ?2\\b",
+      "titulo": "NOM-?002|CLASIFICACION DEL RIESGO DE INCENDIO|CARGA DE FUEGO"
+    },
+    {
+      "id": "D_MESERI",
+      "nombre": "Anexo D · MESERI",
+      "secciones": [
+        "S20"
+      ],
+      "nombreArchivo": "meseri",
+      "titulo": "MESERI"
+    },
+    {
+      "id": "E",
+      "nombre": "Anexo E · Mantenimiento preventivo y correctivo",
+      "secciones": [
+        "S21"
+      ],
+      "nombreArchivo": "mantenimiento",
+      "titulo": "MANTENIMIENTO PREVENTIVO"
+    },
+    {
+      "id": "F",
+      "nombre": "Anexo F · Registro de visitantes con discapacidad",
+      "secciones": [
+        "S22"
+      ],
+      "nombreArchivo": "visitantes|discapacidad",
+      "titulo": "VISITANTES CON (ALGUNA )?DISCAPACIDAD"
+    },
+    {
+      "id": "G",
+      "nombre": "Anexo G · Registro de trabajadores y datos personales",
+      "secciones": [
+        "S23",
+        "S24"
+      ],
+      "nombreArchivo": "registro de trabajadores|datos personales",
+      "titulo": "REGISTRO DE TRABAJADORES|DATOS PERSONALES Y REQUERIMIENTOS"
+    },
+    {
+      "id": "H",
+      "nombre": "Anexo H · Amenaza de bomba",
+      "secciones": [
+        "S25"
+      ],
+      "nombreArchivo": "bomba",
+      "titulo": "AMENAZA DE BOMBA"
+    },
+    {
+      "id": "H7",
+      "nombre": "Anexo H.7 / H.8 · Equipo de seguridad",
+      "secciones": [
+        "S26",
+        "S27"
+      ],
+      "nombreArchivo": "equipo de seguridad|\\bh ?[78]\\b",
+      "titulo": "EQUIPO DE SEGURIDAD"
+    },
+    {
+      "id": "K6",
+      "nombre": "Anexo K.6 · Cédula de simulacro",
+      "secciones": [
+        "S31"
+      ],
+      "nombreArchivo": "cedula.{0,20}simulacro|\\bk ?6\\b",
+      "titulo": "CEDULA DE (EVALUACION )?(DE(L)? )?SIMULACRO"
+    },
+    {
+      "id": "K2",
+      "nombre": "Anexo K.2 · Planeación de simulacro",
+      "secciones": [
+        "S29"
+      ],
+      "nombreArchivo": "planeacion|\\bk ?2\\b",
+      "titulo": "PLANEACION DE(L)? SIMULACRO"
+    },
+    {
+      "id": "K3",
+      "nombre": "Anexo K.3 · Desarrollo del simulacro minuto a minuto",
+      "secciones": [
+        "S30"
+      ],
+      "nombreArchivo": "minuto|\\bk ?3\\b",
+      "titulo": "MINUTO A MINUTO"
+    },
+    {
+      "id": "K1",
+      "nombre": "Anexo K.1 · Minuta de trabajo y asistencia",
+      "secciones": [
+        "S28"
+      ],
+      "nombreArchivo": "minuta|\\bk ?1\\b",
+      "titulo": "MINUTA DE TRABAJO"
+    },
+    {
+      "id": "PROC",
+      "nombre": "Procedimientos de emergencia y plan de alertamiento",
+      "secciones": [
+        "S32",
+        "S33"
+      ],
+      "nombreArchivo": "procedimiento|alertamiento",
+      "titulo": "PROCEDIMIENTOS? DE EMERGENCIA|PLAN DE ALERTAMIENTO"
+    },
+    {
+      "id": "LM",
+      "nombre": "Anexos L / M · Evaluación de daños",
+      "secciones": [
+        "S34"
+      ],
+      "nombreArchivo": "danos",
+      "titulo": "EVALUACION DE DANOS"
+    },
+    {
+      "id": "N_FINE",
+      "nombre": "Anexo N · William T. Fine",
+      "secciones": [
+        "S35"
+      ],
+      "nombreArchivo": "\\bfine\\b",
+      "titulo": "WILLIAM T\\.? ?FINE"
+    },
+    {
+      "id": "N_MOSLER",
+      "nombre": "Anexo N · Mosler",
+      "secciones": [
+        "S36"
+      ],
+      "nombreArchivo": "mosler",
+      "titulo": "MOSLER"
+    },
+    {
+      "id": "AUTOPROT",
+      "nombre": "Medidas y acciones de autoprotección",
+      "secciones": [
+        "S37"
+      ],
+      "nombreArchivo": "autoproteccion",
+      "titulo": "AUTOPROTECCION"
+    },
+    {
+      "id": "P",
+      "nombre": "Anexo P · Plan de continuidad de operaciones",
+      "secciones": [
+        "S38",
+        "S39",
+        "S40",
+        "S41"
+      ],
+      "nombreArchivo": "continuidad|\\bpco\\b|sedes alternas|sucesion",
+      "titulo": "CONTINUIDAD DE OPERACIONES"
+    }
+  ]
+}

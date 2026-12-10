@@ -28,7 +28,7 @@
   .pill.cerrada{background:#ddd} .pill.borrador{background:#FBEFCF}
   /* Banners: el rojo es el aviso de errores silenciosos */
   .banner{padding:10px 20px;font-weight:600}
-  #errores{background:#B23A26;color:#fff;display:none} #errores button{color:#fff;border-color:#fff;margin-left:10px;padding:2px 8px}
+  #errores{background:#B23A26;color:#fff;display:none} #errores button{background:transparent;color:#fff;border-color:#fff;margin-left:10px;padding:2px 8px}
   #modo{background:#FBEFCF;color:#5c4300;display:none}
   /* Evaluación */
   details.sec{background:#fff;border:1px solid var(--borde);border-radius:10px;margin-bottom:8px}
@@ -41,6 +41,15 @@
   .notas{background:var(--aviso);border-left:4px solid #E0B400;padding:10px 14px;margin-bottom:16px}
   .notas li{margin:2px 0}
   .oculto{display:none!important}
+  /* Carga de archivos (Fase 2) */
+  .zona{border:2px dashed #9FB3AC;border-radius:12px;background:#FAFAF7;padding:28px;text-align:center;cursor:pointer}
+  .zona.encima{background:#E8F0EC;border-color:var(--verde)}
+  .est{font-size:12px;font-weight:700;padding:3px 9px;border-radius:12px;white-space:nowrap}
+  .est.leido{background:#DDF0E5;color:#1E6B47} .est.escaneado,.est.imagen{background:#FBEFCF;color:#7A5600}
+  .est.ocr{background:#DCE8F5;color:#1D4E89}
+  .est.error,.est.no_soportado{background:#FADCD6;color:#9B2C1C} .est.leyendo{background:#ECEAE1}
+  #tabla select{min-width:280px;max-width:340px}
+  pre.txt{white-space:pre-wrap;max-height:260px;overflow:auto;background:#FAFAF7;border:1px solid var(--borde);padding:8px;font-size:12px}
   /* Reporte imprimible */
   .rep table{font-size:12px} .rep th,.rep td{border:1px solid #888;padding:5px 6px}
   .rep .c{text-align:center;width:36px} .rep tr.s td{background:#EEE;font-weight:700}
@@ -67,7 +76,8 @@
 /* =====================================================================
    Evaluador PIPC · Fase A (lista de cotejo digital)
    ===================================================================== */
-const VERSION = '0.1.1';
+const VERSION = '0.3.0';
+import * as Lector from './lector.js';
 
 /* 1) CONFIGURACIÓN DE FIREBASE
    Pega aquí la configuración de tu proyecto (Consola Firebase > Configuración del proyecto).
@@ -219,6 +229,7 @@ async function router() {
   if (ruta === 'nueva') return pantallaNueva();
   if (ruta === 'rev') return pantallaEvaluacion(id);
   if (ruta === 'rep') return pantallaReporte(id);
+  if (ruta === 'carga') return pantallaCarga(id);
   return pantallaInicio();
 }
 
@@ -285,7 +296,7 @@ async function pantallaEvaluacion(id) {
 
   app.innerHTML = `<div class="fila" style="justify-content:space-between;flex-wrap:wrap">
       <div><h1>${esc(rev.unidad.nombreCompleto)}</h1><p class="sub" id="resumen"></p></div>
-      <div class="fila"><a class="btn" href="#/">Inicio</a><a class="btn" href="#/rep/${esc(id)}">Reporte</a>
+      <div class="fila"><a class="btn" href="#/">Inicio</a><a class="btn" href="#/carga/${esc(id)}">Cargar archivos</a><a class="btn" href="#/rep/${esc(id)}">Reporte</a>
       ${cerrada ? '<span class="pill cerrada">Cerrada: solo lectura</span>' : '<button id="cerrar" class="prim">Cerrar evaluación</button>'}</div></div>
     <details class="notas"><summary><b>Notas del evaluador OOAD (${catalogo.notasGeneralesOOAD.length})</b></summary>
       <ul>${catalogo.notasGeneralesOOAD.map(n => `<li>${esc(n)}</li>`).join('')}</ul></details>
@@ -379,7 +390,162 @@ async function pantallaReporte(id) {
     </div>`;
 }
 
-/* 7) ARRANQUE */
+/* 7) CARGA Y LECTURA DE ARCHIVOS (Fase 2)
+   Los archivos se leen en esta computadora con lector.js. No se suben a ningún lado
+   ni se guardan: los resultados viven en memoria y se pierden al cerrar la pestaña. */
+let anexos = null, libs = null;
+const lecturas = {}; // evaluacionId -> [resultados]
+
+async function cargarLibs() {
+  if (libs) return libs;
+  // JSZip es un script clásico: se agrega con <script> y queda en window.JSZip
+  await new Promise((ok, mal) => {
+    const s = document.createElement('script');
+    s.src = 'vendor/jszip-3.10.2.min.js';
+    s.onload = ok; s.onerror = () => mal(new Error('No se pudo cargar JSZip'));
+    document.head.appendChild(s);
+  });
+  const pdfjs = await import('./vendor/pdfjs-6.5.438/pdf.min.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs-6.5.438/pdf.worker.min.mjs';
+  return (libs = { JSZip: window.JSZip, pdfjs });
+}
+
+/* OCR: Tesseract.js + modelo en español, todo dentro de vendor/ (no se descarga nada de internet) */
+let tesseract = null;
+async function cargarOcr() {
+  if (tesseract) return tesseract;
+  await new Promise((ok, mal) => {
+    const s = document.createElement('script');
+    s.src = 'vendor/tesseract-7.0.0/tesseract.min.js';
+    s.onload = ok; s.onerror = () => mal(new Error('No se pudo cargar el OCR'));
+    document.head.appendChild(s);
+  });
+  const base = new URL('vendor/tesseract-7.0.0/', location.href).href;
+  // ¿El navegador soporta WebAssembly SIMD? (más rápido). Si no, se usa la versión normal.
+  const simd = WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]));
+  return (tesseract = {
+    Tesseract: window.Tesseract,
+    rutas: { workerPath: base + 'worker.min.js', langPath: base + 'lang',
+             corePath: base + 'core/' + (simd ? 'tesseract-core-simd-lstm.wasm.js' : 'tesseract-core-lstm.wasm.js') }
+  });
+}
+const HILOS_OCR = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1));
+const SEG_POR_PAGINA = 12; // por hilo, 300 dpi (render + OCR). PIPC UMF 23: ~4 s/pág efectivos con 3 hilos
+const crearCanvas = (w, h) => typeof OffscreenCanvas !== 'undefined'
+  ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
+let ocrActivo = null; // { i, cancelar }
+
+async function cargarAnexos() {
+  if (anexos) return anexos;
+  const r = await fetch('data/anexos-2027.json');
+  if (!r.ok) throw new Error('No se pudo cargar el catálogo de anexos (' + r.status + ')');
+  return (anexos = (await r.json()).anexos);
+}
+
+const ETIQUETA = { ocr: 'Leído con OCR', leido: 'Leído', escaneado: 'Escaneado', imagen: 'Imagen', no_soportado: 'No soportado', error: 'Error', leyendo: 'Leyendo…' };
+
+async function pantallaCarga(id) {
+  const ev = await store.obtenerEvaluacion(id);
+  if (!ev) { app.innerHTML = '<div class="card">No se encontró la evaluación.</div>'; return; }
+  await cargarAnexos();
+  const lista = (lecturas[id] ||= []);
+
+  app.innerHTML = `<div class="fila" style="justify-content:space-between;flex-wrap:wrap">
+      <div><h1>${esc(ev.unidad.nombreCompleto)} · Cargar archivos</h1>
+      <p class="sub">Los archivos se leen en esta computadora. No se envían a internet ni se guardan.</p></div>
+      <div class="fila"><a class="btn" href="#/rev/${esc(id)}">Volver a la evaluación</a><button id="limpiar">Quitar todos</button></div></div>
+    <label class="zona card" id="zona">
+      <b>Arrastra aquí los archivos .docx, .xlsx o .pdf del PIPC</b><br><span class="sub">o haz clic para elegirlos</span>
+      <input type="file" id="archivos" multiple accept=".docx,.xlsx,.xlsm,.pdf,.doc,.xls,.jpg,.jpeg,.png" style="display:none">
+    </label>
+    <div class="card" id="tabla"></div>
+    <div class="card" id="faltan"></div>`;
+
+  const opciones = (sel) => `<option value="">— Elegir anexo —</option>` +
+    anexos.map(a => `<option value="${a.id}" ${a.id === sel ? 'selected' : ''}>${esc(a.nombre)}</option>`).join('');
+
+  function pintar() {
+    const n = (e) => lista.filter(r => r.estado === e).length;
+    $('#tabla').innerHTML = lista.length ? `<p><b>${lista.length} archivos:</b> ${n('leido') + n('ocr')} leídos · ${n('escaneado') + n('imagen')} para evaluación manual · ${n('error') + n('no_soportado')} con problema</p>
+      <table><tr><th>Archivo</th><th>Lectura</th><th>Anexo</th><th></th></tr>${lista.map((r, i) => `<tr>
+        <td>${esc(r.nombre)}<br><small class="sub">${(r.tamano / 1024).toFixed(0)} KB${r.paginas ? ' · ' + r.paginas + ' págs.' : ''}${r.hojas ? ' · ' + r.hojas.length + ' hojas' : ''}</small></td>
+        <td><span class="est ${r.estado}">${ETIQUETA[r.estado]}</span>${r.detalle ? `<br><small>${esc(r.detalle)}</small>` : ''}</td>
+        <td><select data-i="${i}" ${r.estado === 'leyendo' ? 'disabled' : ''}>${opciones(r.anexoId)}</select>
+          <br><small class="sub">${r.por === 'nombre' ? 'Reconocido por el nombre' : r.por === 'contenido' ? 'Reconocido por el contenido' : r.por === 'manual' ? 'Elegido a mano' : r.estado === 'leyendo' ? '' : '⚠️ No reconocido: elige el anexo'}</small></td>
+        <td>${(r.estado === 'escaneado' || (r.estado === 'ocr' && r.cancelado)) && r.paginas ? (ocrActivo?.i === i
+              ? `<button data-cancelar="1">Cancelar OCR</button>`
+              : `<button data-ocr="${i}" ${ocrActivo ? 'disabled' : ''}>Leer con OCR<br><small>≈ ${Math.max(1, Math.round(r.paginas * SEG_POR_PAGINA / HILOS_OCR / 60))} min</small></button>`) : ''}
+          ${r.anexosEnPaginas && Object.keys(r.anexosEnPaginas).length ? `<details><summary>Anexos dentro del PDF</summary><small>${
+            Object.entries(r.anexosEnPaginas).map(([id, pags]) => `${esc(anexos.find(a => a.id === id)?.nombre || id)}: págs. ${Lector.rangos(pags)}`).join('<br>')}</small></details>` : ''}
+          ${r.texto ? `<details><summary>Ver texto</summary><pre class="txt">${esc(r.texto.slice(0, 3000))}${r.texto.length > 3000 ? '\n…' : ''}</pre></details>` : ''}</td></tr>`).join('')}</table>`
+      : '<p class="sub">Aún no hay archivos.</p>';
+    const faltan = Lector.anexosFaltantes(lista, anexos);
+    $('#faltan').innerHTML = `<b>${faltan.length ? `Faltan ${faltan.length} de ${anexos.length} anexos:` : 'Están todos los anexos.'}</b>` +
+      (faltan.length ? `<ul>${faltan.map(a => `<li>${esc(a.nombre)} <small class="sub">(${a.secciones.join(', ')})</small></li>`).join('')}</ul>` : '');
+  }
+  pintar();
+
+  async function agregar(archivos) {
+    let lib;
+    try { lib = await cargarLibs(); }
+    catch (err) { avisarError('No se pudieron cargar los lectores de archivos: ' + err.message, err); return; }
+    for (const f of archivos) {
+      const fila = { nombre: f.name, tamano: f.size, estado: 'leyendo' };
+      fila.archivo = f; // se guarda solo en memoria, para poder pasarle OCR después
+      lista.push(fila); pintar();
+      const r = await Lector.analizarArchivo(f.name, f.size, () => f.arrayBuffer(), anexos, lib);
+      Object.assign(fila, r);
+      // Un archivo que no se pudo leer también se avisa en el banner rojo
+      if (r.estado === 'error') avisarError(`${f.name}: ${r.detalle}`, { stack: r.tecnico });
+      pintar();
+    }
+  }
+
+  const zona = $('#zona');
+  $('#archivos').onchange = (e) => { agregar([...e.target.files]); e.target.value = ''; };
+  zona.ondragover = (e) => { e.preventDefault(); zona.classList.add('encima'); };
+  zona.ondragleave = () => zona.classList.remove('encima');
+  zona.ondrop = (e) => { e.preventDefault(); zona.classList.remove('encima'); agregar([...e.dataTransfer.files]); };
+  $('#tabla').addEventListener('click', async (e) => {
+    if (e.target.closest('[data-cancelar]')) { if (ocrActivo) ocrActivo.cancelar = true; return; }
+    const b = e.target.closest('button[data-ocr]'); if (!b || ocrActivo) return;
+    const i = +b.dataset.ocr, fila = lista[i];
+    ocrActivo = { i, cancelar: false }; pintar();
+    try {
+      const lib = { ...(await cargarLibs()), ...(await cargarOcr()) };
+      fila.detalle = 'Preparando OCR…'; pintar();
+      const r = await Lector.ocrPdf(await fila.archivo.arrayBuffer(), lib, {
+        anexos, rutas: lib.rutas, crearCanvas, hilos: HILOS_OCR,
+        cancelado: () => ocrActivo.cancelar,
+        onProgreso: ({ hechas, total, restanteSeg }) => {
+          fila.detalle = `OCR: página ${hechas} de ${total} · faltan ≈ ${Math.ceil(restanteSeg / 60)} min`;
+          const celda = document.querySelector(`select[data-i="${i}"]`)?.closest('tr')?.cells[1];
+          if (celda) celda.querySelector('small').textContent = fila.detalle; // sin repintar toda la tabla
+        }
+      });
+      Object.assign(fila, { ...r, estado: 'ocr',
+        detalle: `${r.cancelado ? `Cancelado: ${r.paginasLeidas} de ${r.paginas} págs. · ` : ''}Confianza mediana ${r.confianzaMediana} %` +
+          (r.paginasBajaConfianza.length ? ` · baja confianza en págs. ${Lector.rangos(r.paginasBajaConfianza)} (revisar a mano)` : '') +
+          ` · ${Math.round(r.segundos / 60)} min` });
+      if (!fila.anexoId) {
+        // Si el archivo no se reconoció por nombre, se toma el anexo de la primera página
+        const primero = Object.entries(r.anexosEnPaginas).sort((a, b) => a[1][0] - b[1][0])[0];
+        if (primero) Object.assign(fila, { anexoId: primero[0], por: 'contenido' });
+      }
+    } catch (err) {
+      fila.detalle = 'El OCR falló: ' + err.message;
+      avisarError(`${fila.nombre}: el OCR falló`, err);
+    } finally { ocrActivo = null; pintar(); }
+  });
+  $('#tabla').addEventListener('change', (e) => {
+    const sel = e.target.closest('select[data-i]'); if (!sel) return;
+    Object.assign(lista[+sel.dataset.i], { anexoId: sel.value || null, por: sel.value ? 'manual' : null });
+    pintar();
+  });
+  $('#limpiar').onclick = () => { if (ocrActivo) return avisarError('Espera a que termine o cancela el OCR.'); lista.length = 0; pintar(); };
+}
+
+/* 8) ARRANQUE */
 try {
   $('#modo').style.display = USA_FIREBASE ? 'none' : 'block';
   await cargarCatalogo();
