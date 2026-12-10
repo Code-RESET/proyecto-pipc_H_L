@@ -25,7 +25,7 @@
   table{width:100%;border-collapse:collapse} th,td{text-align:left;padding:10px;border-bottom:1px solid #ECE9DF;vertical-align:top}
   .barra{height:8px;background:#E6E3D8;border-radius:4px;overflow:hidden} .barra i{display:block;height:100%;background:var(--ok)}
   .pill{font-size:12px;font-weight:700;padding:3px 9px;border-radius:12px;background:#ECEAE1}
-  .pill.cerrada{background:#ddd} .pill.borrador{background:#FBEFCF}
+  .pill.cerrada{background:#ddd} .btn.mal{color:var(--mal);border-color:var(--mal)} .pill.borrador{background:#FBEFCF}
   /* Banners: el rojo es el aviso de errores silenciosos */
   .banner{padding:10px 20px;font-weight:600}
   #errores{background:#B23A26;color:#fff;display:none} #errores button{background:transparent;color:#fff;border-color:#fff;margin-left:10px;padding:2px 8px}
@@ -76,7 +76,7 @@
 /* =====================================================================
    Evaluador PIPC · Fase A (lista de cotejo digital)
    ===================================================================== */
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 import * as Lector from './lector.js';
 
 /* 1) CONFIGURACIÓN DE FIREBASE
@@ -148,6 +148,10 @@ function crearStoreDemo() {
       const revs = leer('evaluaciones', {}); Object.assign(revs[id], { estado: 'cerrada', cerradaPor: uid, cerradaFecha: hoy() });
       guardar('evaluaciones', revs);
     },
+    async borrarEvaluacion(id) {
+      const revs = leer('evaluaciones', {}); delete revs[id]; guardar('evaluaciones', revs);
+      localStorage.removeItem('pipc_puntos_' + id);
+    },
     async registrarError(e) { const l = leer('errores', []); l.push({ ...e, fecha: hoy() }); guardar('errores', l.slice(-50)); }
   };
 }
@@ -186,6 +190,17 @@ async function crearStoreFirebase() {
       b.set(F.doc(db, 'evaluaciones', id, 'puntos', itemId), { humano });
       b.update(F.doc(db, 'evaluaciones', id), { resumen, actualizado: hoy() });
       await b.commit();
+    },
+    async borrarEvaluacion(id) {
+      // Firestore NO borra las subcolecciones solas: primero los puntos, al final la evaluación.
+      // Lotes de 450 (el máximo es 500). La evaluación va en el último lote.
+      const puntos = (await F.getDocs(F.collection(db, 'evaluaciones', id, 'puntos'))).docs;
+      for (let i = 0; i < puntos.length || i === 0; i += 450) {
+        const b = F.writeBatch(db);
+        puntos.slice(i, i + 450).forEach(d => b.delete(d.ref));
+        if (i + 450 >= puntos.length) b.delete(F.doc(db, 'evaluaciones', id));
+        await b.commit();
+      }
     },
     cerrarEvaluacion: (id, uid) => F.updateDoc(F.doc(db, 'evaluaciones', id), { estado: 'cerrada', cerradaPor: uid, cerradaFecha: hoy() }),
     registrarError: (e) => auth.currentUser
@@ -254,12 +269,33 @@ async function pantallaInicio() {
       <td style="width:240px"><div class="barra"><i style="width:${r.resumen.avance}%"></i></div>
         <small>Avance ${r.resumen.avance} % · Cumplimiento ${r.resumen.cumplimiento} %</small></td>
       <td><span class="pill ${r.estado}">${r.estado === 'cerrada' ? 'Cerrada' : 'En curso'}</span></td>
-      <td><a class="btn" href="#/rev/${esc(r.id)}">Abrir</a></td></tr>`).join('');
+      <td style="white-space:nowrap"><a class="btn" href="#/rev/${esc(r.id)}">Abrir</a>
+        ${puedeBorrar(r) ? `<span data-borrar="${esc(r.id)}"><button class="btn mal" data-paso="1">Borrar</button></span>` : ''}</td></tr>`).join('');
   app.innerHTML = `<div class="fila" style="justify-content:space-between;margin-bottom:16px">
       <div><h1>Evaluaciones</h1><p class="sub">Lista de cotejo ${esc(catalogo.version)} · ${totalPuntos} puntos en ${catalogo.secciones.length} secciones</p></div>
       <a class="btn prim" href="#/nueva">+ Nueva evaluación</a></div>
     <div class="card">${revs.length ? `<table><tr><th>Unidad</th><th>Fecha</th><th>Avance</th><th>Estado</th><th></th></tr>${filas}</table>`
       : '<p>Aún no hay evaluaciones. Crea la primera con «Nueva evaluación».</p>'}</div>`;
+  // Borrar en dos pasos: «Borrar» → «¿Seguro? Sí, borrar / No». Sin ventanas emergentes.
+  app.querySelector('.card').onclick = async (e) => {
+    const b = e.target.closest('[data-borrar] button'); if (!b) return;
+    const caja = b.parentElement, id = caja.dataset.borrar, r = revs.find(x => x.id === id);
+    if (b.dataset.paso === '1') {
+      caja.innerHTML = `<small>¿Borrar ${esc(r.unidad.nombreCompleto)}${r.estado === 'cerrada' ? ' (CERRADA)' : ''}? No se puede deshacer.</small>
+        <button class="btn mal" data-paso="2">Sí, borrar</button><button class="btn" data-paso="0">No</button>`;
+    } else if (b.dataset.paso === '0') {
+      caja.innerHTML = '<button class="btn mal" data-paso="1">Borrar</button>';
+    } else {
+      caja.innerHTML = '<small>Borrando…</small>';
+      try { await store.borrarEvaluacion(id); pantallaInicio(); }
+      catch (err) { avisarError('No se borró la evaluación: ' + err.message, err); caja.innerHTML = '<button class="btn mal" data-paso="1">Borrar</button>'; }
+    }
+  };
+}
+
+// Mismo criterio que firestore.rules: el evaluador borra SUS evaluaciones en curso; el admin, cualquiera.
+function puedeBorrar(r) {
+  return usuario.rol === 'admin' || (r.estado !== 'cerrada' && r.evaluadorUid === usuario.uid);
 }
 
 function pantallaNueva() {

@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.4.0 · Borrar evaluaciones
+- Botón «Borrar» en la lista de evaluaciones, con confirmación en dos pasos (sin ventanas emergentes).
+- El evaluador solo borra SUS evaluaciones en curso. El admin puede borrar cualquiera, también las cerradas.
+- Se borran la evaluación y sus puntos (Firestore no borra subcolecciones solo).
+- Reglas: `allow delete` para evaluaciones y puntos con el mismo criterio. 29 pruebas de reglas (6 nuevas, incluye lote de 462 puntos).
+
 ## 0.3.0 · OCR local para PDF escaneados
 - Botón «Leer con OCR (≈ N min)» en PDF escaneados, con avance por página y «Cancelar OCR».
 - Tesseract.js 7.0.0 con modelo de español (`spa`, best_int) incluido en `vendor/tesseract-7.0.0/`. Sin CDN ni servicios externos; el PDF no sale de la computadora.
