@@ -51,7 +51,7 @@ test('nivel por grupo: 7.2 cuenta «no aplica» como cumplido', () => {
 });
 
 test('mismo cálculo que la hoja oficial: cédula real 2026 de una UMF = 95.41 %', () => {
-  const ej = JSON.parse(readFileSync(new URL('./archivos-prueba/cedula-2026-ejemplo.json', import.meta.url)));
+  const ej = JSON.parse(readFileSync(new URL('./datos/cedula-2026-ejemplo.json', import.meta.url)));
   const ced = { grupos: [{ id: 'g', nombre: 'g', indicadores: ej.indicadores.map((x, i) => ({ id: 'i' + i, peso: x.peso, opcional: x.opcional })) }] };
   const resp = Object.fromEntries(ej.indicadores.map((x, i) => ['i' + i, x.valor]));
   const r = K.calificar(ced, resp, ej.autorizacionLocal);
