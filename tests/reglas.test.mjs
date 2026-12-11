@@ -8,10 +8,16 @@ await env.withSecurityRulesDisabled(async c => {
   await setDoc(doc(db, 'usuarios/rev1'), { rol: 'evaluador' });
   await setDoc(doc(db, 'usuarios/rev2'), { rol: 'evaluador' });
   await setDoc(doc(db, 'usuarios/nada'), { rol: 'visitante' });
+  await setDoc(doc(db, 'usuarios/jefe'), { rol: 'admin' });
+  for (const [id, uid, estado] of [['borrar1', 'rev1', 'borrador'], ['borrar2', 'rev1', 'cerrada'], ['borrar3', 'rev2', 'borrador']]) {
+    await setDoc(doc(db, 'evaluaciones/' + id), { evaluadorUid: uid, estado, unidad: { nombreCompleto: 'X' }, resumen: {}, fecha: 'f' });
+    for (let i = 1; i <= 462; i++) await setDoc(doc(db, `evaluaciones/${id}/puntos/P${i}`), { humano: { valor: 'SI', observacion: '', uid, fecha: 'f' } });
+  }
   await setDoc(doc(db, 'evaluaciones/abierta'), { evaluadorUid: 'rev1', estado: 'borrador', unidad: { nombreCompleto: 'X' }, resumen: {}, fecha: 'f' });
   await setDoc(doc(db, 'evaluaciones/cerrada'), { evaluadorUid: 'rev1', estado: 'cerrada', unidad: { nombreCompleto: 'X' }, resumen: {}, fecha: 'f' });
 });
 const rev1 = env.authenticatedContext('rev1').firestore();
+const jefe = env.authenticatedContext('jefe').firestore();
 const sinRol = env.authenticatedContext('nada').firestore();
 const sinCuenta = env.authenticatedContext('fantasma').firestore();
 const anon = env.unauthenticatedContext().firestore();
@@ -36,7 +42,15 @@ await t('NO cambiar el evaluador', assertFails(updateDoc(doc(rev1, 'evaluaciones
 await t('NO punto con valor inválido', assertFails(setDoc(doc(rev1, 'evaluaciones/abierta/puntos/S01.02'), punto('rev1', 'TAL VEZ'))));
 await t('NO punto a nombre de otro', assertFails(setDoc(doc(rev1, 'evaluaciones/abierta/puntos/S01.02'), punto('rev2'))));
 await t('NO observación de más de 500', assertFails(setDoc(doc(rev1, 'evaluaciones/abierta/puntos/S01.02'), { humano: { valor: 'SI', observacion: 'x'.repeat(501), uid: 'rev1', fecha: 'f' } })));
-await t('NO borrar evaluación', assertFails(deleteDoc(doc(rev1, 'evaluaciones/abierta'))));
+// Borrado: evaluación + sus 462 puntos en un solo lote (como lo hace la app)
+const borrarLote = (db, id) => { const b = writeBatch(db);
+  for (let i = 1; i <= 462; i++) b.delete(doc(db, `evaluaciones/${id}/puntos/P${i}`)); b.delete(doc(db, 'evaluaciones/' + id)); return b.commit(); };
+await t('NO borrar evaluación de otro evaluador', assertFails(borrarLote(rev1, 'borrar3')));
+await t('NO borrar evaluación cerrada siendo evaluador', assertFails(borrarLote(rev1, 'borrar2')));
+await t('NO borrar sin rol', assertFails(borrarLote(sinRol, 'borrar1')));
+await t('NO borrar puntos sueltos de otro', assertFails(deleteDoc(doc(rev1, 'evaluaciones/borrar3/puntos/P1'))));
+await t('evaluador borra SU evaluación en curso con 462 puntos', assertSucceeds(borrarLote(rev1, 'borrar1')));
+await t('admin borra evaluación cerrada con 462 puntos', assertSucceeds(borrarLote(jefe, 'borrar2')));
 await t('NO editar punto de evaluación cerrada', assertFails(setDoc(doc(rev1, 'evaluaciones/cerrada/puntos/S01.01'), punto('rev1'))));
 await t('NO reabrir evaluación cerrada', assertFails(updateDoc(doc(rev1, 'evaluaciones/cerrada'), { estado: 'borrador' })));
 await t('NO cambiar resumen de evaluación cerrada', assertFails(updateDoc(doc(rev1, 'evaluaciones/cerrada'), { resumen: {} })));
