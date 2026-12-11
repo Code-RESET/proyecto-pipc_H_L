@@ -1,0 +1,1524 @@
+{
+ "version": "2027",
+ "fuente": "03_Cédula de Evaluacion 2027.xlsx (hoja «Acta de Evaluación», columnas D, E, F, W y X)",
+ "pesoMaximo": 99.9862,
+ "autorizacionLocal": {
+  "nombre": "Autorización del PIPC por la autoridad local de Protección Civil",
+  "criterio": "Vigente de acuerdo al estado. Nota: este rubro solo aplica para guarderías e inmuebles de prestaciones económicas y sociales y deberá colocar valor de cumplimiento 1"
+ },
+ "grupos": [
+  {
+   "id": "P",
+   "nombre": "Portada del Programa Interno de Protección Civil",
+   "conNA": false,
+   "indicadores": [
+    {
+     "id": "P",
+     "fila": 21,
+     "nombre": "Portada del Programa Interno de Protección Civil",
+     "criterio": "Firmada por el PUIPC, Coordinador Operativo de la UIPC, quien elaboró el PIPC y el JOPC",
+     "peso": 3.0,
+     "opcional": false
+    }
+   ]
+  },
+  {
+   "id": "CC",
+   "nombre": "Carta de Corresponsabilidad",
+   "conNA": false,
+   "indicadores": [
+    {
+     "id": "CC",
+     "fila": 22,
+     "nombre": "Carta de Corresponsabilidad",
+     "criterio": "Actualizada, vigente, firmada y rubricada en todas las hojas",
+     "peso": 9.2,
+     "opcional": false
+    }
+   ]
+  },
+  {
+   "id": "1.1",
+   "nombre": "Marco jurídico",
+   "conNA": false,
+   "indicadores": [
+    {
+     "id": "1.1",
+     "fila": 26,
+     "nombre": "Marco Jurídico",
+     "criterio": "Mostrar carpeta electrónica de anexos o dispositivo de almacenamiento extraible Incluir impreso, firmado y rubricado al calce, portada de CCT y Art. 64, fracción XI del Reglamento Interno de Trabajo",
+     "peso": 0.25,
+     "opcional": false
+    }
+   ]
+  },
+  {
+   "id": "1.2.1",
+   "nombre": "Acta Constitutiva de la UIPC",
+   "conNA": false,
+   "indicadores": [
+    {
+     "id": "1.2.1",
+     "fila": 27,
+     "nombre": "Acta Constitutiva de la Unidad Interna de Protección Civil",
+     "criterio": "Acta en original actualizada, firmada y rubricada en todas las hojas por todos los integrantes de la UIPC",
+     "peso": 7.0,
+     "opcional": false
+    }
+   ]
+  },
+  {
+   "id": "1.2.2",
+   "nombre": "Organigrama Estructural de la UIPC",
+   "conNA": false,
+   "indicadores": [
+    {
+     "id": "1.2.2",
+     "fila": 28,
+     "nombre": "Organigrama Estructural de la UIPC",
+     "criterio": "Organigrama actualizado, elaborado conforme al acta constitutiva de la UIPC y firmado por cada uno de los integrantes",
+     "peso": 2.0,
+     "opcional": false
+    }
+   ]
+  },
+  {
+   "id": "1.2.3",
+   "nombre": "Reglamento de la UIPC",
+   "conNA": false,
+   "indicadores": [
+    {
+     "id": "1.2.3",
+     "fila": 29,
+     "nombre": "Reglas Generales para la Operación de la Unidad Interna de Protección Civil",
+     "criterio": "Firmado por todos los integrantes",
+     "peso": 2.0,
+     "opcional": false
+    }
+   ]
+  },
+  {
+   "id": "2",
+   "nombre": "Calendario de actividades",
+   "conNA": false,
+   "indicadores": [
+    {
+     "id": "2.1",
+     "fila": 31,
+     "nombre": "Sesiones de trabajo de la Unidad interna de Protección civil",
+     "criterio": "Calendario actualizado y firmado en el que se muestre el seguimiento de las actividades realizadas a la fecha de la evaluación, anexando evidencia de las sesiones de la Unidad Interna",
+     "peso": 0.3,
+     "opcional": false
+    },
+    {
+     "id": "2.2",
+     "fila": 32,
+     "nombre": "Programa Anual de Difusión del Programa Interno de Protección Civil.",
+     "criterio": "Calendario actualizado y firmado en el que se muestre el seguimiento de las actividades realizadas a la fecha de la evaluación, anexando evidencia de las sesiones de la Unidad Interna",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "2.3",
+     "fila": 33,
+     "nombre": "Programa Anual de Simulacros.",
+     "criterio": "Calendario actualizado y firmado en el que se muestre el seguimiento de las actividades realizadas a la fecha de la evaluación, anexando evidencia de las sesiones de la Unidad Interna",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "2.4",
+     "fila": 34,
+     "nombre": "Programa Anual de Capacitación y Adiestramiento.",
+     "criterio": "Calendario actualizado y firmado en el que se muestre el seguimiento de las actividades realizadas a la fecha de la evaluación, anexando evidencia de las sesiones de la Unidad Interna",
+     "peso": 0.29,
+     "opcional": false
+    }
+   ]
+  },
+  {
+   "id": "3.1",
+   "nombre": "Directorios",
+   "conNA": false,
+   "indicadores": [
+    {
+     "id": "3.1.1",
+     "fila": 37,
+     "nombre": "Directorio del Cuerpo de Gobierno OOAD/UMAE/N.C./C.V/IMSS BIENESTAR",
+     "criterio": "Directorio actualizado con información completa.",
+     "peso": 0.28525,
+     "opcional": false
+    },
+    {
+     "id": "3.1.2",
+     "fila": 38,
+     "nombre": "Integrantes de la Unidad Interna de Protección Civil",
+     "criterio": "Directorio actualizado con información completa. Está deberá coincidir con la información del Acta constitutiva y organigrama funcional de la Unidad Interna.",
+     "peso": 0.28525,
+     "opcional": false
+    },
+    {
+     "id": "3.1.3",
+     "fila": 39,
+     "nombre": "Integrantes de las brigadas",
+     "criterio": "Directorio actualizado con información completa y directorio para cada brigada y en los diferentes turnos.",
+     "peso": 0.28525,
+     "opcional": false
+    },
+    {
+     "id": "3.1.4",
+     "fila": 40,
+     "nombre": "Personas con discapacidad o con dificultades de movilidad",
+     "criterio": "Directorio actualizado de trabjadores con discapacidad dentro del inmueble",
+     "peso": 0.28525,
+     "opcional": true
+    },
+    {
+     "id": "3.1.5",
+     "fila": 41,
+     "nombre": "Servicios de apoyo en emergencia",
+     "criterio": "Directorio actualizado y con información de los servicios que existen en la localidad.",
+     "peso": 0.28525,
+     "opcional": false
+    },
+    {
+     "id": "3.1.6",
+     "fila": 42,
+     "nombre": "Inmuebles de alto riesgo",
+     "criterio": "Directorio actualizado con nombre, domicilio y teléfono. Está deberá coincidir con la información de los planos de riesgos externos.",
+     "peso": 0.28525,
+     "opcional": false
+    },
+    {
+     "id": "3.1.7",
+     "fila": 43,
+     "nombre": "Inmuebles que pueden prestar apoyo en caso de emergencia",
+     "criterio": "Directorio actualizado con nombre, domicilio y teléfono. Está deberá coincidir con la información de planos de inmuebles que pueden prestar apoyo en una emergencia. Incluir minuta de acuerdo firmada por ambas partes, entre inmuebles institucionales o gubernamentales.",
+     "peso": 0.28525,
+     "opcional": false
+    }
+   ]
+  },
+  {
+   "id": "3.2",
+   "nombre": "Características e inventarios del inmueble",
+   "conNA": false,
+   "indicadores": [
+    {
+     "id": "3.2.1",
+     "fila": 45,
+     "nombre": "Información general",
+     "criterio": "Datos completos en la cédula de identificación del inmueble",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "3.2.2",
+     "fila": 46,
+     "nombre": "Instalaciones",
+     "criterio": "Datos completos en la cédula de identificación del inmueble",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "3.2.3",
+     "fila": 47,
+     "nombre": "Población",
+     "criterio": "Datos completos en la cédula de identificación del inmueble",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "3.2.4",
+     "fila": 48,
+     "nombre": "Brigadas",
+     "criterio": "Datos completos en la cédula de identificación del inmueble",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "3.2.5",
+     "fila": 49,
+     "nombre": "Sistema constructivo del inmueble",
+     "criterio": "Datos completos en la cédula de identificación del inmueble",
+     "peso": 0.29,
+     "opcional": false
+    }
+   ]
+  },
+  {
+   "id": "4.1",
+   "nombre": "Planos o croquis",
+   "conNA": false,
+   "indicadores": [
+    {
+     "id": "4.1.1",
+     "fila": 52,
+     "nombre": "Riesgos externos",
+     "criterio": "Ubicación de centros laborales y zonas de riesgo dentro de un radio de 500 metros. Comparando que la información sea similar con el directorios de inmuebles de riesgo alto, en formato a pie/ vista de calle para su mejor interpretación",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "4.1.2",
+     "fila": 53,
+     "nombre": "Rutas de evacuación hacia los puntos de reunión externos",
+     "criterio": "Ubicación de centros laborales y zonas de menor riesgo dentro de un radio de 1000 metros, señalar las rutas a seguir hacia los puntos de reunión externos",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "4.1.3",
+     "fila": 54,
+     "nombre": "Inmuebles que pueden prestar apoyo en una emergencia",
+     "criterio": "Ubicación de centros que pueden prestar apoyo de un radio de 1000 metros.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "4.1.4",
+     "fila": 55,
+     "nombre": "Rutas de evacuación internas",
+     "criterio": "Ubicación de rutas de evacuación, zonas de menor riesgo, escaleras de emergencia, salidas de emergencia y puntos de reunión.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "4.1.5",
+     "fila": 56,
+     "nombre": "Ubicación del equipo contra incendios",
+     "criterio": "Ubicación de extintores, hidrantes toma siamesa, etc.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "4.1.6",
+     "fila": 57,
+     "nombre": "Ubicación de detectores de incendio",
+     "criterio": "Ubicación de detectores de calor, humo, gas, barrera rayo láser, etc.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "4.1.7",
+     "fila": 58,
+     "nombre": "Localización de la señalización",
+     "criterio": "Ubicación de señalización en Protección Civil conforme a la NOM-003-SSPC-2011",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "4.1.8",
+     "fila": 59,
+     "nombre": "Localización de las áreas de riesgo internas",
+     "criterio": "Ubicación de las áreas o servicios que representen un riesgo al inmueble. Considerar estas áreas en la evaluación de William T. Fine y Meseri, según corresponda.",
+     "peso": 0.29,
+     "opcional": false
+    }
+   ]
+  },
+  {
+   "id": "4.2",
+   "nombre": "Evaluación de peligros",
+   "conNA": false,
+   "indicadores": [
+    {
+     "id": "4.2.1.1",
+     "fila": 62,
+     "nombre": "Registro histórico",
+     "criterio": "Información completa del formato de incidentes en la historia del inmueble.",
+     "peso": 0.5,
+     "opcional": false
+    },
+    {
+     "id": "4.2.1.2",
+     "fila": 63,
+     "nombre": "Peligros externos",
+     "criterio": "Información completa del formato de incidentes en la historia del inmueble.",
+     "peso": 0.5,
+     "opcional": false
+    },
+    {
+     "id": "4.2.1.3",
+     "fila": 64,
+     "nombre": "Evaluación de peligros internos con base en la normatividad aplicable.",
+     "criterio": "Información completa del formato de incidentes en la historia del inmueble.",
+     "peso": 1.0,
+     "opcional": false
+    }
+   ]
+  },
+  {
+   "id": "4.3",
+   "nombre": "Identificación de riesgos y su evaluación",
+   "conNA": false,
+   "indicadores": [
+    {
+     "id": "4.3.1",
+     "fila": 66,
+     "nombre": "Evaluacion del riesgo de incendio con base en la NOM-002-STPS-2010",
+     "criterio": "Formato de evaluación completo por inmueble.",
+     "peso": 4.75,
+     "opcional": false
+    },
+    {
+     "id": "4.3.2",
+     "fila": 67,
+     "nombre": "Método Meseri",
+     "criterio": "Información completa del formato de evaluación del riesgo de incendio por áreas, conforme al numeral 4.1.8.",
+     "peso": 4.81,
+     "opcional": false
+    }
+   ]
+  },
+  {
+   "id": "5",
+   "nombre": "Señalización",
+   "conNA": false,
+   "indicadores": [
+    {
+     "id": "5.1",
+     "fila": 69,
+     "nombre": "Informativas.",
+     "criterio": "Fotografías de un ejemplo de cada señalización del inmueble que cumpla con la NOM-003-SSPC-2011.",
+     "peso": 0.27,
+     "opcional": false
+    },
+    {
+     "id": "5.2",
+     "fila": 70,
+     "nombre": "Precaución.",
+     "criterio": "Fotografías de un ejemplo de cada señalización del inmueble que cumpla con la NOM-003-SSPC-2011.",
+     "peso": 0.27,
+     "opcional": false
+    },
+    {
+     "id": "5.3",
+     "fila": 71,
+     "nombre": "Prohibitivas.",
+     "criterio": "Fotografías de un ejemplo de cada señalización del inmueble que cumpla con la NOM-003-SSPC-2011.",
+     "peso": 0.26,
+     "opcional": false
+    },
+    {
+     "id": "5.4",
+     "fila": 72,
+     "nombre": "Obligación.",
+     "criterio": "Fotografías de un ejemplo de cada señalización del inmueble que cumpla con la NOM-003-SSPC-2011.",
+     "peso": 0.26,
+     "opcional": false
+    }
+   ]
+  },
+  {
+   "id": "6",
+   "nombre": "Mantenimiento preventivo y correctivo",
+   "conNA": false,
+   "indicadores": [
+    {
+     "id": "6.1",
+     "fila": 74,
+     "nombre": "Instalaciones eléctricas",
+     "criterio": "Formato del programa de mantenimiento con seguimiento de actividades, firmas y sello del inmueble. Deberá presentar anexos como factura, orden de servicio, carta responsiva en caso de extintores, bitácoras actualizadas y firmadas entre otros para cada rubro a evaluar.",
+     "peso": 0.53,
+     "opcional": false
+    },
+    {
+     "id": "6.2",
+     "fila": 75,
+     "nombre": "Instalaciones hidrosanitarias",
+     "criterio": "Formato del programa de mantenimiento con seguimiento de actividades, firmas y sello del inmueble. Deberá presentar anexos como factura, orden de servicio, carta responsiva en caso de extintores, bitácoras actualizadas y firmadas entre otros para cada rubro a evaluar.",
+     "peso": 0.33,
+     "opcional": false
+    },
+    {
+     "id": "6.3",
+     "fila": 76,
+     "nombre": "Sistema de aire acondicionado",
+     "criterio": "Formato del programa de mantenimiento con seguimiento de actividades, firmas y sello del inmueble. Deberá presentar anexos como factura, orden de servicio, carta responsiva en caso de extintores, bitácoras actualizadas y firmadas entre otros para cada rubro a evaluar.",
+     "peso": 0.33,
+     "opcional": true
+    },
+    {
+     "id": "6.4",
+     "fila": 77,
+     "nombre": "Instalación de gas y cocina",
+     "criterio": "Formato del programa de mantenimiento con seguimiento de actividades, firmas y sello del inmueble. Deberá presentar anexos como factura, orden de servicio, carta responsiva en caso de extintores, bitácoras actualizadas y firmadas entre otros para cada rubro a evaluar.",
+     "peso": 0.33,
+     "opcional": true
+    },
+    {
+     "id": "6.5",
+     "fila": 78,
+     "nombre": "Equipo de seguridad",
+     "criterio": "Formato del programa de mantenimiento con seguimiento de actividades, firmas y sello del inmueble. Deberá presentar anexos como factura, orden de servicio, carta responsiva en caso de extintores, bitácoras actualizadas y firmadas entre otros para cada rubro a evaluar.",
+     "peso": 0.33,
+     "opcional": true
+    },
+    {
+     "id": "6.6",
+     "fila": 79,
+     "nombre": "Equipo de comunicación",
+     "criterio": "Formato del programa de mantenimiento con seguimiento de actividades, firmas y sello del inmueble. Deberá presentar anexos como factura, orden de servicio, carta responsiva en caso de extintores, bitácoras actualizadas y firmadas entre otros para cada rubro a evaluar.",
+     "peso": 0.33,
+     "opcional": true
+    },
+    {
+     "id": "6.7",
+     "fila": 80,
+     "nombre": "Interiores",
+     "criterio": "Formato del programa de mantenimiento con seguimiento de actividades, firmas y sello del inmueble. Deberá presentar anexos como factura, orden de servicio, carta responsiva en caso de extintores, bitácoras actualizadas y firmadas entre otros para cada rubro a evaluar.",
+     "peso": 0.33,
+     "opcional": true
+    },
+    {
+     "id": "6.8",
+     "fila": 81,
+     "nombre": "Exteriores",
+     "criterio": "Formato del programa de mantenimiento con seguimiento de actividades, firmas y sello del inmueble. Deberá presentar anexos como factura, orden de servicio, carta responsiva en caso de extintores, bitácoras actualizadas y firmadas entre otros para cada rubro a evaluar.",
+     "peso": 0.53,
+     "opcional": false
+    },
+    {
+     "id": "6.9",
+     "fila": 82,
+     "nombre": "Elevadores",
+     "criterio": "Formato del programa de mantenimiento con seguimiento de actividades, firmas y sello del inmueble. Deberá presentar anexos como factura, orden de servicio, carta responsiva en caso de extintores, bitácoras actualizadas y firmadas entre otros para cada rubro a evaluar.",
+     "peso": 0.47,
+     "opcional": true
+    },
+    {
+     "id": "6.10",
+     "fila": 83,
+     "nombre": "Revisión y mantenimiento a cristales y marquetería",
+     "criterio": "Formato del programa de mantenimiento con seguimiento de actividades, firmas y sello del inmueble. Deberá presentar anexos como factura, orden de servicio, carta responsiva en caso de extintores, bitácoras actualizadas y firmadas entre otros para cada rubro a evaluar.",
+     "peso": 0.33,
+     "opcional": true
+    },
+    {
+     "id": "6.11",
+     "fila": 84,
+     "nombre": "Mantenimiento al cárcamo",
+     "criterio": "Formato del programa de mantenimiento con seguimiento de actividades, firmas y sello del inmueble. Deberá presentar anexos como factura, orden de servicio, carta responsiva en caso de extintores, bitácoras actualizadas y firmadas entre otros para cada rubro a evaluar.",
+     "peso": 0.33,
+     "opcional": true
+    },
+    {
+     "id": "6.12",
+     "fila": 85,
+     "nombre": "Equipos sujetos a presión.",
+     "criterio": "Formato del programa de mantenimiento con seguimiento de actividades, firmas y sello del inmueble. Deberá presentar anexos como factura, orden de servicio, carta responsiva en caso de extintores, bitácoras actualizadas y firmadas entre otros para cada rubro a evaluar.",
+     "peso": 0.33,
+     "opcional": true
+    }
+   ]
+  },
+  {
+   "id": "7.1.1",
+   "nombre": "Consignas del personal de vigilancia",
+   "conNA": false,
+   "indicadores": [
+    {
+     "id": "7.1.1.1",
+     "fila": 89,
+     "nombre": "Guia de Operaciones de los Servicios de Seguridad",
+     "criterio": "Título y portada del documento.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "7.1.1.2",
+     "fila": 90,
+     "nombre": "Consignas especificas",
+     "criterio": "Documento de consignas.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "7.1.1.3",
+     "fila": 91,
+     "nombre": "Documento de entrega de las consignas al personal de vigilancia",
+     "criterio": "Documento actualizado y firmado por el Presidente o Coordinador Operativo. Deberá contener firmas de recibido",
+     "peso": 0.29,
+     "opcional": false
+    }
+   ]
+  },
+  {
+   "id": "7.1.2",
+   "nombre": "Personas con discapacidad",
+   "conNA": false,
+   "indicadores": [
+    {
+     "id": "7.1.2.1",
+     "fila": 93,
+     "nombre": "Criterios para la accesibilidad",
+     "criterio": "Título y portada.",
+     "peso": 0.416667,
+     "opcional": false
+    },
+    {
+     "id": "7.1.2.2",
+     "fila": 94,
+     "nombre": "Procedimiento",
+     "criterio": "Documento con información completa.",
+     "peso": 0.25,
+     "opcional": false
+    },
+    {
+     "id": "7.1.2.3",
+     "fila": 95,
+     "nombre": "Registro de visitantes",
+     "criterio": "Documento con información completa.",
+     "peso": 0.25,
+     "opcional": true
+    },
+    {
+     "id": "7.1.2.4",
+     "fila": 96,
+     "nombre": "Registro de trabajadores",
+     "criterio": "Documento con información completa.",
+     "peso": 0.25,
+     "opcional": true
+    },
+    {
+     "id": "7.1.2.5",
+     "fila": 97,
+     "nombre": "Datos personales y requerimientos",
+     "criterio": "Documento con información completa.",
+     "peso": 0.0,
+     "opcional": false,
+     "sinFormula": true
+    },
+    {
+     "id": "7.1.2.6",
+     "fila": 98,
+     "nombre": "Cuestionario - Guia de recomendaciones para personas con discapacidad",
+     "criterio": "Documento con información completa.",
+     "peso": 0.625,
+     "opcional": true
+    }
+   ]
+  },
+  {
+   "id": "7.1.3",
+   "nombre": "Hojas técnicas de seguridad de productos químicos",
+   "conNA": false,
+   "indicadores": [
+    {
+     "id": "7.1.3",
+     "fila": 100,
+     "nombre": "Hojas técnicas de seguridad de productos químicos",
+     "criterio": "Evidencia fotográfica de la colocación de las HDS en las áreas donde se manejen sustancias químicas peligrosas y mezclas.",
+     "peso": 0.29,
+     "opcional": false
+    }
+   ]
+  },
+  {
+   "id": "7.1.4",
+   "nombre": "Hoja amarilla (amenaza de bomba)",
+   "conNA": false,
+   "indicadores": [
+    {
+     "id": "7.1.4",
+     "fila": 102,
+     "nombre": "Hoja amarilla – Amenaza de artefacto explosivo.",
+     "criterio": "Hoja amarilla (impresa en hoja color amarilla)",
+     "peso": 0.29,
+     "opcional": false
+    }
+   ]
+  },
+  {
+   "id": "7.1.5",
+   "nombre": "Reglamento para cocinas y comedores",
+   "conNA": false,
+   "indicadores": [
+    {
+     "id": "7.1.5",
+     "fila": 104,
+     "nombre": "Reglamento interno para el uso de cocinas y comedores",
+     "criterio": "Reglamento completo.",
+     "peso": 0.29,
+     "opcional": true
+    }
+   ]
+  },
+  {
+   "id": "7.1.6",
+   "nombre": "Reglamento para el uso de estacionamientos",
+   "conNA": false,
+   "indicadores": [
+    {
+     "id": "7.1.6",
+     "fila": 106,
+     "nombre": "Reglamento interno para el uso de estacionamientos",
+     "criterio": "Reglamento completo.",
+     "peso": 0.29,
+     "opcional": true
+    }
+   ]
+  },
+  {
+   "id": "7.1.7",
+   "nombre": "Protocolo de elevadores",
+   "conNA": false,
+   "indicadores": [
+    {
+     "id": "7.1.7.1",
+     "fila": 108,
+     "nombre": "Protocolo para casos de emergencia en elevadores",
+     "criterio": "Documento completo",
+     "peso": 0.25,
+     "opcional": true
+    },
+    {
+     "id": "7.1.7.2",
+     "fila": 109,
+     "nombre": "Guía de uso correcto de elevadores",
+     "criterio": "Documento completo y evidencia fotográfica del cartel en elevador",
+     "peso": 0.25,
+     "opcional": true
+    }
+   ]
+  },
+  {
+   "id": "7.1.8",
+   "nombre": "Minutas de recepción de medidas de seguridad",
+   "conNA": false,
+   "indicadores": [
+    {
+     "id": "7.1.8.1",
+     "fila": 111,
+     "nombre": "Documento de entrega de medidas de seguridad",
+     "criterio": "Documento actualizado y firmado por el Presidente o Coordinador Operativo y evidencia documental de difusión",
+     "peso": 0.29,
+     "opcional": true
+    }
+   ]
+  },
+  {
+   "id": "7.1.9",
+   "nombre": "Control de aparatos eléctricos y electrónicos",
+   "conNA": false,
+   "indicadores": [
+    {
+     "id": "7.1.9.1",
+     "fila": 113,
+     "nombre": "Documento de entrega y difusión dirigido al personal",
+     "criterio": "Documento actualizado y firmado por el Presidente o Coordinador Operativo y evidencia documental de difusión",
+     "peso": 0.29,
+     "opcional": false
+    }
+   ]
+  },
+  {
+   "id": "7.1.10",
+   "nombre": "Control y uso de gafetes del personal",
+   "conNA": false,
+   "indicadores": [
+    {
+     "id": "7.1.10.1",
+     "fila": 115,
+     "nombre": "Documento de entrega y difusión dirigido al personal",
+     "criterio": "Documento actualizado y firmado por el Presidente o Coordinador Operativo y evidencia documental de difusión",
+     "peso": 0.29,
+     "opcional": false
+    }
+   ]
+  },
+  {
+   "id": "7.1.11",
+   "nombre": "Control de acceso a áreas de alto riesgo",
+   "conNA": false,
+   "indicadores": [
+    {
+     "id": "7.1.11.1",
+     "fila": 117,
+     "nombre": "Documento de entrega y difusión dirigido al personal",
+     "criterio": "Documento actualizado y firmado por el Presidente o Coordinador Operativo y evidencia documental de difusión",
+     "peso": 0.29,
+     "opcional": false
+    }
+   ]
+  },
+  {
+   "id": "7.2",
+   "nombre": "Equipo de seguridad instalado",
+   "conNA": true,
+   "indicadores": [
+    {
+     "id": "7.2.1.1",
+     "fila": 120,
+     "nombre": "Detectores de calor",
+     "criterio": "Equipo de seguridad instalado en el inmueble, describiendo las características, cantidad y ubicación dentro de las instalaciones. El equipo que se considera obligatorio en la evaluación, será: Detectores de humo. Para guarderias el panel de control.",
+     "peso": 0.25,
+     "opcional": true
+    },
+    {
+     "id": "7.2.1.2",
+     "fila": 121,
+     "nombre": "Detectores de humo",
+     "criterio": "Equipo de seguridad instalado en el inmueble, describiendo las características, cantidad y ubicación dentro de las instalaciones. El equipo que se considera obligatorio en la evaluación, será: Detectores de humo. Para guarderias el panel de control.",
+     "peso": 0.25,
+     "opcional": false
+    },
+    {
+     "id": "7.2.1.3",
+     "fila": 122,
+     "nombre": "Detectores de gas",
+     "criterio": "Equipo de seguridad instalado en el inmueble, describiendo las características, cantidad y ubicación dentro de las instalaciones. El equipo que se considera obligatorio en la evaluación, será: Detectores de humo. Para guarderias el panel de control.",
+     "peso": 0.25,
+     "opcional": true
+    },
+    {
+     "id": "7.2.1.4",
+     "fila": 123,
+     "nombre": "Barrera rayo láser",
+     "criterio": "Equipo de seguridad instalado en el inmueble, describiendo las características, cantidad y ubicación dentro de las instalaciones. El equipo que se considera obligatorio en la evaluación, será: Detectores de humo. Para guarderias el panel de control.",
+     "peso": 0.25,
+     "opcional": true
+    },
+    {
+     "id": "7.2.1.5",
+     "fila": 124,
+     "nombre": "Panel de control",
+     "criterio": "Equipo de seguridad instalado en el inmueble, describiendo las características, cantidad y ubicación dentro de las instalaciones. El equipo que se considera obligatorio en la evaluación, será: Detectores de humo. Para guarderias el panel de control.",
+     "peso": 0.25,
+     "opcional": true
+    },
+    {
+     "id": "7.2.2.1",
+     "fila": 126,
+     "nombre": "Visible",
+     "criterio": "Equipo de seguridad instalado en el inmueble, describiendo las características, cantidad y ubicación dentro de las instalaciones. El equipo que se considera obligatorio en la evaluación, será: Sistema audible, visible, estaciones manuales y lámparas de emergencia.",
+     "peso": 0.25,
+     "opcional": false
+    },
+    {
+     "id": "7.2.2.2",
+     "fila": 127,
+     "nombre": "Audible",
+     "criterio": "Equipo de seguridad instalado en el inmueble, describiendo las características, cantidad y ubicación dentro de las instalaciones. El equipo que se considera obligatorio en la evaluación, será: Sistema audible, visible, estaciones manuales y lámparas de emergencia.",
+     "peso": 0.25,
+     "opcional": false
+    },
+    {
+     "id": "7.2.2.3",
+     "fila": 128,
+     "nombre": "Estaciones manuales",
+     "criterio": "Equipo de seguridad instalado en el inmueble, describiendo las características, cantidad y ubicación dentro de las instalaciones. El equipo que se considera obligatorio en la evaluación, será: Sistema audible, visible, estaciones manuales y lámparas de emergencia.",
+     "peso": 0.25,
+     "opcional": false
+    },
+    {
+     "id": "7.2.2.4",
+     "fila": 129,
+     "nombre": "Lámparas de emergencia",
+     "criterio": "Equipo de seguridad instalado en el inmueble, describiendo las características, cantidad y ubicación dentro de las instalaciones. El equipo que se considera obligatorio en la evaluación, será: Sistema audible, visible, estaciones manuales y lámparas de emergencia.",
+     "peso": 0.25,
+     "opcional": false
+    },
+    {
+     "id": "7.2.2.5",
+     "fila": 130,
+     "nombre": "Sistema de voceo",
+     "criterio": "Equipo de seguridad instalado en el inmueble, describiendo las características, cantidad y ubicación dentro de las instalaciones. El equipo que se considera obligatorio en la evaluación, será: Sistema audible, visible, estaciones manuales y lámparas de emergencia.",
+     "peso": 0.25,
+     "opcional": true
+    },
+    {
+     "id": "7.2.2.6",
+     "fila": 131,
+     "nombre": "Alertamiento sismico",
+     "criterio": "Equipo de seguridad instalado en el inmueble, describiendo las características, cantidad y ubicación dentro de las instalaciones. El equipo que se considera obligatorio en la evaluación, será: Sistema audible, visible, estaciones manuales y lámparas de emergencia.",
+     "peso": 0.25,
+     "opcional": true
+    },
+    {
+     "id": "7.2.3.1",
+     "fila": 133,
+     "nombre": "Hidrantes",
+     "criterio": "Equipo de seguridad instalado en el inmueble, describiendo las características, cantidad y ubicación dentro de las instalaciones. El equipo que se considera obligatorio en la evaluación, será: Extintores. Nota: Extintor tipo K se considerará obligatorio para todo aquel inmueble que cuente con cocina.",
+     "peso": 0.25,
+     "opcional": true
+    },
+    {
+     "id": "7.2.3.2",
+     "fila": 134,
+     "nombre": "Toma siamesa",
+     "criterio": "Equipo de seguridad instalado en el inmueble, describiendo las características, cantidad y ubicación dentro de las instalaciones. El equipo que se considera obligatorio en la evaluación, será: Extintores. Nota: Extintor tipo K se considerará obligatorio para todo aquel inmueble que cuente con cocina.",
+     "peso": 0.25,
+     "opcional": true
+    },
+    {
+     "id": "7.2.3.3",
+     "fila": 135,
+     "nombre": "Bomba eléctrica",
+     "criterio": "Equipo de seguridad instalado en el inmueble, describiendo las características, cantidad y ubicación dentro de las instalaciones. El equipo que se considera obligatorio en la evaluación, será: Extintores. Nota: Extintor tipo K se considerará obligatorio para todo aquel inmueble que cuente con cocina.",
+     "peso": 0.25,
+     "opcional": true
+    },
+    {
+     "id": "7.2.3.4",
+     "fila": 136,
+     "nombre": "Bomba de combustión interna",
+     "criterio": "Equipo de seguridad instalado en el inmueble, describiendo las características, cantidad y ubicación dentro de las instalaciones. El equipo que se considera obligatorio en la evaluación, será: Extintores. Nota: Extintor tipo K se considerará obligatorio para todo aquel inmueble que cuente con cocina.",
+     "peso": 0.25,
+     "opcional": true
+    },
+    {
+     "id": "7.2.3.5",
+     "fila": 137,
+     "nombre": "Bomba Jockey",
+     "criterio": "Equipo de seguridad instalado en el inmueble, describiendo las características, cantidad y ubicación dentro de las instalaciones. El equipo que se considera obligatorio en la evaluación, será: Extintores. Nota: Extintor tipo K se considerará obligatorio para todo aquel inmueble que cuente con cocina.",
+     "peso": 0.25,
+     "opcional": true
+    },
+    {
+     "id": "7.2.3.6",
+     "fila": 138,
+     "nombre": "Cisterna",
+     "criterio": "Equipo de seguridad instalado en el inmueble, describiendo las características, cantidad y ubicación dentro de las instalaciones. El equipo que se considera obligatorio en la evaluación, será: Extintores. Nota: Extintor tipo K se considerará obligatorio para todo aquel inmueble que cuente con cocina.",
+     "peso": 0.25,
+     "opcional": true
+    },
+    {
+     "id": "7.2.3.7",
+     "fila": 139,
+     "nombre": "Extintores PQS",
+     "criterio": "Equipo de seguridad instalado en el inmueble, describiendo las características, cantidad y ubicación dentro de las instalaciones. El equipo que se considera obligatorio en la evaluación, será: Extintores. Nota: Extintor tipo K se considerará obligatorio para todo aquel inmueble que cuente con cocina.",
+     "peso": 0.25,
+     "opcional": false
+    },
+    {
+     "id": "7.2.3.8",
+     "fila": 140,
+     "nombre": "Extintores CO2",
+     "criterio": "Equipo de seguridad instalado en el inmueble, describiendo las características, cantidad y ubicación dentro de las instalaciones. El equipo que se considera obligatorio en la evaluación, será: Extintores. Nota: Extintor tipo K se considerará obligatorio para todo aquel inmueble que cuente con cocina.",
+     "peso": 0.25,
+     "opcional": false
+    },
+    {
+     "id": "7.2.3.9",
+     "fila": 141,
+     "nombre": "Extintor tipo K",
+     "criterio": "Equipo de seguridad instalado en el inmueble, describiendo las características, cantidad y ubicación dentro de las instalaciones. El equipo que se considera obligatorio en la evaluación, será: Extintores. Nota: Extintor tipo K se considerará obligatorio para todo aquel inmueble que cuente con cocina.",
+     "peso": 0.25,
+     "opcional": true
+    },
+    {
+     "id": "7.2.3.10",
+     "fila": 142,
+     "nombre": "Otro tipo de extintor",
+     "criterio": "Equipo de seguridad instalado en el inmueble, describiendo las características, cantidad y ubicación dentro de las instalaciones. El equipo que se considera obligatorio en la evaluación, será: Extintores. Nota: Extintor tipo K se considerará obligatorio para todo aquel inmueble que cuente con cocina.",
+     "peso": 0.25,
+     "opcional": true
+    },
+    {
+     "id": "7.2.3.11",
+     "fila": 143,
+     "nombre": "Rociadores",
+     "criterio": "Equipo de seguridad instalado en el inmueble, describiendo las características, cantidad y ubicación dentro de las instalaciones. El equipo que se considera obligatorio en la evaluación, será: Extintores. Nota: Extintor tipo K se considerará obligatorio para todo aquel inmueble que cuente con cocina.",
+     "peso": 0.25,
+     "opcional": true
+    },
+    {
+     "id": "7.2.3.12",
+     "fila": 144,
+     "nombre": "Gabinete y equipo de bombero",
+     "criterio": "Equipo de seguridad instalado en el inmueble, describiendo las características, cantidad y ubicación dentro de las instalaciones. El equipo que se considera obligatorio en la evaluación, será: Extintores. Nota: Extintor tipo K se considerará obligatorio para todo aquel inmueble que cuente con cocina.",
+     "peso": 0.25,
+     "opcional": true
+    },
+    {
+     "id": "7.2.3.13",
+     "fila": 145,
+     "nombre": "Planta de emergencia",
+     "criterio": "Equipo de seguridad instalado en el inmueble, describiendo las características, cantidad y ubicación dentro de las instalaciones. El equipo que se considera obligatorio en la evaluación, será: Extintores. Nota: Extintor tipo K se considerará obligatorio para todo aquel inmueble que cuente con cocina.",
+     "peso": 0.25,
+     "opcional": true
+    },
+    {
+     "id": "7.2.4.1",
+     "fila": 147,
+     "nombre": "Escaleras de emergencia",
+     "criterio": "Equipo de seguridad instalado en el inmueble, describiendo las características, cantidad y ubicación dentro de las instalaciones. El equipo que se considera obligatorio en la evaluación, será: el Botiquín de primeros auxilios. Nota: especificar tipo de camilla (marina, rígida, u otra) destinadas para uso de Protección Civil. Nota: Las Puertas de emergencia deberán cumplir con lo dispuesto en la NOM-002-STPS-2010.",
+     "peso": 0.25,
+     "opcional": true
+    },
+    {
+     "id": "7.2.4.2",
+     "fila": 148,
+     "nombre": "Puertas de emergencia",
+     "criterio": "Equipo de seguridad instalado en el inmueble, describiendo las características, cantidad y ubicación dentro de las instalaciones. El equipo que se considera obligatorio en la evaluación, será: el Botiquín de primeros auxilios. Nota: especificar tipo de camilla (marina, rígida, u otra) destinadas para uso de Protección Civil. Nota: Las Puertas de emergencia deberán cumplir con lo dispuesto en la NOM-002-STPS-2010.",
+     "peso": 0.25,
+     "opcional": true
+    },
+    {
+     "id": "7.2.4.3",
+     "fila": 149,
+     "nombre": "Salidas de emergencia",
+     "criterio": "Equipo de seguridad instalado en el inmueble, describiendo las características, cantidad y ubicación dentro de las instalaciones. El equipo que se considera obligatorio en la evaluación, será: el Botiquín de primeros auxilios. Nota: especificar tipo de camilla (marina, rígida, u otra) destinadas para uso de Protección Civil. Nota: Las Puertas de emergencia deberán cumplir con lo dispuesto en la NOM-002-STPS-2010.",
+     "peso": 0.25,
+     "opcional": true
+    },
+    {
+     "id": "7.2.4.4",
+     "fila": 150,
+     "nombre": "Botiquin de primeros auxilios",
+     "criterio": "Equipo de seguridad instalado en el inmueble, describiendo las características, cantidad y ubicación dentro de las instalaciones. El equipo que se considera obligatorio en la evaluación, será: el Botiquín de primeros auxilios. Nota: especificar tipo de camilla (marina, rígida, u otra) destinadas para uso de Protección Civil. Nota: Las Puertas de emergencia deberán cumplir con lo dispuesto en la NOM-002-STPS-2010.",
+     "peso": 0.25,
+     "opcional": false
+    },
+    {
+     "id": "7.2.4.5",
+     "fila": 151,
+     "nombre": "Camilla de rescate",
+     "criterio": "Equipo de seguridad instalado en el inmueble, describiendo las características, cantidad y ubicación dentro de las instalaciones. El equipo que se considera obligatorio en la evaluación, será: el Botiquín de primeros auxilios. Nota: especificar tipo de camilla (marina, rígida, u otra) destinadas para uso de Protección Civil. Nota: Las Puertas de emergencia deberán cumplir con lo dispuesto en la NOM-002-STPS-2010.",
+     "peso": 0.25,
+     "opcional": true
+    }
+   ]
+  },
+  {
+   "id": "8",
+   "nombre": "Equipo de seguridad e identificación",
+   "conNA": false,
+   "indicadores": [
+    {
+     "id": "8.1.",
+     "fila": 153,
+     "nombre": "Unidad Interna de Protección Civil",
+     "criterio": "Equipo de seguridad e identificación, describiendo e indicando la cantidad.",
+     "peso": 0.25,
+     "opcional": false
+    },
+    {
+     "id": "8.2.",
+     "fila": 154,
+     "nombre": "Brigadistas",
+     "criterio": "Equipo de seguridad e identificación, describiendo e indicando la cantidad.",
+     "peso": 0.25,
+     "opcional": false
+    }
+   ]
+  },
+  {
+   "id": "9",
+   "nombre": "Capacitación",
+   "conNA": false,
+   "indicadores": [
+    {
+     "id": "9.1",
+     "fila": 156,
+     "nombre": "Programa Interno de Protección Civil.",
+     "criterio": "Plan formativo. Registro de participantes. (Hasta 1 año de vigencia a la fecha de visita, comprobable ante calendario del año anterior.) Mosaico fotográfico. Constancias firmadas por instructor IMSS y/o constancia firmada por el instructor.",
+     "peso": 1.21,
+     "opcional": false
+    },
+    {
+     "id": "9.2",
+     "fila": 157,
+     "nombre": "Evacuación y repliegue de inmuebles.",
+     "criterio": "Plan formativo. Registro de participantes. (Hasta 1 año de vigencia a la fecha de visita, comprobable ante calendario del año anterior.) Mosaico fotográfico. Constancias firmadas por instructor IMSS y/o constancia firmada por el instructor.",
+     "peso": 1.44,
+     "opcional": false
+    },
+    {
+     "id": "9.3",
+     "fila": 158,
+     "nombre": "Prevención y combate de incendios.",
+     "criterio": "Plan formativo. Registro de participantes. (Hasta 1 año de vigencia a la fecha de visita, comprobable ante calendario del año anterior.) Mosaico fotográfico. Constancias firmadas por instructor IMSS y/o constancia firmada por el instructor.",
+     "peso": 1.21,
+     "opcional": false
+    },
+    {
+     "id": "9.4",
+     "fila": 159,
+     "nombre": "Primeros Auxilios",
+     "criterio": "Plan formativo. Registro de participantes. (Hasta 1 año de vigencia a la fecha de visita, comprobable ante calendario del año anterior.) Mosaico fotográfico. Constancias firmadas por instructor IMSS y/o constancia firmada por el instructor.",
+     "peso": 1.21,
+     "opcional": false
+    },
+    {
+     "id": "9.5",
+     "fila": 160,
+     "nombre": "Busqueda y Rescate.",
+     "criterio": "Plan formativo. Registro de participantes. (Hasta 1 año de vigencia a la fecha de visita, comprobable ante calendario del año anterior.) Mosaico fotográfico. Constancias firmadas por instructor IMSS y/o constancia firmada por el instructor.",
+     "peso": 1.21,
+     "opcional": false
+    },
+    {
+     "id": "9.6",
+     "fila": 161,
+     "nombre": "Fluidos y Energeticos",
+     "criterio": "Plan formativo. Registro de participantes. (Hasta 1 año de vigencia a la fecha de visita, comprobable ante calendario del año anterior.) Mosaico fotográfico. Constancias firmadas por instructor IMSS y/o constancia firmada por el instructor.",
+     "peso": 1.21,
+     "opcional": false
+    },
+    {
+     "id": "9.7",
+     "fila": 162,
+     "nombre": "Comunicación",
+     "criterio": "Plan formativo. Registro de participantes. (Hasta 1 año de vigencia a la fecha de visita, comprobable ante calendario del año anterior.) Mosaico fotográfico. Constancias firmadas por instructor IMSS y/o constancia firmada por el instructor.",
+     "peso": 1.21,
+     "opcional": false
+    },
+    {
+     "id": "9.8",
+     "fila": 163,
+     "nombre": "Otros cursos en materia de Protección Civil.",
+     "criterio": "Plan formativo. Registro de participantes. (Hasta 1 año de vigencia a la fecha de visita, comprobable ante calendario del año anterior.) Mosaico fotográfico. Constancias firmadas por instructor IMSS y/o constancia firmada por el instructor.",
+     "peso": 1.21,
+     "opcional": false
+    },
+    {
+     "id": "9.9",
+     "fila": 164,
+     "nombre": "Otros cursos en materia de Protección Civil.",
+     "criterio": "Plan formativo. Registro de participantes. (Hasta 1 año de vigencia a la fecha de visita, comprobable ante calendario del año anterior.) Mosaico fotográfico. Constancias firmadas por instructor IMSS y/o constancia firmada por el instructor.",
+     "peso": 1.247423,
+     "opcional": false
+    }
+   ]
+  },
+  {
+   "id": "10",
+   "nombre": "Difusión y concientización",
+   "conNA": false,
+   "indicadores": [
+    {
+     "id": "10.1",
+     "fila": 166,
+     "nombre": "Documentos con evidencia de difusión al interior del inmueble",
+     "criterio": "Documentos comprobatorios de entrega y difusión. (minuta, acta, circular, atenta nota, correos)",
+     "peso": 0.25,
+     "opcional": false
+    }
+   ]
+  },
+  {
+   "id": "11",
+   "nombre": "Ejercicios y simulacros",
+   "conNA": false,
+   "indicadores": [
+    {
+     "id": "11.2.1",
+     "fila": 168,
+     "nombre": "Minuta de trabajo y asistencia",
+     "criterio": "Mostrar todos los documentos solicitados por cada simulacro realizado.",
+     "peso": 1.3,
+     "opcional": false
+    },
+    {
+     "id": "11.2.2",
+     "fila": 169,
+     "nombre": "Planeación del simulacro",
+     "criterio": "Mostrar todos los documentos solicitados por cada simulacro realizado.",
+     "peso": 1.3,
+     "opcional": false
+    },
+    {
+     "id": "11.2.3",
+     "fila": 170,
+     "nombre": "Desarrollo de actividades de simulacro minuto a minuto (poner título tal cual está en el PIPC",
+     "criterio": "Mostrar todos los documentos solicitados por cada simulacro realizado.",
+     "peso": 1.3,
+     "opcional": false
+    },
+    {
+     "id": "11.2.4",
+     "fila": 171,
+     "nombre": "Oficios de aviso a autoridades o servicios de apoyo",
+     "criterio": "Mostrar todos los documentos solicitados por cada simulacro realizado.",
+     "peso": 1.5,
+     "opcional": false
+    },
+    {
+     "id": "11.2.5",
+     "fila": 172,
+     "nombre": "Volante de aviso",
+     "criterio": "Mostrar todos los documentos solicitados por cada simulacro realizado.",
+     "peso": 1.3,
+     "opcional": false
+    },
+    {
+     "id": "11.2.6",
+     "fila": 173,
+     "nombre": "Cédula de simulacro",
+     "criterio": "Mostrar todos los documentos solicitados por cada simulacro realizado.",
+     "peso": 2.0,
+     "opcional": false
+    },
+    {
+     "id": "11.2.7",
+     "fila": 174,
+     "nombre": "Evidencia fotográfica del simulacro",
+     "criterio": "Mostrar todos los documentos solicitados por cada simulacro realizado.",
+     "peso": 1.3,
+     "opcional": false
+    }
+   ]
+  },
+  {
+   "id": "12-14",
+   "nombre": "Procedimientos de emergencia, evaluación de daños y vuelta a la normalidad",
+   "conNA": false,
+   "indicadores": [
+    {
+     "id": "12.1",
+     "fila": 176,
+     "nombre": "Plan de alertamiento",
+     "criterio": "Indicar el desarrollo, designación de responsables y procedimientos específicos.",
+     "peso": 0.5,
+     "opcional": false
+    },
+    {
+     "id": "12.2",
+     "fila": 177,
+     "nombre": "Procedimientos de emergencia en caso de…",
+     "criterio": "Indicar el desarrollo, designación de responsables y procedimientos específicos.",
+     "peso": 0.5,
+     "opcional": false
+    },
+    {
+     "id": "13.1",
+     "fila": 179,
+     "nombre": "Evaluacion de daños",
+     "criterio": "Prellenado del formato.",
+     "peso": 0.25,
+     "opcional": false
+    },
+    {
+     "id": "14.1",
+     "fila": 181,
+     "nombre": "Vuelta a la normalidad",
+     "criterio": "Indicar el desarrollo, designación de responsables y procedimiento.",
+     "peso": 0.310345,
+     "opcional": false
+    }
+   ]
+  },
+  {
+   "id": "II",
+   "nombre": "Plan de contingencias",
+   "conNA": false,
+   "indicadores": [
+    {
+     "id": "15",
+     "fila": 183,
+     "nombre": "Evaluación Inicial del Riesgo (William T. Fine)",
+     "criterio": "Presentar el desarrollo de los puntos indicados",
+     "peso": 2.0,
+     "opcional": false
+    },
+    {
+     "id": "16",
+     "fila": 184,
+     "nombre": "Valoración del Riesgo (Mosler)",
+     "criterio": "Información completa del formato de evaluación de riesgos.",
+     "peso": 3.0,
+     "opcional": false
+    },
+    {
+     "id": "17",
+     "fila": 185,
+     "nombre": "Medidas y acciones de autoprotección (Wiliam T. Fine, Mosler, MESERI, y Clasificasión del riesgo de incendio NOM-002-STPS-2010)",
+     "criterio": "Listado de medidas de controles",
+     "peso": 1.0,
+     "opcional": false
+    },
+    {
+     "id": "18",
+     "fila": 186,
+     "nombre": "Difusión y socializacion",
+     "criterio": "Evidencia documental de entrega de Tarjetas de acción, firmada por el Presidente o Coordinador Operativo",
+     "peso": 1.0,
+     "opcional": false
+    }
+   ]
+  },
+  {
+   "id": "III",
+   "nombre": "Plan de continuidad de operaciones",
+   "conNA": false,
+   "indicadores": [
+    {
+     "id": "19",
+     "fila": 188,
+     "nombre": "Fundamento Legal",
+     "criterio": "Cuenta con apartado 1.1 \"Marco jurídico\"",
+     "peso": 0.0,
+     "opcional": false
+    },
+    {
+     "id": "20",
+     "fila": 189,
+     "nombre": "Propósito",
+     "criterio": "Cuenta con apartado 1.1 \"Marco jurídico\"",
+     "peso": 0.0,
+     "opcional": false
+    },
+    {
+     "id": "21.1",
+     "fila": 191,
+     "nombre": "Proceso crítico 1 · Sedes alternas",
+     "criterio": "Se desarrollan al menos 4 procesos críticos por inmueble (conforme al formato del Anexo P), mismos que se encuentran firmados por los integrantes de la UIPC.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "21.2",
+     "fila": 192,
+     "nombre": "Proceso crítico 1 · Líneas de sucesión de mando",
+     "criterio": "Se desarrollan al menos 4 procesos críticos por inmueble (conforme al formato del Anexo P), mismos que se encuentran firmados por los integrantes de la UIPC.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "21.3",
+     "fila": 193,
+     "nombre": "Proceso crítico 1 · Recursos humanos",
+     "criterio": "Se desarrollan al menos 4 procesos críticos por inmueble (conforme al formato del Anexo P), mismos que se encuentran firmados por los integrantes de la UIPC.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "21.4",
+     "fila": 194,
+     "nombre": "Proceso crítico 1 · Dependencias e interdependencias",
+     "criterio": "Se desarrollan al menos 4 procesos críticos por inmueble (conforme al formato del Anexo P), mismos que se encuentran firmados por los integrantes de la UIPC.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "21.5",
+     "fila": 195,
+     "nombre": "Proceso crítico 1 · Requerimientos mínimos",
+     "criterio": "Se desarrollan al menos 4 procesos críticos por inmueble (conforme al formato del Anexo P), mismos que se encuentran firmados por los integrantes de la UIPC.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "21.6",
+     "fila": 196,
+     "nombre": "Proceso crítico 1 · Interoperabilidad de las comunicaciones",
+     "criterio": "Se desarrollan al menos 4 procesos críticos por inmueble (conforme al formato del Anexo P), mismos que se encuentran firmados por los integrantes de la UIPC.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "21.7",
+     "fila": 197,
+     "nombre": "Proceso crítico 1 · Protección y respaldo de la información y base de datos",
+     "criterio": "Agregar el procedimiento y bitácora con evidencia del respaldo de datos.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "21.8",
+     "fila": 198,
+     "nombre": "Proceso crítico 1 · Activación del plan",
+     "criterio": "Se describen los supuestos bajo los cuales se activa el Plan",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "22.1",
+     "fila": 200,
+     "nombre": "Proceso crítico 2 · Sedes alternas",
+     "criterio": "Se desarrollan al menos 4 procesos críticos por inmueble (conforme al formato del Anexo P), mismos que se encuentran firmados por los integrantes de la UIPC.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "22.2",
+     "fila": 201,
+     "nombre": "Proceso crítico 2 · Líneas de sucesión de mando",
+     "criterio": "Se desarrollan al menos 4 procesos críticos por inmueble (conforme al formato del Anexo P), mismos que se encuentran firmados por los integrantes de la UIPC.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "22.3",
+     "fila": 202,
+     "nombre": "Proceso crítico 2 · Recursos humanos",
+     "criterio": "Se desarrollan al menos 4 procesos críticos por inmueble (conforme al formato del Anexo P), mismos que se encuentran firmados por los integrantes de la UIPC.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "22.4",
+     "fila": 203,
+     "nombre": "Proceso crítico 2 · Dependencias e interdependencias",
+     "criterio": "Se desarrollan al menos 4 procesos críticos por inmueble (conforme al formato del Anexo P), mismos que se encuentran firmados por los integrantes de la UIPC.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "22.5",
+     "fila": 204,
+     "nombre": "Proceso crítico 2 · Requerimientos mínimos",
+     "criterio": "Se desarrollan al menos 4 procesos críticos por inmueble (conforme al formato del Anexo P), mismos que se encuentran firmados por los integrantes de la UIPC.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "22.6",
+     "fila": 205,
+     "nombre": "Proceso crítico 2 · Interoperabilidad de las comunicaciones",
+     "criterio": "Se desarrollan al menos 4 procesos críticos por inmueble (conforme al formato del Anexo P), mismos que se encuentran firmados por los integrantes de la UIPC.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "22.7",
+     "fila": 206,
+     "nombre": "Proceso crítico 2 · Protección y respaldo de la información y base de datos",
+     "criterio": "Agragar el procedimiento y bitácora con evidencia del respaldo de datos.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "22.8",
+     "fila": 207,
+     "nombre": "Proceso crítico 2 · Activación del plan",
+     "criterio": "Se describen los supuestos bajo los cuales se activa el Plan",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "23.1",
+     "fila": 209,
+     "nombre": "Proceso crítico 3 · Sedes alternas",
+     "criterio": "Se desarrollan al menos 4 procesos críticos por inmueble (conforme al formato del Anexo P), mismos que se encuentran firmados por los integrantes de la UIPC.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "23.2",
+     "fila": 210,
+     "nombre": "Proceso crítico 3 · Líneas de sucesión de mando",
+     "criterio": "Se desarrollan al menos 4 procesos críticos por inmueble (conforme al formato del Anexo P), mismos que se encuentran firmados por los integrantes de la UIPC.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "23.3",
+     "fila": 211,
+     "nombre": "Proceso crítico 3 · Recursos humanos",
+     "criterio": "Se desarrollan al menos 4 procesos críticos por inmueble (conforme al formato del Anexo P), mismos que se encuentran firmados por los integrantes de la UIPC.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "23.4",
+     "fila": 212,
+     "nombre": "Proceso crítico 3 · Dependencias e interdependencias",
+     "criterio": "Se desarrollan al menos 4 procesos críticos por inmueble (conforme al formato del Anexo P), mismos que se encuentran firmados por los integrantes de la UIPC.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "23.5",
+     "fila": 213,
+     "nombre": "Proceso crítico 3 · Requerimientos mínimos",
+     "criterio": "Se desarrollan al menos 4 procesos críticos por inmueble (conforme al formato del Anexo P), mismos que se encuentran firmados por los integrantes de la UIPC.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "23.6",
+     "fila": 214,
+     "nombre": "Proceso crítico 3 · Interoperabilidad de las comunicaciones",
+     "criterio": "Se desarrollan al menos 4 procesos críticos por inmueble (conforme al formato del Anexo P), mismos que se encuentran firmados por los integrantes de la UIPC.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "23.7",
+     "fila": 215,
+     "nombre": "Proceso crítico 3 · Protección y respaldo de la información y base de datos",
+     "criterio": "Agragar el procedimiento y bitácora con evidencia del respaldo de datos.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "23.8",
+     "fila": 216,
+     "nombre": "Proceso crítico 3 · Activación del plan",
+     "criterio": "Se describen los supuestos bajo los cuales se activa el Plan",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "24.1",
+     "fila": 218,
+     "nombre": "Proceso crítico 4 · Sedes alternas",
+     "criterio": "Se desarrollan al menos 4 procesos críticos por inmueble (conforme al formato del Anexo P), mismos que se encuentran firmados por los integrantes de la UIPC.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "24.2",
+     "fila": 219,
+     "nombre": "Proceso crítico 4 · Líneas de sucesión de mando",
+     "criterio": "Se desarrollan al menos 4 procesos críticos por inmueble (conforme al formato del Anexo P), mismos que se encuentran firmados por los integrantes de la UIPC.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "24.3",
+     "fila": 220,
+     "nombre": "Proceso crítico 4 · Recursos humanos",
+     "criterio": "Se desarrollan al menos 4 procesos críticos por inmueble (conforme al formato del Anexo P), mismos que se encuentran firmados por los integrantes de la UIPC.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "24.4",
+     "fila": 221,
+     "nombre": "Proceso crítico 4 · Dependencias e interdependencias",
+     "criterio": "Se desarrollan al menos 4 procesos críticos por inmueble (conforme al formato del Anexo P), mismos que se encuentran firmados por los integrantes de la UIPC.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "24.5",
+     "fila": 222,
+     "nombre": "Proceso crítico 4 · Requerimientos mínimos",
+     "criterio": "Se desarrollan al menos 4 procesos críticos por inmueble (conforme al formato del Anexo P), mismos que se encuentran firmados por los integrantes de la UIPC.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "24.6",
+     "fila": 223,
+     "nombre": "Proceso crítico 4 · Interoperabilidad de las comunicaciones",
+     "criterio": "Se desarrollan al menos 4 procesos críticos por inmueble (conforme al formato del Anexo P), mismos que se encuentran firmados por los integrantes de la UIPC.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "24.7",
+     "fila": 224,
+     "nombre": "Proceso crítico 4 · Protección y respaldo de la información y base de datos",
+     "criterio": "Agragar el procedimiento y bitácora con evidencia del respaldo de datos.",
+     "peso": 0.29,
+     "opcional": false
+    },
+    {
+     "id": "24.8",
+     "fila": 225,
+     "nombre": "Proceso crítico 4 · Activación del plan",
+     "criterio": "Se describen los supuestos bajo los cuales se activa el Plan",
+     "peso": 0.29,
+     "opcional": false
+    }
+   ]
+  }
+ ],
+ "nota": "Pesos = columna W (valor unitario) de la hoja oficial; suman 99.99. El 7.1.2.5 no tiene fórmula en la hoja oficial y no suma. «opcional» = indicadores donde «No aplica» cuenta como cumplido. El 6.10 aparece como «6.1» en la hoja por formato de número."
+}

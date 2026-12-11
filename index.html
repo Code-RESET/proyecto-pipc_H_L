@@ -37,6 +37,9 @@
   .item{padding:12px 16px;border-top:1px solid #ECE9DF}
   .item .txt{margin-bottom:8px} .item .id{color:var(--suave);font-size:13px;margin-right:6px}
   .fila{display:flex;gap:8px;align-items:center}
+  .cal{display:flex;gap:24px;flex-wrap:wrap;align-items:baseline} .cal .big{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums}
+  .ce{min-width:48px;padding:6px 10px} .ce.on.C{background:var(--ok);color:#fff;border-color:var(--ok)} .ce.on.N{background:var(--mal);color:#fff;border-color:var(--mal)} .ce.on.NA{background:#666;color:#fff;border-color:#666}
+  .bloq{background:#FBE3DE;border:1px solid var(--mal);border-radius:8px;padding:10px 14px;margin:10px 0}
   .sn{min-width:56px} .sn.si.on{background:var(--ok);color:#fff;border-color:var(--ok)} .sn.no.on{background:var(--mal);color:#fff;border-color:var(--mal)}
   .notas{background:var(--aviso);border-left:4px solid #E0B400;padding:10px 14px;margin-bottom:16px}
   .notas li{margin:2px 0}
@@ -76,8 +79,9 @@
 /* =====================================================================
    Evaluador PIPC · Fase A (lista de cotejo digital)
    ===================================================================== */
-const VERSION = '0.5.0';
+const VERSION = '0.6.0';
 import * as Lector from './lector.js';
+import * as Calif from './calificacion.js';
 
 /* 1) CONFIGURACIÓN DE FIREBASE
    Pega aquí la configuración de tu proyecto (Consola Firebase > Configuración del proyecto).
@@ -148,6 +152,11 @@ function crearStoreDemo() {
       const revs = leer('evaluaciones', {}); Object.assign(revs[id], { estado: 'cerrada', cerradaPor: uid, cerradaFecha: hoy() });
       guardar('evaluaciones', revs);
     },
+    async guardarCedula(id, datos) {
+      const revs = leer('evaluaciones', {});
+      if (revs[id].estado === 'cerrada') throw new Error('La evaluación está cerrada.');
+      Object.assign(revs[id], datos, { actualizado: hoy() }); guardar('evaluaciones', revs);
+    },
     async borrarEvaluacion(id) {
       const revs = leer('evaluaciones', {}); delete revs[id]; guardar('evaluaciones', revs);
       localStorage.removeItem('pipc_puntos_' + id);
@@ -191,6 +200,8 @@ async function crearStoreFirebase() {
       b.update(F.doc(db, 'evaluaciones', id), { resumen, actualizado: hoy() });
       await b.commit();
     },
+    // Cédula: respuestas por indicador + autorización local + calificación calculada, en una sola escritura
+    guardarCedula: (id, datos) => F.updateDoc(F.doc(db, 'evaluaciones', id), { ...datos, actualizado: hoy() }),
     async borrarEvaluacion(id) {
       // Firestore NO borra las subcolecciones solas: primero los puntos, al final la evaluación.
       // Lotes de 450 (el máximo es 500). La evaluación va en el último lote.
@@ -219,6 +230,13 @@ async function cargarCatalogo() {
   if (totalPuntos !== catalogo.totalPuntos) throw new Error('El catálogo está incompleto: ' + totalPuntos + ' de ' + catalogo.totalPuntos);
 }
 
+let cedula;
+async function cargarCedula() {
+  const r = await fetch('data/cedula-2027.json');
+  if (!r.ok) throw new Error('No se pudo cargar la cédula 2027 (' + r.status + ')');
+  cedula = await r.json();
+}
+
 /* 5) CÁLCULO DEL AVANCE
    avance = puntos contestados / total · cumplimiento = SÍ / contestados */
 function calcularResumen(puntos) {
@@ -245,6 +263,7 @@ async function router() {
   if (ruta === 'rev') return pantallaEvaluacion(id);
   if (ruta === 'rep') return pantallaReporte(id);
   if (ruta === 'carga') return pantallaCarga(id);
+  if (ruta === 'ced') return pantallaCedula(id);
   return pantallaInicio();
 }
 
@@ -288,6 +307,7 @@ async function pantallaInicio() {
       <td>${fechaMx(r.fecha)}</td>
       <td style="width:240px"><div class="barra"><i style="width:${r.resumen.avance}%"></i></div>
         <small>Avance ${r.resumen.avance} % · Cumplimiento ${r.resumen.cumplimiento} %</small></td>
+      <td>${r.calificacion ? `<b>${r.calificacion.porcentaje.toFixed(2)} %</b><br><small>${esc(r.calificacion.estatus)}${r.calificacion.completa ? '' : ' · incompleta'}</small>` : '<small>Sin calificar</small>'}</td>
       <td><span class="pill ${r.estado}">${r.estado === 'cerrada' ? 'Cerrada' : 'En curso'}</span></td>
       <td style="white-space:nowrap"><a class="btn" href="#/rev/${esc(r.id)}">Abrir</a>
         ${puedeBorrar(r) ? `<span data-borrar="${esc(r.id)}"><button class="btn mal" data-paso="1">Borrar</button></span>` : ''}</td></tr>`).join('');
@@ -299,7 +319,7 @@ async function pantallaInicio() {
       ${TIPOS_UNIDAD.map(([v]) => v).concat(['__sin']).filter(v => presentes.includes(v)).map(v =>
         `<option value="${esc(v)}" ${v === filtroTipo ? 'selected' : ''}>${esc(v === '__sin' ? 'Sin tipo' : nombreTipo(v))} (${todas.filter(r => clave(r) === v).length})</option>`).join('')}
       </select></div>` : ''}
-    <div class="card">${revs.length ? `<table><tr><th>Unidad</th><th>Fecha</th><th>Avance</th><th>Estado</th><th></th></tr>${filas}</table>`
+    <div class="card">${revs.length ? `<table><tr><th>Unidad</th><th>Fecha</th><th>Lista de cotejo</th><th>Calificación</th><th>Estado</th><th></th></tr>${filas}</table>`
       : '<p>Aún no hay evaluaciones. Crea la primera con «Nueva evaluación».</p>'}</div>`;
   const sel = $('#filtro');
   if (sel) { if (filtroTipo === '') sel.value = '__todas'; sel.onchange = () => { filtroTipo = sel.value === '__todas' ? '' : sel.value; pantallaInicio(); }; }
@@ -362,7 +382,7 @@ async function pantallaEvaluacion(id) {
 
   app.innerHTML = `<div class="fila" style="justify-content:space-between;flex-wrap:wrap">
       <div><h1>${esc(rev.unidad.nombreCompleto)}</h1><p class="sub">${esc(nombreTipo(rev.unidad.tipo))}</p><p class="sub" id="resumen"></p></div>
-      <div class="fila"><a class="btn" href="#/">Inicio</a><a class="btn" href="#/carga/${esc(id)}">Cargar archivos</a><a class="btn" href="#/rep/${esc(id)}">Reporte</a>
+      <div class="fila"><a class="btn" href="#/">Inicio</a><a class="btn" href="#/carga/${esc(id)}">Cargar archivos</a><a class="btn prim" href="#/ced/${esc(id)}">Calificación</a><a class="btn" href="#/rep/${esc(id)}">Reporte</a>
       ${cerrada ? '<span class="pill cerrada">Cerrada: solo lectura</span>' : '<button id="cerrar" class="prim">Cerrar evaluación</button>'}</div></div>
     <details class="notas"><summary><b>Notas del evaluador OOAD (${catalogo.notasGeneralesOOAD.length})</b></summary>
       <ul>${catalogo.notasGeneralesOOAD.map(n => `<li>${esc(n)}</li>`).join('')}</ul></details>
@@ -449,11 +469,106 @@ async function pantallaReporte(id) {
       <h1 style="text-align:center;font-size:18px">LISTA DE COTEJO PIPC 2027 · OOAD COAHUILA</h1>
       <p style="text-align:center;margin:4px 0 12px">${esc(rev.unidad.nombreCompleto)} · ${esc(nombreTipo(rev.unidad.tipo))} · ${esc(rev.unidad.municipio)}, Coahuila<br>
       Evaluación del ${fechaMx(rev.fecha)} · Catálogo ${esc(rev.catalogoVersion)} · ${rev.estado === 'cerrada' ? 'Cerrada el ' + fechaMx(rev.cerradaFecha) : 'BORRADOR'}</p>
-      <p><b>Resultado:</b> ${r.si} SÍ · ${r.no} NO · ${r.pendientes} sin contestar · Cumplimiento ${r.cumplimiento} %</p>
+      ${bloqueCalificacionReporte(rev)}
+      <p><b>Lista de cotejo:</b> ${r.si} SÍ · ${r.no} NO · ${r.pendientes} sin contestar · Cumplimiento ${r.cumplimiento} %</p>
       <table><thead><tr><th>CONCEPTO</th><th class="c">SÍ</th><th class="c">NO</th><th>OBSERVACIONES</th></tr></thead><tbody>${filas}</tbody></table>
       <div class="firmas"><div>______________________________<br>Evaluó</div><div>______________________________<br>Jefe de Oficina de Protección Civil</div></div>
       <p class="pie">Herramienta de apoyo. El dictamen lo emite y firma el Jefe de Oficina de Protección Civil. Evaluador PIPC v${VERSION}.</p>
     </div>`;
+}
+
+/* 6b) CALIFICACIÓN CON LA CÉDULA DE EVALUACIÓN 2027
+   El cálculo está en calificacion.js (mismas fórmulas que la hoja oficial de Excel).
+   Aquí solo se capturan las respuestas y se muestran los resultados. */
+const ETIQUETA_CE = { C: 'Cumple', N: 'No cumple', NA: 'No aplica' };
+
+function bloqueCalificacionReporte(rev) {
+  if (!rev.cedula) return '<p><b>Calificación (Cédula 2027):</b> sin calificar.</p>';
+  const k = Calif.calificar(cedula, rev.cedula, rev.autorizacionLocal || { aplica: false, cumple: null });
+  return `<p><b>Calificación (Cédula 2027): ${k.porcentaje.toFixed(2)} % · ${esc(k.resultado)} · Estatus ${esc(k.estatus)}</b>
+      ${k.bloqueado ? ' · TOTAL EN 0: falta la autorización de la autoridad local de PC' : ''}
+      ${k.completa ? '' : ` · INCOMPLETA (${k.contestados} de ${k.total} indicadores)`}</p>
+    <table style="margin-bottom:16px"><thead><tr><th>Indicador</th><th class="c">Puntos</th><th class="c">Nivel</th><th>Resultado</th></tr></thead><tbody>
+    ${k.grupos.map(g => `<tr><td>${esc(g.id)} · ${esc(g.nombre)}</td><td class="c">${g.porcentaje.toFixed(2)}</td><td class="c">${g.nivel} %</td><td>${esc(g.resultado)}</td></tr>`).join('')}
+    </tbody></table>`;
+}
+
+async function pantallaCedula(id) {
+  const rev = await store.obtenerEvaluacion(id);
+  if (!rev) { app.innerHTML = '<div class="card">No se encontró la evaluación.</div>'; return; }
+  const cerrada = rev.estado === 'cerrada';
+  const resp = { ...(rev.cedula || {}) };
+  // Si nunca se ha guardado, «aplica» se propone según el tipo de unidad (provisional).
+  const aut = { ...(rev.autorizacionLocal || { aplica: Calif.TIPOS_CON_AUTORIZACION.includes(rev.unidad.tipo), cumple: null }) };
+  const dis = cerrada ? 'disabled' : '';
+
+  app.innerHTML = `<div class="fila" style="justify-content:space-between;flex-wrap:wrap">
+      <div><h1>Calificación · Cédula 2027</h1><p class="sub">${esc(rev.unidad.nombreCompleto)} · ${esc(nombreTipo(rev.unidad.tipo))}</p></div>
+      <div class="fila"><a class="btn" href="#/rev/${esc(id)}">Lista de cotejo</a><a class="btn" href="#/rep/${esc(id)}">Reporte</a>
+      ${cerrada ? '<span class="pill cerrada">Cerrada: solo lectura</span>' : ''}</div></div>
+    <div class="card"><div class="cal" id="total"></div><div id="bloq"></div>
+      <p class="sub" style="margin-bottom:0">Misma fórmula que la hoja oficial «03_Cédula de Evaluación 2027»: cada indicador que cumple suma su peso (máximo 99.99 %).
+      «No aplica» suma solo en los indicadores opcionales (marcados «opc.»); en los obligatorios vale 0.</p></div>
+    <div class="card"><b>${esc(cedula.autorizacionLocal.nombre)}</b>
+      <p class="sub">${esc(cedula.autorizacionLocal.criterio)}</p>
+      <label style="font-weight:400;display:flex;gap:8px;align-items:center"><input type="checkbox" id="autAplica" style="width:auto" ${aut.aplica ? 'checked' : ''} ${dis}>
+        Aplica a este inmueble <small class="sub">(provisional: se propone en Guardería, Centro de Seguridad Social, Tienda y Velatorio)</small></label>
+      <div class="fila" id="autCumple" style="margin-top:8px;${aut.aplica ? '' : 'display:none'}">¿Cuenta con la autorización vigente?
+        <button class="ce C ${aut.cumple === true ? 'on' : ''}" data-aut="1" ${dis}>Sí</button><button class="ce N ${aut.cumple === false ? 'on' : ''}" data-aut="0" ${dis}>No</button></div></div>
+    ${cerrada ? '' : '<p><button id="todoC">Marcar «Cumple» en todo lo pendiente</button> <small class="sub">Después cambia solo los que no cumplen.</small></p>'}
+    <div id="grupos"></div>`;
+
+  $('#grupos').innerHTML = cedula.grupos.map(g => `<details class="sec"><summary><span class="t">${esc(g.id)} · ${esc(g.nombre)}</span><span class="n" data-g="${esc(g.id)}"></span></summary>
+    ${g.indicadores.map((ind, i) => `<div class="item" data-ind="${esc(ind.id)}">
+      <div class="txt"><span class="id">${esc(ind.id)}</span>${esc(ind.nombre)} <small class="sub">· peso ${ind.peso.toFixed(2)}${ind.opcional ? ' · opc.' : ''}</small></div>
+      ${ind.criterio && ind.criterio !== g.indicadores[i - 1]?.criterio ? `<div class="notas">${esc(ind.criterio)}</div>` : ''}
+      <div class="fila">${['C', 'N', 'NA'].map(v => `<button class="ce ${v} ${resp[ind.id] === v ? 'on' : ''}" data-v="${v}" ${dis}>${ETIQUETA_CE[v]}</button>`).join('')}</div>
+    </div>`).join('')}</details>`).join('');
+
+  const pintar = () => {
+    const k = Calif.calificar(cedula, resp, aut);
+    $('#total').innerHTML = `<span class="big">${k.porcentaje.toFixed(2)} %</span>
+      <span><b>${esc(k.resultado)}</b> (rango 2027)<br>Estatus regional: <b>${esc(k.estatus)}</b></span>
+      <span class="sub">${k.contestados} de ${k.total} indicadores contestados</span>`;
+    $('#bloq').innerHTML = k.bloqueado
+      ? `<div class="bloq">Total en 0: ${aut.cumple === false ? 'no cuenta' : 'falta indicar si cuenta'} con la autorización de la autoridad local de PC. Sin ese requisito el total sería ${k.sinBloqueo.toFixed(2)} %.</div>` : '';
+    for (const g of k.grupos) document.querySelector(`[data-g="${g.id}"]`).textContent =
+      `${g.porcentaje.toFixed(2)} pts · ${g.nivel} % · ${g.resultado}${g.pendientes ? ` · ${g.pendientes} pend.` : ''}`;
+    return k;
+  };
+  pintar();
+
+  // Se guarda todo junto (respuestas + calificación) en orden, una escritura tras otra.
+  // Si una falla se avisa; el siguiente cambio vuelve a mandar todo.
+  let cola = Promise.resolve();
+  const guardarTodo = () => {
+    const k = pintar();
+    const datos = { cedula: { ...resp }, autorizacionLocal: { ...aut },
+      calificacion: { porcentaje: k.porcentaje, resultado: k.resultado, estatus: k.estatus, bloqueado: k.bloqueado, completa: k.completa, version: cedula.version } };
+    cola = cola.then(() => store.guardarCedula(id, datos)).catch(err => avisarError('No se guardó la calificación: ' + err.message, err));
+  };
+  if (cerrada) return;
+
+  $('#grupos').addEventListener('click', (e) => {
+    const b = e.target.closest('button.ce'); if (!b) return;
+    const caja = b.closest('.item'), ind = caja.dataset.ind;
+    resp[ind] = resp[ind] === b.dataset.v ? undefined : b.dataset.v; // segundo clic = desmarcar
+    if (!resp[ind]) delete resp[ind];
+    caja.querySelectorAll('.ce').forEach(x => x.classList.toggle('on', x.dataset.v === resp[ind]));
+    guardarTodo();
+  });
+  $('#autAplica').onchange = (e) => { aut.aplica = e.target.checked; $('#autCumple').style.display = aut.aplica ? '' : 'none'; guardarTodo(); };
+  $('#autCumple').onclick = (e) => {
+    const b = e.target.closest('button[data-aut]'); if (!b) return;
+    aut.cumple = b.dataset.aut === '1';
+    $('#autCumple').querySelectorAll('.ce').forEach(x => x.classList.toggle('on', x === b));
+    guardarTodo();
+  };
+  $('#todoC').onclick = () => {
+    for (const g of cedula.grupos) for (const ind of g.indicadores) if (!resp[ind.id]) resp[ind.id] = 'C';
+    document.querySelectorAll('#grupos .item').forEach(c => c.querySelectorAll('.ce').forEach(x => x.classList.toggle('on', x.dataset.v === resp[c.dataset.ind])));
+    guardarTodo();
+  };
 }
 
 /* 7) CARGA Y LECTURA DE ARCHIVOS (Fase 2)
@@ -615,6 +730,7 @@ async function pantallaCarga(id) {
 try {
   $('#modo').style.display = USA_FIREBASE ? 'none' : 'block';
   await cargarCatalogo();
+  await cargarCedula();
   store = USA_FIREBASE ? await crearStoreFirebase() : crearStoreDemo();
   store.alCambiarUsuario((u) => {
     usuario = u;

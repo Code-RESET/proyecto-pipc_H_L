@@ -1,5 +1,5 @@
 rules_version = '2';
-// Reglas de seguridad de Firestore · Evaluador PIPC v0.4.0
+// Reglas de seguridad de Firestore · Evaluador PIPC v0.6.0
 // Pruébalas PRIMERO en un proyecto de prueba (emulador o Rules Playground).
 service cloud.firestore {
   match /databases/{db}/documents {
@@ -40,7 +40,10 @@ service cloud.firestore {
       allow update: if isEvaluador()
         && resource.data.estado != 'cerrada'
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['resumen', 'actualizado', 'estado', 'cerradaPor', 'cerradaFecha'])
+             .hasOnly(['resumen', 'actualizado', 'estado', 'cerradaPor', 'cerradaFecha',
+                       'cedula', 'autorizacionLocal', 'calificacion'])
+        // Cédula 2027: 160 indicadores como máximo (se deja margen)
+        && (!('cedula' in request.resource.data) || (request.resource.data.cedula is map && request.resource.data.cedula.size() <= 200))
         && request.resource.data.estado in ['borrador', 'cerrada'];
 
       // Una evaluación cerrada es evidencia: solo el admin la puede borrar.

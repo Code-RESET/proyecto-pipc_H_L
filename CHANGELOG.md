@@ -1,5 +1,14 @@
 # Cambios
 
+## 0.6.0 · Calificación con la Cédula de Evaluación 2027
+- Pantalla «Calificación» en cada evaluación: 160 indicadores de la cédula oficial con Cumple / No cumple / No aplica, y botón para marcar «Cumple» en todo lo pendiente.
+- `calificacion.js`: mismas fórmulas que la hoja «03_Cédula de Evaluación 2027» (peso de la columna W; máximo 99.99 %; «No aplica» suma solo en los 39 indicadores opcionales; 7.1.2.5 no suma porque no tiene fórmula en la hoja oficial).
+- Nivel por indicador (Cumple ≥ 90 %, Cumple parcialmente ≥ 70 %, No cumple) y total con rango 2027 y estatus regional (Crítico, Semicrítico, Operable, Avanzado).
+- Autorización de la autoridad local de PC: si aplica y no se cumple, el total es 0. Se propone «aplica» en Guardería, CSS, Tienda y Velatorio (provisional).
+- Calificación visible en la lista de Evaluaciones y en el reporte.
+- Validado contra una cédula 2026 real llenada (UMF 81): la app da 95.41 %, igual que el Excel.
+- Reglas: se permiten los campos `cedula`, `autorizacionLocal` y `calificacion` solo en evaluaciones abiertas. 32 pruebas de reglas y 8 de calificación.
+
 ## 0.5.0 · Tipo de unidad
 - Lista desplegable obligatoria «Tipo de unidad» al crear una evaluación (21 opciones: tipos del concentrado regional 2026 de Coahuila, UMAE y «Otro»).
 - Filtro por tipo en «Evaluaciones», con conteo por tipo. Las evaluaciones anteriores aparecen como «Sin tipo».

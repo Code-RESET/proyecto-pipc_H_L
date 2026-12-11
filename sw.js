@@ -1,9 +1,9 @@
 // Service worker: permite abrir la app sin internet después de la primera carga.
 // Estrategia "red primero": si hay internet usa la versión nueva; si no, la guardada.
 // Al publicar una versión nueva, cambia CACHE para que se borre la anterior.
-const CACHE = 'evaluador-pipc-v0.5.0';
+const CACHE = 'evaluador-pipc-v0.6.0';
 const ARCHIVOS = ['./', 'index.html', 'manifest.json', 'data/catalogo-2027.json', 'icons/icon-192.png', 'icons/icon-512.png',
-  'lector.js', 'data/anexos-2027.json', 'vendor/jszip-3.10.2.min.js',
+  'lector.js', 'calificacion.js', 'data/cedula-2027.json', 'data/anexos-2027.json', 'vendor/jszip-3.10.2.min.js',
   'vendor/pdfjs-6.5.438/pdf.min.mjs', 'vendor/pdfjs-6.5.438/pdf.worker.min.mjs'];
 // El OCR (vendor/tesseract-7.0.0, ~10 MB) no se precarga: se guarda en caché la primera vez que se usa.
 
