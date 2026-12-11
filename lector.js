@@ -45,9 +45,10 @@ export const decodificarXml = (s) => s.replace(/&(lt|gt|quot|apos|amp);/g, m => 
    También leemos encabezados y pies, porque ahí suele estar el año. */
 export function textoDeWordXml(xml) {
   return decodificarXml(
-    xml.replace(/<w:tab\/>/g, '\t')
+    xml.replace(/<w:del(?:\s[^>]*)?>[\s\S]*?<\/w:del>/g, '') // texto borrado con control de cambios: no cuenta
+       .replace(/<w:tab(?:\s[^>]*)?\/>/g, '\t')
        .replace(/<\/w:p>/g, '\n')             // fin de párrafo = salto de línea
-       .replace(/<w:br\/>/g, '\n')
+       .replace(/<w:br(?:\s[^>]*)?\/>/g, '\n')     // incluye saltos de página
        .replace(/<\/w:tc>/g, '\t')            // fin de celda de tabla = tabulador
        .replace(/<(?!\/?w:t[ >])[^>]+>/g, '')  // quita todas las etiquetas menos <w:t>
        .replace(/<\/?w:t[^>]*>/g, '')
@@ -160,12 +161,74 @@ export function detectarAnexo(nombreArchivo, texto, anexos) {
   return mejor ? { anexoId: mejor.anexoId, por: 'contenido' } : { anexoId: null, por: null };
 }
 
+/* ---------- 6b) Anexos DENTRO de un documento (un PIPC completo en un solo Word o PDF) ----------
+   Se revisa párrafo por párrafo:
+   - Un párrafo es «título» si es corto (≤ 120 caracteres) y el título del anexo aparece al inicio,
+     después de la numeración («4.3.1», «ANEXO C», «III.»).
+   - El índice («Contenido») se reconoce porque junta muchos títulos de anexos distintos en poco texto;
+     esos títulos no cuentan.
+   - Un anexo cuenta como presente solo si después de su título hay contenido (no solo otro título).
+   - Un título sin texto después (tabla incrustada, imagen) se reporta aparte: «revisar a mano».
+   - La portada se busca por «Misión… Visión» en la primera parte del documento.
+   Devuelve { enTexto: { ID: [párrafos] }, soloTitulo: { ID: [párrafos] }, indice: { desde, hasta } | null }. */
+const PREFIJO_TITULO = /^(?:(?:ANEXO\s+[A-Z](?:[ .]?\d+)*\.?|[IVX]+\.|\d+(?:\.\d+)*\.?|[A-Z]\))\s*)+/;
+
+export function anexosEnTexto(texto, anexos, { minContenido = 200, hueco = 300, minIndice = 6 } = {}) {
+  const regex = anexos.filter(a => a.id !== 'PORTADA').map(a => [a.id, new RegExp(a.titulo)]);
+  const cand = []; let pos = 0;
+  String(texto || '').split('\n').forEach((p, i) => {
+    const n = normalizar(p);
+    if (n && n.length <= 120) {
+      const resto = n.replace(PREFIJO_TITULO, '');
+      for (const [id, re] of regex) {
+        const m = re.exec(resto);
+        if (m && m.index <= 30) { cand.push({ i, pos, fin: pos + n.length, id }); break; }
+      }
+    }
+    pos += n.length + 1;
+  });
+  // Índice: una racha de títulos seguidos, casi sin texto entre uno y otro, con muchos anexos distintos
+  const enIndice = new Set();
+  for (let k = 0; k < cand.length;) {
+    let j = k;
+    while (j + 1 < cand.length && cand[j + 1].pos - cand[j].fin <= hueco) j++;
+    const ids = new Set(cand.slice(k, j + 1).map(c => c.id));
+    if (ids.size >= minIndice) for (let x = k; x <= j; x++) enIndice.add(x);
+    k = j + 1;
+  }
+  const validos = cand.filter((_, k) => !enIndice.has(k));
+  const enTexto = {}, soloTitulo = {};
+  validos.forEach((c, k) => {
+    const siguiente = k + 1 < validos.length ? validos[k + 1].pos : pos;
+    if (siguiente - c.fin >= minContenido) (enTexto[c.id] ||= []).push(c.i + 1);
+    else (soloTitulo[c.id] ||= []).push(c.i + 1);
+  });
+  for (const id of Object.keys(soloTitulo)) if (enTexto[id]) delete soloTitulo[id];
+  const portada = anexos.find(a => a.id === 'PORTADA');
+  if (portada && new RegExp(portada.titulo).test(normalizar(texto).slice(0, 20000))) enTexto.PORTADA = [1];
+  const idx = [...enIndice].map(k => cand[k].i + 1);
+  return { enTexto, soloTitulo, indice: idx.length ? { desde: Math.min(...idx), hasta: Math.max(...idx) } : null };
+}
+
 /* ---------- 7) Leer un archivo cualquiera ----------
    Nunca lanza error: siempre devuelve un resultado con "estado".
    estado: 'leido' | 'escaneado' | 'imagen' | 'no_soportado' | 'error' */
 export async function analizarArchivo(nombre, tamano, obtenerBuffer, anexos, libs) {
   const base = { nombre, tamano, ext: extension(nombre), texto: '', hojas: null, paginas: null };
-  const conAnexo = (r) => ({ ...r, ...detectarAnexo(nombre, r.texto, anexos) });
+  const conAnexo = (r) => {
+    const d = detectarAnexo(nombre, r.texto, anexos);
+    // Word y PDF con texto: además, buscar anexos dentro (un PIPC completo puede venir en un solo archivo).
+    // Excel no: una lista de cotejo menciona todos los anexos y no es ninguno.
+    if (r.texto && (base.ext === 'docx' || base.ext === 'pdf')) {
+      const { enTexto, soloTitulo, indice } = anexosEnTexto(r.texto, anexos);
+      const ids = Object.keys(enTexto);
+      if (ids.length || Object.keys(soloTitulo).length) {
+        r = { ...r, anexosEnTexto: enTexto, anexosSoloTitulo: soloTitulo, indice };
+        if (!d.anexoId && ids.length === 1) return { ...r, anexoId: ids[0], por: 'contenido' };
+      }
+    }
+    return { ...r, ...d };
+  };
   try {
     const limite = base.ext === 'pdf' ? LIMITE_MB_PDF : LIMITE_MB;
     if (tamano > limite * 1024 * 1024) return conAnexo({ ...base, estado: 'error', detalle: `Archivo de más de ${limite} MB.` });
@@ -269,7 +332,10 @@ export function rangos(nums) {
 
 /* ---------- 9) Anexos que faltan ----------
    Cuenta el anexo de cada archivo y también los que el OCR encontró dentro de un PDF grande. */
+// Solo cuentan los archivos que sí se pudieron abrir: uno dañado, con contraseña o .doc antiguo no prueba nada.
+const ESTADOS_VALIDOS = ['leido', 'ocr', 'escaneado', 'imagen'];
 export function anexosFaltantes(resultados, anexos) {
-  const presentes = new Set(resultados.flatMap(r => [r.anexoId, ...Object.keys(r.anexosEnPaginas || {})]).filter(Boolean));
+  const presentes = new Set(resultados.filter(r => ESTADOS_VALIDOS.includes(r.estado))
+    .flatMap(r => [r.anexoId, ...Object.keys(r.anexosEnPaginas || {}), ...Object.keys(r.anexosEnTexto || {})]).filter(Boolean));
   return anexos.filter(a => !presentes.has(a.id));
 }

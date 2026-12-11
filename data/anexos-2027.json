@@ -1,6 +1,6 @@
 {
   "version": "2027-OOAD-COAH",
-  "nota": "Propuesta v0.2.0: patrones para reconocer cada anexo. Validar con los archivos reales de un PIPC y ajustar aquí, sin tocar el código. El orden importa: se prueba de arriba hacia abajo.",
+  "nota": "Propuesta v0.2.0: patrones para reconocer cada anexo. Validar con los archivos reales de un PIPC y ajustar aquí, sin tocar el código. El orden importa: se prueba de arriba hacia abajo. v0.7.0: también se usan para buscar anexos dentro de un PIPC completo (párrafo por párrafo).",
   "anexos": [
     {
       "id": "PORTADA",
@@ -148,7 +148,7 @@
         "S20"
       ],
       "nombreArchivo": "meseri",
-      "titulo": "MESERI"
+      "titulo": "MESERI|METODO SIMPLIFICADO DE EVALUACION"
     },
     {
       "id": "E",

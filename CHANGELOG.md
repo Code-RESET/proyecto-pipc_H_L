@@ -1,5 +1,16 @@
 # Cambios
 
+## 0.7.0 · Correcciones críticas de la auditoría (C1 y C3)
+- **Anexos dentro de un PIPC completo (Word o PDF con texto):** se buscan párrafo por párrafo. Se reconoce y descarta el índice («Contenido»), y un anexo cuenta solo si después de su título hay texto. Los títulos sin texto después (tablas incrustadas, imágenes) salen como «revisar a mano». Con el Word real de la UMAA 90: antes «Faltan 31 de 31», ahora 23 encontrados + 2 por revisar.
+- La portada se reconoce por «Misión… Visión» al inicio del documento.
+- Los archivos que no se pudieron abrir (dañados, .doc, con contraseña, demasiado grandes) ya no cuentan como anexo presente.
+- Word: el texto borrado con control de cambios ya no cuenta; los saltos de página y tabuladores con atributos separan palabras.
+- **«No aplica»** en cada punto y botón «Toda la sección no aplica». No cuenta en el cumplimiento (SÍ ÷ (SÍ + NO)) y sí en el avance.
+- Las secciones de turnos que la unidad no tiene (según lo capturado al crear la evaluación) quedan como «No aplica» automáticamente.
+- Avance y cumplimiento con 2 decimales y estatus regional (Crítico, Semicrítico, Operable, Avanzado) en la evaluación y el reporte. El reporte trae columna N/A.
+- Con el Excel de prueba de Angel (389 SÍ, 12 NO, 51 vacíos = No aplica): 97.01 %, Avanzado (antes 86.1 %, Operable).
+- Reglas: se acepta `NA` como valor de un punto. 33 pruebas de reglas, 16 del lector, 8 de calificación.
+
 ## 0.6.0 · Calificación con la Cédula de Evaluación 2027
 - Pantalla «Calificación» en cada evaluación: 160 indicadores de la cédula oficial con Cumple / No cumple / No aplica, y botón para marcar «Cumple» en todo lo pendiente.
 - `calificacion.js`: mismas fórmulas que la hoja «03_Cédula de Evaluación 2027» (peso de la columna W; máximo 99.99 %; «No aplica» suma solo en los 39 indicadores opcionales; 7.1.2.5 no suma porque no tiene fórmula en la hoja oficial).

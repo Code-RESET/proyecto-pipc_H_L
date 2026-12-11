@@ -39,6 +39,7 @@ await t('guardar punto + resumen en lote', assertSucceeds((() => { const b = wri
   b.set(doc(rev1, 'evaluaciones/abierta/puntos/S01.01'), punto('rev1')); b.update(doc(rev1, 'evaluaciones/abierta'), { resumen: { si: 1 }, actualizado: 'f' }); return b.commit(); })()));
 await t('NO cambiar la unidad', assertFails(updateDoc(doc(rev1, 'evaluaciones/abierta'), { unidad: { nombreCompleto: 'Y' } })));
 await t('NO cambiar el evaluador', assertFails(updateDoc(doc(rev1, 'evaluaciones/abierta'), { evaluadorUid: 'rev2' })));
+await t('punto «No aplica» (NA)', assertSucceeds(setDoc(doc(rev1, 'evaluaciones/abierta/puntos/S01.03'), punto('rev1', 'NA'))));
 await t('NO punto con valor inválido', assertFails(setDoc(doc(rev1, 'evaluaciones/abierta/puntos/S01.02'), punto('rev1', 'TAL VEZ'))));
 await t('NO punto a nombre de otro', assertFails(setDoc(doc(rev1, 'evaluaciones/abierta/puntos/S01.02'), punto('rev2'))));
 await t('NO observación de más de 500', assertFails(setDoc(doc(rev1, 'evaluaciones/abierta/puntos/S01.02'), { humano: { valor: 'SI', observacion: 'x'.repeat(501), uid: 'rev1', fecha: 'f' } })));

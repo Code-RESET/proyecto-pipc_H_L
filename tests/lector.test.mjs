@@ -86,7 +86,7 @@ test('rangos de páginas para el reporte de OCR', () => {
 });
 
 test('anexos detectados dentro de un PDF con OCR cuentan como entregados', () => {
-  const faltan = L.anexosFaltantes([{ anexoId: null, anexosEnPaginas: { CROQUIS: [2], CARTA: [1] } }], anexos).map(a => a.id);
+  const faltan = L.anexosFaltantes([{ estado: 'ocr', anexoId: null, anexosEnPaginas: { CROQUIS: [2], CARTA: [1] } }], anexos).map(a => a.id);
   assert.ok(!faltan.includes('CROQUIS') && !faltan.includes('CARTA') && faltan.includes('P'));
 });
 
@@ -94,5 +94,45 @@ test('anexos faltantes', async () => {
   const todos = await Promise.all(readdirSync(DIR).map(leer));
   const faltan = L.anexosFaltantes(todos, anexos).map(a => a.id);
   assert.ok(!faltan.includes('CARTA') && faltan.includes('P'));
-  assert.equal(faltan.length, anexos.length - new Set(todos.map(r => r.anexoId)).size);
+  // Un archivo dañado o .doc antiguo NO prueba que el anexo exista
+  assert.ok(faltan.includes('E') && faltan.includes('BRIGADAS'));
+  const validos = todos.filter(r => ['leido', 'ocr', 'escaneado', 'imagen'].includes(r.estado));
+  assert.equal(faltan.length, anexos.length - new Set(validos.map(r => r.anexoId)).size);
+});
+
+// Word sintético: índice + secciones con contenido + un título sin contenido
+const P = (t) => `<w:p><w:r><w:t>${t}</w:t></w:r></w:p>`;
+async function wordSintetico(cuerpo) {
+  const z = new JSZip();
+  z.file('word/document.xml', `<w:document xmlns:w="w"><w:body>${cuerpo}</w:body></w:document>`);
+  return z.generateAsync({ type: 'nodebuffer' });
+}
+const relleno = (n) => P('Texto del apartado con información de la unidad. '.repeat(n));
+
+test('PIPC completo en un Word: encuentra los anexos por párrafo y no cuenta el índice', async () => {
+  const indice = ['CONTENIDO', 'ACTA CONSTITUTIVA', 'ORGANIGRAMA', 'CALENDARIO DE ACTIVIDADES', 'DIRECTORIO DEL CUERPO DE GOBIERNO',
+    'MANTENIMIENTO PREVENTIVO', 'AMENAZA DE BOMBA', 'PLAN DE CONTINUIDAD DE OPERACIONES'].map(P).join('');
+  const cuerpo = indice + relleno(10)
+    + P('1.2.1. ACTA CONSTITUTIVA DE LA UIPC') + relleno(8)
+    + P('ANEXO C CALENDARIO DE ACTIVIDADES:') + relleno(8)
+    + P('DIRECTORIO DEL CUERPO DE GOBIERNO') + P('')        // título sin contenido (tabla incrustada)
+    + P('6. MANTENIMIENTO PREVENTIVO Y CORRECTIVO') + relleno(8)
+    + P('Coordinar las acciones con el plan de continuidad de operaciones cuando se requiera en el inmueble.') + relleno(2);
+  const buf = await wordSintetico(cuerpo);
+  const r = await L.analizarArchivo('PIPC_completo.docx', buf.length, async () => buf, anexos, libs);
+  assert.equal(r.estado, 'leido');
+  assert.deepEqual(Object.keys(r.anexosEnTexto).sort(), ['B4', 'C', 'E']);
+  assert.deepEqual(Object.keys(r.anexosSoloTitulo), ['C4']);
+  assert.deepEqual(r.indice, { desde: 2, hasta: 8 });
+  const faltan = L.anexosFaltantes([r], anexos).map(a => a.id);
+  assert.ok(!faltan.includes('B4') && faltan.includes('B') && faltan.includes('H') && faltan.includes('P'));
+});
+
+test('Word: texto borrado con control de cambios no cuenta; salto de página separa palabras', async () => {
+  const borrado = await wordSintetico('<w:p><w:del w:id="1"><w:r><w:delText>ACTA CONSTITUTIVA</w:delText></w:r></w:del></w:p>' + P('Texto sin anexo'));
+  const r1 = await L.analizarArchivo('x.docx', borrado.length, async () => borrado, anexos, libs);
+  assert.equal(r1.anexoId, null); assert.ok(!/ACTA/.test(r1.texto));
+  const salto = await wordSintetico('<w:p><w:r><w:t>HOJA</w:t></w:r><w:r><w:br w:type="page"/></w:r><w:r><w:t>DOS</w:t></w:r></w:p>');
+  const r2 = await L.analizarArchivo('y.docx', salto.length, async () => salto, anexos, libs);
+  assert.match(r2.texto, /HOJA\s+DOS/);
 });

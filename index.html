@@ -40,6 +40,7 @@
   .cal{display:flex;gap:24px;flex-wrap:wrap;align-items:baseline} .cal .big{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums}
   .ce{min-width:48px;padding:6px 10px} .ce.on.C{background:var(--ok);color:#fff;border-color:var(--ok)} .ce.on.N{background:var(--mal);color:#fff;border-color:var(--mal)} .ce.on.NA{background:#666;color:#fff;border-color:#666}
   .bloq{background:#FBE3DE;border:1px solid var(--mal);border-radius:8px;padding:10px 14px;margin:10px 0}
+  .sn.na.on{background:#666;color:#fff;border-color:#666}
   .sn{min-width:56px} .sn.si.on{background:var(--ok);color:#fff;border-color:var(--ok)} .sn.no.on{background:var(--mal);color:#fff;border-color:var(--mal)}
   .notas{background:var(--aviso);border-left:4px solid #E0B400;padding:10px 14px;margin-bottom:16px}
   .notas li{margin:2px 0}
@@ -79,7 +80,7 @@
 /* =====================================================================
    Evaluador PIPC · Fase A (lista de cotejo digital)
    ===================================================================== */
-const VERSION = '0.6.0';
+const VERSION = '0.7.0';
 import * as Lector from './lector.js';
 import * as Calif from './calificacion.js';
 
@@ -142,6 +143,12 @@ function crearStoreDemo() {
     },
     async obtenerEvaluacion(id) { return leer('evaluaciones', {})[id] || null; },
     async obtenerPuntos(id) { return leer('puntos_' + id, {}); },
+    async guardarPuntos(id, mapa, resumen) {
+      const revs = leer('evaluaciones', {});
+      if (revs[id].estado === 'cerrada') throw new Error('La evaluación está cerrada.');
+      const p = leer('puntos_' + id, {}); for (const [k, h] of Object.entries(mapa)) p[k] = { humano: h }; guardar('puntos_' + id, p);
+      revs[id].resumen = resumen; revs[id].actualizado = hoy(); guardar('evaluaciones', revs);
+    },
     async guardarPunto(id, itemId, humano, resumen) {
       const revs = leer('evaluaciones', {});
       if (revs[id].estado === 'cerrada') throw new Error('La evaluación está cerrada.');
@@ -193,6 +200,13 @@ async function crearStoreFirebase() {
     async obtenerPuntos(id) {
       const out = {}; (await F.getDocs(F.collection(db, 'evaluaciones', id, 'puntos'))).forEach(d => (out[d.id] = d.data())); return out;
     },
+    async guardarPuntos(id, mapa, resumen) {
+      // Varios puntos (p. ej. «toda la sección no aplica») + resumen en un solo lote (máx. 56 por sección)
+      const b = F.writeBatch(db);
+      for (const [k, humano] of Object.entries(mapa)) b.set(F.doc(db, 'evaluaciones', id, 'puntos', k), { humano });
+      b.update(F.doc(db, 'evaluaciones', id), { resumen, actualizado: hoy() });
+      await b.commit();
+    },
     async guardarPunto(id, itemId, humano, resumen) {
       // writeBatch: el punto y el resumen se guardan juntos o no se guarda ninguno
       const b = F.writeBatch(db);
@@ -239,13 +253,30 @@ async function cargarCedula() {
 
 /* 5) CÁLCULO DEL AVANCE
    avance = puntos contestados / total · cumplimiento = SÍ / contestados */
-function calcularResumen(puntos) {
-  let si = 0, no = 0;
-  for (const p of Object.values(puntos)) { if (p.humano?.valor === 'SI') si++; else if (p.humano?.valor === 'NO') no++; }
-  const contestados = si + no;
-  return { total: totalPuntos, si, no, pendientes: totalPuntos - contestados,
-           avance: Math.round(contestados * 100 / totalPuntos),
-           cumplimiento: contestados ? Math.round(si * 100 / contestados) : 0 };
+// Secciones por turno (S09–S12): se reconocen por el título «TURNO …» del catálogo.
+// Si la unidad no tiene ese turno, toda la sección es «No aplica» sin tener que marcarla.
+function seccionSinTurno(sec, turnos) {
+  const m = /^TURNO (.+)$/.exec(sec.titulo.trim());
+  return !!(m && turnos?.length && !turnos.includes(m[1].trim()));
+}
+function valorDe(puntos, sec, it, turnos) {
+  return seccionSinTurno(sec, turnos) ? 'NA' : (puntos[it.id]?.humano?.valor || null);
+}
+
+/* avance = contestados (SÍ + NO + No aplica) / total
+   cumplimiento = SÍ / (SÍ + NO): lo que «No aplica» no cuenta, ni a favor ni en contra.
+   Se guarda con 2 decimales porque los umbrales oficiales son 50.99 / 70 / 90.99 / 91. */
+function calcularResumen(puntos, turnos = []) {
+  let si = 0, no = 0, na = 0;
+  for (const sec of catalogo.secciones) for (const it of sec.items) {
+    const v = valorDe(puntos, sec, it, turnos);
+    if (v === 'SI') si++; else if (v === 'NO') no++; else if (v === 'NA') na++;
+  }
+  const contestados = si + no + na;
+  const r2 = (x) => Math.round(x * 100) / 100;
+  return { total: totalPuntos, si, no, na, aplicables: totalPuntos - na, pendientes: totalPuntos - contestados,
+           avance: r2(contestados * 100 / totalPuntos),
+           cumplimiento: si + no ? r2(si * 100 / (si + no)) : 0 };
 }
 
 /* 6) PANTALLAS (navegación por #ruta) */
@@ -305,8 +336,8 @@ async function pantallaInicio() {
   const filas = revs.map(r => `<tr>
       <td><b>${esc(r.unidad.nombreCompleto)}</b><br><small><span class="pill">${esc(siglaTipo(r.unidad.tipo))}</span> ${esc(r.unidad.municipio)}</small></td>
       <td>${fechaMx(r.fecha)}</td>
-      <td style="width:240px"><div class="barra"><i style="width:${r.resumen.avance}%"></i></div>
-        <small>Avance ${r.resumen.avance} % · Cumplimiento ${r.resumen.cumplimiento} %</small></td>
+      <td style="width:240px"><div class="barra"><i style="width:${Number(r.resumen.avance)}%"></i></div>
+        <small>Avance ${Number(r.resumen.avance).toFixed(0)} % · Cumplimiento ${Number(r.resumen.cumplimiento).toFixed(2)} %</small></td>
       <td>${r.calificacion ? `<b>${r.calificacion.porcentaje.toFixed(2)} %</b><br><small>${esc(r.calificacion.estatus)}${r.calificacion.completa ? '' : ' · incompleta'}</small>` : '<small>Sin calificar</small>'}</td>
       <td><span class="pill ${r.estado}">${r.estado === 'cerrada' ? 'Cerrada' : 'En curso'}</span></td>
       <td style="white-space:nowrap"><a class="btn" href="#/rev/${esc(r.id)}">Abrir</a>
@@ -367,7 +398,7 @@ function pantallaNueva() {
       unidad: { tipo: $('#tipo').value, nombreCompleto: $('#nombre').value.trim(), clavePresupuestal: $('#clave').value.trim(),
                 municipio: $('#municipio').value.trim(), estado: 'Coahuila', turnos },
       catalogoVersion: catalogo.version, evaluadorUid: usuario.uid, evaluadorCorreo: usuario.correo,
-      fecha: hoy(), actualizado: hoy(), estado: 'borrador', resumen: calcularResumen({})
+      fecha: hoy(), actualizado: hoy(), estado: 'borrador', resumen: calcularResumen({}, turnos)
     });
     location.hash = '#/rev/' + id;
   };
@@ -379,6 +410,7 @@ async function pantallaEvaluacion(id) {
   if (rev.catalogoVersion !== catalogo.version) avisarError('Esta evaluación se hizo con otra versión del catálogo (' + rev.catalogoVersion + ').');
   const puntos = await store.obtenerPuntos(id);
   const cerrada = rev.estado === 'cerrada';
+  const turnos = rev.unidad.turnos || [];
 
   app.innerHTML = `<div class="fila" style="justify-content:space-between;flex-wrap:wrap">
       <div><h1>${esc(rev.unidad.nombreCompleto)}</h1><p class="sub">${esc(nombreTipo(rev.unidad.tipo))}</p><p class="sub" id="resumen"></p></div>
@@ -391,24 +423,32 @@ async function pantallaEvaluacion(id) {
   const cont = $('#secciones');
   for (const sec of catalogo.secciones) {
     const d = document.createElement('details'); d.className = 'sec';
+    const sinTurno = seccionSinTurno(sec, turnos);
+    const dis = cerrada || sinTurno ? 'disabled' : '';
     d.innerHTML = `<summary><span class="t">${esc(sec.id)} · ${esc(sec.titulo)}</span><span class="n" data-sec="${sec.id}"></span></summary>` +
+      (sinTurno ? `<p class="sub" style="padding:0 16px">No aplica: la unidad no tiene este turno (se toma de los turnos capturados al crear la evaluación).</p>`
+        : cerrada ? '' : `<p style="padding:0 16px"><button class="sn" data-secna="${sec.id}">Toda la sección no aplica</button> <small class="sub">Marca «No aplica» en los puntos que estén sin contestar.</small></p>`) +
       sec.items.map(it => {
         const h = puntos[it.id]?.humano || {};
+        const v = valorDe(puntos, sec, it, turnos);
         return `<div class="item" data-item="${it.id}">
           <div class="txt"><span class="id">${it.id}</span>${esc(it.texto)}</div>
           ${it.notas.length ? `<div class="notas">${it.notas.map(esc).join('<br>')}</div>` : ''}
-          <div class="fila"><button class="sn si ${h.valor === 'SI' ? 'on' : ''}" data-v="SI" ${cerrada ? 'disabled' : ''}>SÍ</button>
-          <button class="sn no ${h.valor === 'NO' ? 'on' : ''}" data-v="NO" ${cerrada ? 'disabled' : ''}>NO</button>
+          <div class="fila"><button class="sn si ${v === 'SI' ? 'on' : ''}" data-v="SI" ${dis}>SÍ</button>
+          <button class="sn no ${v === 'NO' ? 'on' : ''}" data-v="NO" ${dis}>NO</button>
+          <button class="sn na ${v === 'NA' ? 'on' : ''}" data-v="NA" ${dis}>No aplica</button>
           <input class="obs" maxlength="500" placeholder="Observación (sin nombres, matrículas ni teléfonos)" value="${esc(h.observacion)}" ${cerrada ? 'disabled' : ''}></div></div>`;
       }).join('');
     cont.appendChild(d);
   }
 
   const pintarResumen = () => {
-    const r = calcularResumen(puntos);
-    $('#resumen').textContent = `Avance ${r.avance} % (${r.si + r.no} de ${r.total}) · Cumplimiento ${r.cumplimiento} % · ${r.no} en NO`;
+    const r = calcularResumen(puntos, turnos);
+    $('#resumen').textContent = `Avance ${r.avance.toFixed(1)} % (${r.total - r.pendientes} de ${r.total}) · Cumplimiento ${r.cumplimiento.toFixed(2)} %`
+      + ` de ${r.si + r.no} puntos que aplican y están contestados · ${r.no} en NO · ${r.na} no aplican`
+      + (r.si + r.no ? ` · Estatus ${Calif.estatusRegional(r.cumplimiento)}${r.pendientes ? ` (faltan ${r.pendientes} por contestar)` : ''}` : '');
     for (const sec of catalogo.secciones) {
-      const hechos = sec.items.filter(it => puntos[it.id]?.humano?.valor).length;
+      const hechos = sec.items.filter(it => valorDe(puntos, sec, it, turnos)).length;
       document.querySelector(`[data-sec="${sec.id}"]`).textContent = `${hechos}/${sec.items.length}`;
     }
     return r;
@@ -430,7 +470,24 @@ async function pantallaEvaluacion(id) {
   }
 
   cont.addEventListener('click', async (e) => {
-    const b = e.target.closest('button.sn'); if (!b) return;
+    const bs = e.target.closest('button[data-secna]');
+    if (bs) {
+      const sec = catalogo.secciones.find(x => x.id === bs.dataset.secna);
+      const pend = sec.items.filter(it => !puntos[it.id]?.humano?.valor).map(it => it.id);
+      if (!pend.length) return;
+      const antes = Object.fromEntries(pend.map(i => [i, puntos[i]]));
+      for (const i of pend) puntos[i] = { humano: { ...(puntos[i]?.humano || { observacion: '' }), valor: 'NA', uid: usuario.uid, fecha: hoy() } };
+      const resumen = pintarResumen();
+      try {
+        await store.guardarPuntos(id, Object.fromEntries(pend.map(i => [i, puntos[i].humano])), resumen);
+        for (const i of pend) document.querySelector(`[data-item="${i}"]`).querySelectorAll('.sn').forEach(x => x.classList.toggle('on', x.dataset.v === 'NA'));
+      } catch (err) {
+        for (const i of pend) { if (antes[i]) puntos[i] = antes[i]; else delete puntos[i]; }
+        pintarResumen(); avisarError('No se guardó la sección ' + sec.id + ': ' + err.message, err);
+      }
+      return;
+    }
+    const b = e.target.closest('button.sn[data-v]'); if (!b) return;
     const caja = b.closest('.item'); const itemId = caja.dataset.item;
     const valor = puntos[itemId]?.humano?.valor === b.dataset.v ? null : b.dataset.v; // segundo clic = desmarcar
     if (await guardar(itemId, { valor })) {
@@ -443,7 +500,7 @@ async function pantallaEvaluacion(id) {
   });
 
   $('#cerrar')?.addEventListener('click', async () => {
-    const r = calcularResumen(puntos);
+    const r = calcularResumen(puntos, turnos);
     const aviso = r.pendientes ? `Quedan ${r.pendientes} puntos sin contestar. ` : '';
     if (!confirm(aviso + 'Una evaluación cerrada ya no se puede modificar. ¿Cerrar?')) return;
     await store.cerrarEvaluacion(id, usuario.uid);
@@ -455,12 +512,14 @@ async function pantallaReporte(id) {
   const rev = await store.obtenerEvaluacion(id);
   if (!rev) { app.innerHTML = '<div class="card">No se encontró la evaluación.</div>'; return; }
   const puntos = await store.obtenerPuntos(id);
-  const r = calcularResumen(puntos);
+  const turnos = rev.unidad.turnos || [];
+  const r = calcularResumen(puntos, turnos);
   const filas = catalogo.secciones.map(sec =>
-    `<tr class="s"><td colspan="4">${esc(sec.id)} · ${esc(sec.titulo)}</td></tr>` +
+    `<tr class="s"><td colspan="5">${esc(sec.id)} · ${esc(sec.titulo)}${seccionSinTurno(sec, turnos) ? ' · NO APLICA (sin este turno)' : ''}</td></tr>` +
     sec.items.map(it => {
       const h = puntos[it.id]?.humano || {};
-      return `<tr><td>${esc(it.texto)}</td><td class="c">${h.valor === 'SI' ? 'X' : ''}</td><td class="c">${h.valor === 'NO' ? 'X' : ''}</td><td>${esc(h.observacion)}</td></tr>`;
+      const v = valorDe(puntos, sec, it, turnos);
+      return `<tr><td>${esc(it.texto)}</td><td class="c">${v === 'SI' ? 'X' : ''}</td><td class="c">${v === 'NO' ? 'X' : ''}</td><td class="c">${v === 'NA' ? 'X' : ''}</td><td>${esc(h.observacion)}</td></tr>`;
     }).join('')).join('');
   app.innerHTML = `<div class="no-print fila" style="margin-bottom:16px"><a class="btn" href="#/rev/${esc(id)}">Volver</a>
       <button class="prim" onclick="window.print()">Imprimir / Guardar PDF</button>
@@ -470,8 +529,8 @@ async function pantallaReporte(id) {
       <p style="text-align:center;margin:4px 0 12px">${esc(rev.unidad.nombreCompleto)} · ${esc(nombreTipo(rev.unidad.tipo))} · ${esc(rev.unidad.municipio)}, Coahuila<br>
       Evaluación del ${fechaMx(rev.fecha)} · Catálogo ${esc(rev.catalogoVersion)} · ${rev.estado === 'cerrada' ? 'Cerrada el ' + fechaMx(rev.cerradaFecha) : 'BORRADOR'}</p>
       ${bloqueCalificacionReporte(rev)}
-      <p><b>Lista de cotejo:</b> ${r.si} SÍ · ${r.no} NO · ${r.pendientes} sin contestar · Cumplimiento ${r.cumplimiento} %</p>
-      <table><thead><tr><th>CONCEPTO</th><th class="c">SÍ</th><th class="c">NO</th><th>OBSERVACIONES</th></tr></thead><tbody>${filas}</tbody></table>
+      <p><b>Lista de cotejo:</b> ${r.si} SÍ · ${r.no} NO · ${r.na} no aplican · ${r.pendientes} sin contestar · Cumplimiento ${r.cumplimiento.toFixed(2)} % (SÍ entre los ${r.si + r.no} puntos que aplican)${r.si + r.no ? ` · Estatus ${Calif.estatusRegional(r.cumplimiento)}` : ''}</p>
+      <table><thead><tr><th>CONCEPTO</th><th class="c">SÍ</th><th class="c">NO</th><th class="c">N/A</th><th>OBSERVACIONES</th></tr></thead><tbody>${filas}</tbody></table>
       <div class="firmas"><div>______________________________<br>Evaluó</div><div>______________________________<br>Jefe de Oficina de Protección Civil</div></div>
       <p class="pie">Herramienta de apoyo. El dictamen lo emite y firma el Jefe de Oficina de Protección Civil. Evaluador PIPC v${VERSION}.</p>
     </div>`;
@@ -658,11 +717,18 @@ async function pantallaCarga(id) {
               : `<button data-ocr="${i}" ${ocrActivo ? 'disabled' : ''}>Leer con OCR<br><small>≈ ${Math.max(1, Math.round(r.paginas * SEG_POR_PAGINA / HILOS_OCR / 60))} min</small></button>`) : ''}
           ${r.anexosEnPaginas && Object.keys(r.anexosEnPaginas).length ? `<details><summary>Anexos dentro del PDF</summary><small>${
             Object.entries(r.anexosEnPaginas).map(([id, pags]) => `${esc(anexos.find(a => a.id === id)?.nombre || id)}: págs. ${Lector.rangos(pags)}`).join('<br>')}</small></details>` : ''}
+          ${r.anexosEnTexto && Object.keys(r.anexosEnTexto).length ? `<details><summary>Anexos dentro del documento (${Object.keys(r.anexosEnTexto).length})</summary><small>${
+            anexos.filter(a => r.anexosEnTexto[a.id]).map(a => esc(a.nombre)).join('<br>')}
+            ${Object.keys(r.anexosSoloTitulo || {}).length ? `<br><b>Solo el título, sin texto después (puede ser tabla o imagen): revisar a mano</b><br>${
+              anexos.filter(a => r.anexosSoloTitulo[a.id]).map(a => esc(a.nombre)).join('<br>')}` : ''}
+            ${r.indice ? '<br><i>Se detectó el índice del documento y no se contó.</i>' : ''}</small></details>` : ''}
           ${r.texto ? `<details><summary>Ver texto</summary><pre class="txt">${esc(r.texto.slice(0, 3000))}${r.texto.length > 3000 ? '\n…' : ''}</pre></details>` : ''}</td></tr>`).join('')}</table>`
       : '<p class="sub">Aún no hay archivos.</p>';
     const faltan = Lector.anexosFaltantes(lista, anexos);
     $('#faltan').innerHTML = `<b>${faltan.length ? `Faltan ${faltan.length} de ${anexos.length} anexos:` : 'Están todos los anexos.'}</b>` +
-      (faltan.length ? `<ul>${faltan.map(a => `<li>${esc(a.nombre)} <small class="sub">(${a.secciones.join(', ')})</small></li>`).join('')}</ul>` : '');
+      (faltan.length ? `<ul>${faltan.map(a => `<li>${esc(a.nombre)} <small class="sub">(${a.secciones.join(', ')})</small>${
+        lista.some(r => r.anexosSoloTitulo?.[a.id]) ? ' <small class="sub">· se encontró el título sin texto: revisar a mano</small>' : ''}</li>`).join('')}</ul>` : '') +
+      '<p class="sub" style="margin-bottom:0">Solo cuentan archivos que se pudieron abrir. Un .doc antiguo, dañado o con contraseña no prueba que el anexo exista.</p>';
   }
   pintar();
 
