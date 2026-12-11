@@ -39,6 +39,7 @@ await t('guardar punto + resumen en lote', assertSucceeds((() => { const b = wri
   b.set(doc(rev1, 'evaluaciones/abierta/puntos/S01.01'), punto('rev1')); b.update(doc(rev1, 'evaluaciones/abierta'), { resumen: { si: 1 }, actualizado: 'f' }); return b.commit(); })()));
 await t('NO cambiar la unidad', assertFails(updateDoc(doc(rev1, 'evaluaciones/abierta'), { unidad: { nombreCompleto: 'Y' } })));
 await t('NO cambiar el evaluador', assertFails(updateDoc(doc(rev1, 'evaluaciones/abierta'), { evaluadorUid: 'rev2' })));
+await t('punto «No aplica» (NA)', assertSucceeds(setDoc(doc(rev1, 'evaluaciones/abierta/puntos/S01.03'), punto('rev1', 'NA'))));
 await t('NO punto con valor inválido', assertFails(setDoc(doc(rev1, 'evaluaciones/abierta/puntos/S01.02'), punto('rev1', 'TAL VEZ'))));
 await t('NO punto a nombre de otro', assertFails(setDoc(doc(rev1, 'evaluaciones/abierta/puntos/S01.02'), punto('rev2'))));
 await t('NO observación de más de 500', assertFails(setDoc(doc(rev1, 'evaluaciones/abierta/puntos/S01.02'), { humano: { valor: 'SI', observacion: 'x'.repeat(501), uid: 'rev1', fecha: 'f' } })));
@@ -51,6 +52,9 @@ await t('NO borrar sin rol', assertFails(borrarLote(sinRol, 'borrar1')));
 await t('NO borrar puntos sueltos de otro', assertFails(deleteDoc(doc(rev1, 'evaluaciones/borrar3/puntos/P1'))));
 await t('evaluador borra SU evaluación en curso con 462 puntos', assertSucceeds(borrarLote(rev1, 'borrar1')));
 await t('admin borra evaluación cerrada con 462 puntos', assertSucceeds(borrarLote(jefe, 'borrar2')));
+await t('guardar calificación (cédula) en evaluación abierta', assertSucceeds(updateDoc(doc(rev1, 'evaluaciones/abierta'), { cedula: { P: 'C', CC: 'N' }, autorizacionLocal: { aplica: false, cumple: null }, calificacion: { porcentaje: 3 }, actualizado: 'f' })));
+await t('NO cédula con más de 200 respuestas', assertFails(updateDoc(doc(rev1, 'evaluaciones/abierta'), { cedula: Object.fromEntries(Array.from({ length: 201 }, (_, i) => ['i' + i, 'C'])) })));
+await t('NO calificación en evaluación cerrada', assertFails(updateDoc(doc(rev1, 'evaluaciones/cerrada'), { calificacion: { porcentaje: 99 } })));
 await t('NO editar punto de evaluación cerrada', assertFails(setDoc(doc(rev1, 'evaluaciones/cerrada/puntos/S01.01'), punto('rev1'))));
 await t('NO reabrir evaluación cerrada', assertFails(updateDoc(doc(rev1, 'evaluaciones/cerrada'), { estado: 'borrador' })));
 await t('NO cambiar resumen de evaluación cerrada', assertFails(updateDoc(doc(rev1, 'evaluaciones/cerrada'), { resumen: {} })));
