@@ -49,7 +49,8 @@
   .zona{border:2px dashed #9FB3AC;border-radius:12px;background:#FAFAF7;padding:28px;text-align:center;cursor:pointer}
   .zona.encima{background:#E8F0EC;border-color:var(--verde)}
   .est{font-size:12px;font-weight:700;padding:3px 9px;border-radius:12px;white-space:nowrap}
-  .est.leido{background:#DDF0E5;color:#1E6B47} .est.escaneado,.est.imagen{background:#FBEFCF;color:#7A5600}
+  .est.leido{background:#DDF0E5;color:#1E6B47} .est.escaneado,.est.imagen,.est.parcial{background:#FBEFCF;color:#7A5600}
+  .aviso{color:#8A4B00;display:block;margin-top:2px} button.mini{padding:2px 8px;font-size:12px;margin-top:4px}
   .est.ocr{background:#DCE8F5;color:#1D4E89}
   .est.error,.est.no_soportado{background:#FADCD6;color:#9B2C1C} .est.leyendo{background:#ECEAE1}
   #tabla select{min-width:280px;max-width:340px}
@@ -80,7 +81,7 @@
 /* =====================================================================
    Evaluador PIPC · Fase A (lista de cotejo digital)
    ===================================================================== */
-const VERSION = '0.7.0';
+const VERSION = '0.8.0';
 import * as Lector from './lector.js';
 import * as Calif from './calificacion.js';
 
@@ -337,7 +338,7 @@ async function pantallaInicio() {
       <td><b>${esc(r.unidad.nombreCompleto)}</b><br><small><span class="pill">${esc(siglaTipo(r.unidad.tipo))}</span> ${esc(r.unidad.municipio)}</small></td>
       <td>${fechaMx(r.fecha)}</td>
       <td style="width:240px"><div class="barra"><i style="width:${Number(r.resumen.avance)}%"></i></div>
-        <small>Avance ${Number(r.resumen.avance).toFixed(0)} % · Cumplimiento ${Number(r.resumen.cumplimiento).toFixed(2)} %</small></td>
+        <small>Avance ${Number(r.resumen.avance).toFixed(0)} % · Cumplimiento ${Number(r.resumen.cumplimiento).toFixed(2)} %${Number(r.resumen.avance) < 100 ? ' de lo contestado' : ''}</small></td>
       <td>${r.calificacion ? `<b>${r.calificacion.porcentaje.toFixed(2)} %</b><br><small>${esc(r.calificacion.estatus)}${r.calificacion.completa ? '' : ' · incompleta'}</small>` : '<small>Sin calificar</small>'}</td>
       <td><span class="pill ${r.estado}">${r.estado === 'cerrada' ? 'Cerrada' : 'En curso'}</span></td>
       <td style="white-space:nowrap"><a class="btn" href="#/rev/${esc(r.id)}">Abrir</a>
@@ -365,7 +366,7 @@ async function pantallaInicio() {
       caja.innerHTML = '<button class="btn mal" data-paso="1">Borrar</button>';
     } else {
       caja.innerHTML = '<small>Borrando…</small>';
-      try { await store.borrarEvaluacion(id); pantallaInicio(); }
+      try { await store.borrarEvaluacion(id); delete lecturas[id]; LecturasLocales.borrar(id).catch(() => {}); pantallaInicio(); }
       catch (err) { avisarError('No se borró la evaluación: ' + err.message, err); caja.innerHTML = '<button class="btn mal" data-paso="1">Borrar</button>'; }
     }
   };
@@ -446,7 +447,7 @@ async function pantallaEvaluacion(id) {
     const r = calcularResumen(puntos, turnos);
     $('#resumen').textContent = `Avance ${r.avance.toFixed(1)} % (${r.total - r.pendientes} de ${r.total}) · Cumplimiento ${r.cumplimiento.toFixed(2)} %`
       + ` de ${r.si + r.no} puntos que aplican y están contestados · ${r.no} en NO · ${r.na} no aplican`
-      + (r.si + r.no ? ` · Estatus ${Calif.estatusRegional(r.cumplimiento)}${r.pendientes ? ` (faltan ${r.pendientes} por contestar)` : ''}` : '');
+      + (r.si + r.no ? ` · Estatus ${Calif.estatusRegional(r.cumplimiento)}${r.pendientes ? ` provisional (faltan ${r.pendientes} por contestar)` : ''}` : '');
     for (const sec of catalogo.secciones) {
       const hechos = sec.items.filter(it => valorDe(puntos, sec, it, turnos)).length;
       document.querySelector(`[data-sec="${sec.id}"]`).textContent = `${hechos}/${sec.items.length}`;
@@ -456,15 +457,28 @@ async function pantallaEvaluacion(id) {
   pintarResumen();
 
   // Guardar un punto: primero en pantalla, luego en la base. Si falla, se avisa y se revierte.
+  // Con clics rápidos puede haber varios guardados del mismo punto en camino: solo el ÚLTIMO
+  // decide, y si falla se vuelve al último valor que sí se guardó (no al de hace un clic).
+  const confirmado = { ...puntos };      // lo que la base ya tiene
+  const ultimo = {};                     // número del último guardado pedido por punto
+  const marcar = (itemId) => document.querySelector(`[data-item="${itemId}"]`)?.querySelectorAll('.sn')
+    .forEach(x => x.classList.toggle('on', x.dataset.v === (puntos[itemId]?.humano?.valor ?? null)));
   async function guardar(itemId, cambio) {
-    const anterior = puntos[itemId];
-    const previo = anterior?.humano || { valor: null, observacion: '' };
+    const previo = puntos[itemId]?.humano || { valor: null, observacion: '' };
     puntos[itemId] = { humano: { ...previo, ...cambio, uid: usuario.uid, fecha: hoy() } };
+    const n = ultimo[itemId] = (ultimo[itemId] || 0) + 1;
+    const valor = puntos[itemId];
+    marcar(itemId);
     const resumen = pintarResumen();
-    try { await store.guardarPunto(id, itemId, puntos[itemId].humano, resumen); }
+    try { await store.guardarPunto(id, itemId, valor.humano, resumen); confirmado[itemId] = valor; }
     catch (err) {
-      if (anterior) puntos[itemId] = anterior; else delete puntos[itemId];
-      pintarResumen(); avisarError('No se guardó el punto ' + itemId + ': ' + err.message, err); return false;
+      if (ultimo[itemId] === n) {
+        if (confirmado[itemId]) puntos[itemId] = confirmado[itemId]; else delete puntos[itemId];
+        marcar(itemId); pintarResumen();
+        const obs = document.querySelector(`[data-item="${itemId}"] .obs`);
+        if (obs && 'observacion' in cambio) obs.value = puntos[itemId]?.humano?.observacion || '';
+      }
+      avisarError('No se guardó el punto ' + itemId + ': ' + err.message, err); return false;
     }
     return true;
   }
@@ -480,6 +494,7 @@ async function pantallaEvaluacion(id) {
       const resumen = pintarResumen();
       try {
         await store.guardarPuntos(id, Object.fromEntries(pend.map(i => [i, puntos[i].humano])), resumen);
+        for (const i of pend) confirmado[i] = puntos[i];
         for (const i of pend) document.querySelector(`[data-item="${i}"]`).querySelectorAll('.sn').forEach(x => x.classList.toggle('on', x.dataset.v === 'NA'));
       } catch (err) {
         for (const i of pend) { if (antes[i]) puntos[i] = antes[i]; else delete puntos[i]; }
@@ -490,9 +505,7 @@ async function pantallaEvaluacion(id) {
     const b = e.target.closest('button.sn[data-v]'); if (!b) return;
     const caja = b.closest('.item'); const itemId = caja.dataset.item;
     const valor = puntos[itemId]?.humano?.valor === b.dataset.v ? null : b.dataset.v; // segundo clic = desmarcar
-    if (await guardar(itemId, { valor })) {
-      caja.querySelectorAll('.sn').forEach(x => x.classList.toggle('on', x.dataset.v === valor));
-    }
+    guardar(itemId, { valor }); // la pantalla cambia al instante; si falla, se revierte sola
   });
   cont.addEventListener('change', (e) => {
     if (!e.target.classList.contains('obs')) return;
@@ -636,6 +649,35 @@ async function pantallaCedula(id) {
 let anexos = null, libs = null;
 const lecturas = {}; // evaluacionId -> [resultados]
 
+/* Lo leído se guarda EN ESTE NAVEGADOR (IndexedDB), nunca en Firebase ni en internet:
+   solo nombre del archivo, estado, avisos y anexos detectados. El texto y el archivo no se guardan. */
+const LecturasLocales = {
+  db: null,
+  abrir() {
+    return this.db ||= new Promise((ok, mal) => {
+      const r = indexedDB.open('evaluador-pipc', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('lecturas');
+      r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error);
+    });
+  },
+  async op(modo, fn) {
+    const db = await this.abrir();
+    return new Promise((ok, mal) => {
+      const t = db.transaction('lecturas', modo); const r = fn(t.objectStore('lecturas'));
+      t.oncomplete = () => ok(r.result); t.onerror = () => mal(t.error);
+    });
+  },
+  leer(id) { return this.op('readonly', s => s.get(id)); },
+  guardar(id, lista) {
+    const CAMPOS = ['nombre', 'tamano', 'modificado', 'ext', 'estado', 'detalle', 'anexoId', 'por', 'porNombre', 'porContenido',
+      'anexosEnTexto', 'anexosSoloTitulo', 'indice', 'anexosEnPaginas', 'paginas', 'avisos', 'cancelado', 'imagenes'];
+    const datos = lista.filter(r => r.estado !== 'leyendo')
+      .map(r => Object.fromEntries(CAMPOS.filter(c => r[c] !== undefined).map(c => [c, r[c]])));
+    return this.op('readwrite', s => datos.length ? s.put(datos, id) : s.delete(id));
+  },
+  borrar(id) { return this.op('readwrite', s => s.delete(id)); }
+};
+
 async function cargarLibs() {
   if (libs) return libs;
   // JSZip es un script clásico: se agrega con <script> y queda en window.JSZip
@@ -673,7 +715,7 @@ const HILOS_OCR = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) -
 const SEG_POR_PAGINA = 12; // por hilo, 300 dpi (render + OCR). PIPC UMF 23: ~4 s/pág efectivos con 3 hilos
 const crearCanvas = (w, h) => typeof OffscreenCanvas !== 'undefined'
   ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
-let ocrActivo = null; // { i, cancelar }
+let ocrActivo = null; // { evId, fila, cancelar }: un solo OCR a la vez en toda la app
 
 async function cargarAnexos() {
   if (anexos) return anexos;
@@ -682,39 +724,67 @@ async function cargarAnexos() {
   return (anexos = (await r.json()).anexos);
 }
 
-const ETIQUETA = { ocr: 'Leído con OCR', leido: 'Leído', escaneado: 'Escaneado', imagen: 'Imagen', no_soportado: 'No soportado', error: 'Error', leyendo: 'Leyendo…' };
+const ETIQUETA = { ocr: 'Leído con OCR', leido: 'Leído', parcial: 'Leído en parte', escaneado: 'Escaneado', imagen: 'Imagen', no_soportado: 'No soportado', error: 'Error', leyendo: 'Leyendo…' };
 
 async function pantallaCarga(id) {
   const ev = await store.obtenerEvaluacion(id);
   if (!ev) { app.innerHTML = '<div class="card">No se encontró la evaluación.</div>'; return; }
   await cargarAnexos();
-  const lista = (lecturas[id] ||= []);
+  if (!lecturas[id]) {
+    lecturas[id] = [];
+    try { (lecturas[id].push(...((await LecturasLocales.leer(id)) || []).map(r => ({ ...r, guardado: true })))); }
+    catch (err) { console.warn('IndexedDB', err); } // sin IndexedDB la app sigue; solo no recuerda lo leído
+  }
+  const lista = lecturas[id];
+  lista.gen ||= 0; // cambia con «Quitar todos»: una lectura en curso ya no agrega filas
+  const contexto = { anio: 2027, unidad: ev.unidad.nombreCompleto };
+  const enPantalla = () => location.hash === '#/carga/' + id && $('#tabla');
+  let mensaje = '';
 
   app.innerHTML = `<div class="fila" style="justify-content:space-between;flex-wrap:wrap">
       <div><h1>${esc(ev.unidad.nombreCompleto)} · Cargar archivos</h1>
-      <p class="sub">Los archivos se leen en esta computadora. No se envían a internet ni se guardan.</p></div>
+      <p class="sub">Los archivos se leen en esta computadora. No se envían a internet. En este navegador se recuerda solo la lista de anexos detectados, no el texto.</p></div>
       <div class="fila"><a class="btn" href="#/rev/${esc(id)}">Volver a la evaluación</a><button id="limpiar">Quitar todos</button></div></div>
     <label class="zona card" id="zona">
       <b>Arrastra aquí los archivos .docx, .xlsx o .pdf del PIPC</b><br><span class="sub">o haz clic para elegirlos</span>
       <input type="file" id="archivos" multiple accept=".docx,.xlsx,.xlsm,.pdf,.doc,.xls,.jpg,.jpeg,.png" style="display:none">
     </label>
+    <p class="sub" id="msg"></p>
     <div class="card" id="tabla"></div>
     <div class="card" id="faltan"></div>`;
 
   const opciones = (sel) => `<option value="">— Elegir anexo —</option>` +
     anexos.map(a => `<option value="${a.id}" ${a.id === sel ? 'selected' : ''}>${esc(a.nombre)}</option>`).join('');
+  const minutos = (pags) => Math.max(1, Math.round(pags * SEG_POR_PAGINA / HILOS_OCR / 60));
+  // Páginas que faltan por OCR: las escaneadas de un PDF mixto, o todas
+  const pendientesOcr = (r) => r.ocr ? Lector.resumirOcr(r.ocr, r.paginas, null, r.ocrObjetivo).paginasPendientes
+    : (r.estado === 'parcial' ? r.paginasSinTexto : Array.from({ length: r.paginas || 0 }, (_, k) => k + 1));
+  function botonOcr(r, i) {
+    if (!r.paginas || !['escaneado', 'parcial', 'ocr'].includes(r.estado) || (r.estado === 'ocr' && !r.cancelado)) return '';
+    if (!r.archivo) return '<small class="sub">Para OCR, vuelve a cargar el archivo.</small>';
+    if (ocrActivo?.fila === r) return '<button data-cancelar="1">Cancelar OCR</button>';
+    const pend = pendientesOcr(r);
+    const txt = r.estado === 'ocr' ? `Continuar OCR (faltan ${pend.length} págs.)`
+      : r.estado === 'parcial' ? `OCR de las págs. ${Lector.rangos(pend)}` : 'Leer con OCR';
+    return `<button data-ocr="${i}" ${ocrActivo ? 'disabled' : ''}>${txt}<br><small>≈ ${minutos(pend.length)} min</small></button>`;
+  }
+  const RECONOCIDO = { nombre: 'Reconocido por el nombre', contenido: 'Reconocido por el contenido', manual: 'Elegido a mano', cotejo: 'No es anexo' };
 
+  function guardarLocal() { LecturasLocales.guardar(id, lista).catch(err => console.warn('IndexedDB', err)); }
   function pintar() {
+    if (!enPantalla()) return; // otra pantalla abierta (por ejemplo, un OCR que terminó en otra evaluación)
+    $('#msg').textContent = mensaje;
     const n = (e) => lista.filter(r => r.estado === e).length;
-    $('#tabla').innerHTML = lista.length ? `<p><b>${lista.length} archivos:</b> ${n('leido') + n('ocr')} leídos · ${n('escaneado') + n('imagen')} para evaluación manual · ${n('error') + n('no_soportado')} con problema</p>
-      <table><tr><th>Archivo</th><th>Lectura</th><th>Anexo</th><th></th></tr>${lista.map((r, i) => `<tr>
-        <td>${esc(r.nombre)}<br><small class="sub">${(r.tamano / 1024).toFixed(0)} KB${r.paginas ? ' · ' + r.paginas + ' págs.' : ''}${r.hojas ? ' · ' + r.hojas.length + ' hojas' : ''}</small></td>
-        <td><span class="est ${r.estado}">${ETIQUETA[r.estado]}</span>${r.detalle ? `<br><small>${esc(r.detalle)}</small>` : ''}</td>
+    $('#tabla').innerHTML = lista.length ? `<p><b>${lista.length} archivos:</b> ${n('leido') + n('ocr')} leídos · ${n('parcial')} leídos en parte · ${n('escaneado') + n('imagen')} para evaluación manual · ${n('error') + n('no_soportado')} con problema</p>
+      <table><tr><th>Archivo</th><th>Lectura</th><th>Anexo</th><th></th></tr>${lista.map((r, i) => `<tr data-n="${i}">
+        <td>${esc(r.nombre)}<br><small class="sub">${(r.tamano / 1024).toFixed(0)} KB${r.paginas ? ' · ' + r.paginas + ' págs.' : ''}${r.hojas ? ' · ' + r.hojas.length + ' hojas' : ''}</small>
+          ${r.guardado ? '<br><small class="sub">Guardado en este navegador</small>' : ''}
+          ${r.estado !== 'leyendo' && ocrActivo?.fila !== r ? `<br><button class="mini" data-quitar="${i}">Quitar</button>` : ''}</td>
+        <td><span class="est ${r.estado}">${ETIQUETA[r.estado]}</span>${r.detalle ? `<br><small class="det">${esc(r.detalle)}</small>` : '<small class="det"></small>'}
+          ${(r.avisos || []).map(a => `<small class="aviso">⚠️ ${esc(a)}</small>`).join('')}</td>
         <td><select data-i="${i}" ${r.estado === 'leyendo' ? 'disabled' : ''}>${opciones(r.anexoId)}</select>
-          <br><small class="sub">${r.por === 'nombre' ? 'Reconocido por el nombre' : r.por === 'contenido' ? 'Reconocido por el contenido' : r.por === 'manual' ? 'Elegido a mano' : r.estado === 'leyendo' ? '' : '⚠️ No reconocido: elige el anexo'}</small></td>
-        <td>${(r.estado === 'escaneado' || (r.estado === 'ocr' && r.cancelado)) && r.paginas ? (ocrActivo?.i === i
-              ? `<button data-cancelar="1">Cancelar OCR</button>`
-              : `<button data-ocr="${i}" ${ocrActivo ? 'disabled' : ''}>Leer con OCR<br><small>≈ ${Math.max(1, Math.round(r.paginas * SEG_POR_PAGINA / HILOS_OCR / 60))} min</small></button>`) : ''}
+          <br><small class="sub">${RECONOCIDO[r.por] || (r.estado === 'leyendo' ? '' : '⚠️ No reconocido: elige el anexo')}</small></td>
+        <td>${botonOcr(r, i)}
           ${r.anexosEnPaginas && Object.keys(r.anexosEnPaginas).length ? `<details><summary>Anexos dentro del PDF</summary><small>${
             Object.entries(r.anexosEnPaginas).map(([id, pags]) => `${esc(anexos.find(a => a.id === id)?.nombre || id)}: págs. ${Lector.rangos(pags)}`).join('<br>')}</small></details>` : ''}
           ${r.anexosEnTexto && Object.keys(r.anexosEnTexto).length ? `<details><summary>Anexos dentro del documento (${Object.keys(r.anexosEnTexto).length})</summary><small>${
@@ -728,24 +798,33 @@ async function pantallaCarga(id) {
     $('#faltan').innerHTML = `<b>${faltan.length ? `Faltan ${faltan.length} de ${anexos.length} anexos:` : 'Están todos los anexos.'}</b>` +
       (faltan.length ? `<ul>${faltan.map(a => `<li>${esc(a.nombre)} <small class="sub">(${a.secciones.join(', ')})</small>${
         lista.some(r => r.anexosSoloTitulo?.[a.id]) ? ' <small class="sub">· se encontró el título sin texto: revisar a mano</small>' : ''}</li>`).join('')}</ul>` : '') +
-      '<p class="sub" style="margin-bottom:0">Solo cuentan archivos que se pudieron abrir. Un .doc antiguo, dañado o con contraseña no prueba que el anexo exista.</p>';
+      '<p class="sub" style="margin-bottom:0">Solo cuentan archivos que se pudieron abrir. Un .doc antiguo, dañado o con contraseña no prueba que el anexo exista. Los avisos ⚠️ no restan: son para que el evaluador revise.</p>';
   }
+  const actualizar = () => { guardarLocal(); pintar(); };
   pintar();
 
   async function agregar(archivos) {
     let lib;
     try { lib = await cargarLibs(); }
     catch (err) { avisarError('No se pudieron cargar los lectores de archivos: ' + err.message, err); return; }
+    const gen = lista.gen, repetidos = [];
     for (const f of archivos) {
-      const fila = { nombre: f.name, tamano: f.size, estado: 'leyendo' };
+      if (lista.gen !== gen) break; // se pulsó «Quitar todos»
+      const igual = lista.findIndex(r => r.nombre === f.name && r.tamano === f.size); // mismo nombre y tamaño = mismo archivo
+      if (igual >= 0 && !lista[igual].guardado) { repetidos.push(f.name); continue; }
+      if (igual >= 0) lista.splice(igual, 1); // el guardado se reemplaza por la lectura nueva (con texto y OCR)
+      const fila = { nombre: f.name, tamano: f.size, modificado: f.lastModified, estado: 'leyendo' };
       fila.archivo = f; // se guarda solo en memoria, para poder pasarle OCR después
       lista.push(fila); pintar();
-      const r = await Lector.analizarArchivo(f.name, f.size, () => f.arrayBuffer(), anexos, lib);
+      const r = await Lector.analizarArchivo(f.name, f.size, () => f.arrayBuffer(), anexos, lib, contexto);
       Object.assign(fila, r);
+      if (lista.gen !== gen) break;
       // Un archivo que no se pudo leer también se avisa en el banner rojo
       if (r.estado === 'error') avisarError(`${f.name}: ${r.detalle}`, { stack: r.tecnico });
-      pintar();
+      actualizar();
     }
+    mensaje = repetidos.length ? `Ya estaba cargado (no se repitió): ${repetidos.join(', ')}` : '';
+    pintar();
   }
 
   const zona = $('#zona');
@@ -755,41 +834,56 @@ async function pantallaCarga(id) {
   zona.ondrop = (e) => { e.preventDefault(); zona.classList.remove('encima'); agregar([...e.dataTransfer.files]); };
   $('#tabla').addEventListener('click', async (e) => {
     if (e.target.closest('[data-cancelar]')) { if (ocrActivo) ocrActivo.cancelar = true; return; }
+    const q = e.target.closest('button[data-quitar]');
+    if (q) { lista.splice(+q.dataset.quitar, 1); mensaje = ''; actualizar(); return; }
     const b = e.target.closest('button[data-ocr]'); if (!b || ocrActivo) return;
-    const i = +b.dataset.ocr, fila = lista[i];
-    ocrActivo = { i, cancelar: false }; pintar();
+    const fila = lista[+b.dataset.ocr];
+    if (!fila?.archivo) return;
+    ocrActivo = { evId: id, fila, cancelar: false }; pintar();
     try {
       const lib = { ...(await cargarLibs()), ...(await cargarOcr()) };
+      fila.ocrObjetivo ||= fila.estado === 'parcial' ? fila.paginasSinTexto : null; // null = todas las páginas
+      fila.ocr ||= {};
+      const paginas = pendientesOcr(fila);
       fila.detalle = 'Preparando OCR…'; pintar();
       const r = await Lector.ocrPdf(await fila.archivo.arrayBuffer(), lib, {
-        anexos, rutas: lib.rutas, crearCanvas, hilos: HILOS_OCR,
+        anexos, rutas: lib.rutas, crearCanvas, hilos: HILOS_OCR, paginas,
         cancelado: () => ocrActivo.cancelar,
         onProgreso: ({ hechas, total, restanteSeg }) => {
           fila.detalle = `OCR: página ${hechas} de ${total} · faltan ≈ ${Math.ceil(restanteSeg / 60)} min`;
-          const celda = document.querySelector(`select[data-i="${i}"]`)?.closest('tr')?.cells[1];
-          if (celda) celda.querySelector('small').textContent = fila.detalle; // sin repintar toda la tabla
+          if (!enPantalla()) return;
+          const celda = document.querySelector(`#tabla tr[data-n="${lista.indexOf(fila)}"] .det`);
+          if (celda) celda.textContent = fila.detalle; // sin repintar toda la tabla
         }
       });
-      Object.assign(fila, { ...r, estado: 'ocr',
-        detalle: `${r.cancelado ? `Cancelado: ${r.paginasLeidas} de ${r.paginas} págs. · ` : ''}Confianza mediana ${r.confianzaMediana} %` +
-          (r.paginasBajaConfianza.length ? ` · baja confianza en págs. ${Lector.rangos(r.paginasBajaConfianza)} (revisar a mano)` : '') +
-          ` · ${Math.round(r.segundos / 60)} min` });
+      for (const p of r.porPagina) fila.ocr[p.n] = p;
+      fila.paginasPlano = [...new Set([...(fila.paginasPlano || []), ...r.paginasPlano])].sort((x, y) => x - y);
+      const s = Lector.resumirOcr(fila.ocr, fila.paginas, fila.paginasTexto, fila.ocrObjetivo);
+      Object.assign(fila, s, { estado: 'ocr',
+        detalle: `${s.cancelado ? `Faltan ${s.paginasPendientes.length} de ${fila.ocrObjetivo?.length || s.paginas} págs. · ` : ''}Confianza mediana ${s.confianzaMediana} %` +
+          (s.paginasBajaConfianza.length ? ` · baja confianza en págs. ${Lector.rangos(s.paginasBajaConfianza)} (revisar a mano)` : '') +
+          (r.paginasFallidas.length ? ` · no se pudieron leer las págs. ${Lector.rangos(r.paginasFallidas)}` : '') +
+          (fila.paginasPlano.length ? ` · págs. ${Lector.rangos(fila.paginasPlano)} son planos (resolución reducida): revisar a mano` : '') +
+          ` · ${Math.max(1, Math.round(r.segundos / 60))} min` });
       if (!fila.anexoId) {
         // Si el archivo no se reconoció por nombre, se toma el anexo de la primera página
-        const primero = Object.entries(r.anexosEnPaginas).sort((a, b) => a[1][0] - b[1][0])[0];
+        const primero = Object.entries(s.anexosEnPaginas).sort((a, b) => a[1][0] - b[1][0])[0];
         if (primero) Object.assign(fila, { anexoId: primero[0], por: 'contenido' });
       }
     } catch (err) {
       fila.detalle = 'El OCR falló: ' + err.message;
       avisarError(`${fila.nombre}: el OCR falló`, err);
-    } finally { ocrActivo = null; pintar(); }
+    } finally { ocrActivo = null; actualizar(); }
   });
   $('#tabla').addEventListener('change', (e) => {
     const sel = e.target.closest('select[data-i]'); if (!sel) return;
     Object.assign(lista[+sel.dataset.i], { anexoId: sel.value || null, por: sel.value ? 'manual' : null });
-    pintar();
+    actualizar();
   });
-  $('#limpiar').onclick = () => { if (ocrActivo) return avisarError('Espera a que termine o cancela el OCR.'); lista.length = 0; pintar(); };
+  $('#limpiar').onclick = () => {
+    if (ocrActivo?.evId === id) return avisarError('Espera a que termine o cancela el OCR.');
+    lista.length = 0; lista.gen++; mensaje = ''; actualizar();
+  };
 }
 
 /* 8) ARRANQUE */

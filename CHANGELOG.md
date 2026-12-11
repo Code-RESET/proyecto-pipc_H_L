@@ -1,5 +1,22 @@
 # Cambios
 
+## 0.8.0 · Resto de las fallas de la auditoría (A2–A6, M1, M4–M7, B2–B7)
+- **Nombre del archivo (A6):** sin números sueltos («UMF 412» ya no es croquis); gana el patrón más a la izquierda del nombre. «Carta responsiva», «lavado de manos» e «inventario de medicamentos» ya no se toman como anexos.
+- **Nombre contra contenido (A6):** si no coinciden, aviso «Revisar: el nombre dice X, el contenido dice Y».
+- **Listas de cotejo, concentrados y hojas de observaciones** se marcan «No es anexo» y no cuentan.
+- **Formatos vacíos o de ejemplo (A2):** aviso si dicen EJEMPLO, XXXX, «NOMBRE DE LA UNIDAD» o LLENAR, o si tienen menos de 300 letras.
+- **Año y unidad (A3):** aviso si el encabezado o pie, o la portada, no dicen 2027; si la fecha de la carta no es de 2027; o si mencionan otra unidad. En el cuerpo no se revisa (hay oficios de 2026 y otras unidades legítimas).
+- **PDF por página (A4):** una página con menos de 50 letras es escaneo. PDF mixto = «Leído en parte» con botón «OCR de las págs. X–Y».
+- **Word con imágenes (A5):** «N imágenes sin leer»; si casi no tiene texto, pasa a evaluación manual.
+- **OCR:** no se mezcla entre evaluaciones (M4); planos grandes se leen a máximo 25 MP y se avisa (M5); si una página falla se sigue con las demás y el OCR cancelado se continúa donde se quedó (B3).
+- **Excel (M6, B4):** fechas como dd/mm/aaaa, VERDADERO/FALSO, avisos de fórmulas sin resultado y de errores (#DIV/0!), hojas ocultas no se leen (se avisa), sin texto fonético; un texto vacío ya no recorre los demás.
+- **Word (B2, B7):** cuadros de texto sin duplicar; ya no se cuela texto de posición de imágenes; se leen notas al pie, notas finales y comentarios.
+- **Se recuerda lo leído en este navegador (M7)** con IndexedDB: solo nombre, estado, avisos y anexos detectados; nunca el texto ni el archivo, y nada se sube.
+- Archivo repetido no se agrega dos veces; botón «Quitar» por archivo; «Quitar todos» detiene la lectura en curso (B5).
+- Clics rápidos en SÍ/NO con falla de red vuelven al último valor guardado (B6).
+- Cumplimiento parcial: «de lo contestado» en la lista y «Estatus provisional» mientras falten puntos (M1).
+- Reglas de Firestore sin cambios. Pruebas: 27 del lector, 8 de calificación.
+
 ## 0.7.0 · Correcciones críticas de la auditoría (C1 y C3)
 - **Anexos dentro de un PIPC completo (Word o PDF con texto):** se buscan párrafo por párrafo. Se reconoce y descarta el índice («Contenido»), y un anexo cuenta solo si después de su título hay texto. Los títulos sin texto después (tablas incrustadas, imágenes) salen como «revisar a mano». Con el Word real de la UMAA 90: antes «Faltan 31 de 31», ahora 23 encontrados + 2 por revisar.
 - La portada se reconoce por «Misión… Visión» al inicio del documento.
