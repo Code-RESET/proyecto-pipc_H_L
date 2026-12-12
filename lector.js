@@ -1,5 +1,5 @@
 /* =====================================================================
-   Lector de archivos del PIPC · Fase 2 (B-1) · Evaluador PIPC v0.10.0
+   Lector de archivos del PIPC · Fase 2 (B-1) · Evaluador PIPC v0.10.1
    ---------------------------------------------------------------------
    Lee .docx, .xlsx y .pdf DENTRO DEL NAVEGADOR. Ningún archivo se envía
    a internet ni se guarda: el texto vive solo en la memoria de la pestaña.

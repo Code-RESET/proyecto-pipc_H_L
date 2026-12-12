@@ -102,7 +102,7 @@
 /* =====================================================================
    Evaluador PIPC · Fase A (lista de cotejo digital)
    ===================================================================== */
-const VERSION = '0.10.0';
+const VERSION = '0.10.1';
 import * as Lector from './lector.js';
 import * as Calif from './calificacion.js';
 import * as Formato from './formato.js';
@@ -531,7 +531,7 @@ async function pantallaEvaluacion(id) {
 
   app.innerHTML = `<div class="fila" style="justify-content:space-between;flex-wrap:wrap">
       <div><h1>${esc(rev.unidad.nombreCompleto)}</h1><p class="sub">${esc(nombreTipo(rev.unidad.tipo))}</p><p class="sub" id="resumen"></p></div>
-      <div class="fila"><a class="btn" href="#/">Inicio</a><a class="btn" href="#/carga/${esc(id)}">Cargar archivos</a><a class="btn prim" href="#/ced/${esc(id)}">Calificación</a><a class="btn" href="#/fmt/${esc(id)}">Formato evaluador</a><a class="btn" href="#/rep/${esc(id)}">Reporte</a>
+      <div class="fila"><a class="btn" href="#/">Inicio</a><a class="btn" href="#/carga/${esc(id)}">Cargar archivos</a><a class="btn prim" href="#/ced/${esc(id)}">Calificación</a>${conFormato(rev) ? `<a class="btn" href="#/fmt/${esc(id)}">Formato evaluador</a>` : ''}<a class="btn" href="#/rep/${esc(id)}">Reporte</a>
       ${cerrada ? '<span class="pill cerrada">Cerrada: solo lectura</span>' : ajena ? '<span class="pill borrador">De otro evaluador: solo lectura</span>' : '<button id="cerrar" class="prim">Cerrar evaluación</button>'}</div></div>
     <details class="notas"><summary><b>Notas del evaluador OOAD (${catalogo.notasGeneralesOOAD.length})</b></summary>
       <ul>${catalogo.notasGeneralesOOAD.map(n => `<li>${esc(n)}</li>`).join('')}</ul></details>
@@ -704,11 +704,16 @@ async function pantallaReporte(id) {
 /* 6a) FORMATO EVALUADOR
    «Seguimiento de asesoría y evaluación del PIPC»: resumen por indicador de la Cédula 2027.
    Los números salen de calificacion.js; formato.js arma las filas y llena la plantilla de Excel. */
+// Tipos de unidad que usan este formato (Angel, 12-dic-2026: solo Tiendas). Para agregar otro, pon su clave aquí.
+const TIPOS_CON_FORMATO = ['TIENDA'];
+const conFormato = (ev) => TIPOS_CON_FORMATO.includes(ev?.unidad?.tipo);
+
 async function pantallaFormato(id) {
   const t = turnoRuta;
   const rev = await store.obtenerEvaluacion(id);
   if (!vigente(t)) return;
   if (!rev) { app.innerHTML = '<div class="card">No se encontró la evaluación.</div>'; return; }
+  if (!conFormato(rev)) { app.innerHTML = `<div class="card">El formato evaluador solo se usa en ${TIPOS_CON_FORMATO.map(nombreTipo).join(', ')}. <a class="btn" href="#/rev/${esc(id)}">Volver</a></div>`; return; }
   const k = rev.cedula ? Calif.calificar(cedula, rev.cedula, rev.autorizacionLocal || { aplica: false, cumple: null }) : null;
   const d = Formato.datosFormato(k);
   const fecha = rev.fecha ? new Date(rev.fecha) : null;
@@ -789,7 +794,7 @@ async function pantallaCedula(id) {
 
   app.innerHTML = `<div class="fila" style="justify-content:space-between;flex-wrap:wrap">
       <div><h1>Calificación · Cédula 2027</h1><p class="sub">${esc(rev.unidad.nombreCompleto)} · ${esc(nombreTipo(rev.unidad.tipo))}</p></div>
-      <div class="fila"><a class="btn" href="#/rev/${esc(id)}">Lista de cotejo</a><a class="btn" href="#/fmt/${esc(id)}">Formato evaluador</a><a class="btn" href="#/rep/${esc(id)}">Reporte</a>
+      <div class="fila"><a class="btn" href="#/rev/${esc(id)}">Lista de cotejo</a>${conFormato(rev) ? `<a class="btn" href="#/fmt/${esc(id)}">Formato evaluador</a>` : ''}<a class="btn" href="#/rep/${esc(id)}">Reporte</a>
       ${rev.estado === 'cerrada' ? '<span class="pill cerrada">Cerrada: solo lectura</span>' : cerrada ? '<span class="pill borrador">De otro evaluador: solo lectura</span>' : ''}</div></div>
     <div class="card"><div class="cal" id="total"></div><div id="bloq"></div>
       <p class="sub" style="margin-bottom:0">Misma fórmula que la hoja oficial «03_Cédula de Evaluación 2027»: cada indicador que cumple suma su peso (máximo 99.99 %).

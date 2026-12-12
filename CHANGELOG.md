@@ -1,5 +1,8 @@
 # Cambios
 
+## 0.10.1 · Formato evaluador solo para Tiendas
+- El botón «Formato evaluador» aparece solo en evaluaciones de tipo **Tienda IMSS** (`TIPOS_CON_FORMATO` en `index.html`). Si se abre la dirección en otro tipo, se explica y no se muestra.
+
 ## 0.10.0 · Ícono de la app y formato evaluador
 - **Ícono:** el emblema circular IMSS Protección Civil es ahora el ícono de la app instalada (192/512 px, más versión «maskable» con fondo blanco para Android y `apple-touch-icon` para iPhone), el favicon de la pestaña (solo el triángulo, porque a 16–32 px el texto no se lee) y aparece dentro de la app en el encabezado, en la pantalla de inicio de sesión y en el formato impreso.
 - **Formato evaluador (nueva pantalla «Formato evaluador»):** «Seguimiento de asesoría y evaluación del PIPC», misma distribución que la hoja de Excel entregada (39 filas, firmas del Presidente de la UIPC, evaluador, Administrador y testigo). Se llena solo con la Calificación (Cédula 2027):
