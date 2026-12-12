@@ -2,7 +2,7 @@
 
 PWA de un solo `index.html` (HTML/JS sin build) para evaluar Programas Internos de Protección Civil contra la lista de cotejo del OOAD Coahuila (462 puntos, 41 secciones).
 
-**Versión:** 0.9.0 · Fase A (lista de cotejo digital), Fase 2 (lectura local de archivos y OCR) y calificación con la Cédula 2027. Los cambios de cada versión están en `CHANGELOG.md`. Sin inteligencia artificial: ningún documento del PIPC sale de la computadora del evaluador.
+**Versión:** 0.9.1 · Fase A (lista de cotejo digital), Fase 2 (lectura local de archivos y OCR) y calificación con la Cédula 2027. Los cambios de cada versión están en `CHANGELOG.md`. Sin inteligencia artificial: ningún documento del PIPC sale de la computadora del evaluador.
 
 > Herramienta de apoyo. El dictamen lo emite y firma el Jefe de Oficina de Protección Civil.
 

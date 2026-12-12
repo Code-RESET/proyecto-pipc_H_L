@@ -1,5 +1,10 @@
 # Cambios
 
+## 0.9.1 · Cumplimiento antes de contestar
+- Si aún no hay puntos con SÍ o NO, se muestra «Cumplimiento: —» en lugar de «0.00 %» (en la evaluación y en el reporte).
+- Los «No aplica» automáticos se explican: «16 no aplican (16 por los turnos que la unidad no tiene)». Salen de las secciones S09–S12 (8 puntos cada una) de los turnos que NO se marcaron al crear la evaluación.
+- Sin cambios en el cálculo ni en las reglas.
+
 ## 0.9.0 · Auditoría completa de la v0.8.0
 **Reglas de Firestore (publicar primero en el proyecto de PRUEBA):**
 - **Solo el dueño o el admin modifican una evaluación (A1).** Antes cualquier evaluador podía contestar puntos, calificar y cerrar evaluaciones de otro. Ahora otro evaluador la ve en «solo lectura». Al cerrar, `cerradaPor` debe ser quien cierra.

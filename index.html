@@ -83,7 +83,7 @@
 /* =====================================================================
    Evaluador PIPC · Fase A (lista de cotejo digital)
    ===================================================================== */
-const VERSION = '0.9.0';
+const VERSION = '0.9.1';
 import * as Lector from './lector.js';
 import * as Calif from './calificacion.js';
 
@@ -283,6 +283,20 @@ function valorDe(puntos, sec, it, turnos) {
 /* avance = contestados (SÍ + NO + No aplica) / total
    cumplimiento = SÍ / (SÍ + NO): lo que «No aplica» no cuenta, ni a favor ni en contra.
    Se guarda con 2 decimales porque los umbrales oficiales son 50.99 / 70 / 90.99 / 91. */
+// Puntos «No aplica» puestos solos por los turnos que la unidad no tiene (para explicarlos en pantalla)
+function naPorTurno(turnos) {
+  return catalogo.secciones.filter(sec => seccionSinTurno(sec, turnos)).reduce((n, sec) => n + sec.items.length, 0);
+}
+// Texto del cumplimiento: sin SÍ ni NO todavía no hay nada que medir (antes decía «0.00 %», que parece reprobado)
+function textoCumplimiento(r) {
+  return r.si + r.no ? `Cumplimiento ${r.cumplimiento.toFixed(2)} % de ${r.si + r.no} puntos que aplican y están contestados`
+    : 'Cumplimiento: — (aún no hay puntos contestados con SÍ o NO)';
+}
+function textoNoAplica(r, turnos) {
+  const auto = naPorTurno(turnos);
+  return `${r.na} no aplican` + (auto ? ` (${auto} por los turnos que la unidad no tiene${r.na > auto ? `, ${r.na - auto} marcados a mano` : ''})` : '');
+}
+
 function calcularResumen(puntos, turnos = []) {
   let si = 0, no = 0, na = 0;
   for (const sec of catalogo.secciones) for (const it of sec.items) {
@@ -525,8 +539,8 @@ async function pantallaEvaluacion(id) {
 
   const pintarResumen = () => {
     const r = calcularResumen(puntos, turnos);
-    $('#resumen').textContent = `Avance ${r.avance.toFixed(1)} % (${r.total - r.pendientes} de ${r.total}) · Cumplimiento ${r.cumplimiento.toFixed(2)} %`
-      + ` de ${r.si + r.no} puntos que aplican y están contestados · ${r.no} en NO · ${r.na} no aplican`
+    $('#resumen').textContent = `Avance ${r.avance.toFixed(1)} % (${r.total - r.pendientes} de ${r.total}) · ${textoCumplimiento(r)}`
+      + ` · ${r.no} en NO · ${textoNoAplica(r, turnos)}`
       + (r.si + r.no ? ` · Estatus ${Calif.estatusRegional(r.cumplimiento)}${r.pendientes ? ` provisional (faltan ${r.pendientes} por contestar)` : ''}` : '');
     for (const sec of catalogo.secciones) {
       const hechos = sec.items.filter(it => valorDe(puntos, sec, it, turnos)).length;
@@ -657,7 +671,7 @@ async function pantallaReporte(id) {
       <p style="text-align:center;margin:4px 0 12px">${esc(rev.unidad.nombreCompleto)} · ${esc(nombreTipo(rev.unidad.tipo))} · ${esc(rev.unidad.municipio)}, Coahuila<br>
       Evaluación del ${fechaMx(rev.fecha)} · Catálogo ${esc(rev.catalogoVersion)} · ${rev.estado === 'cerrada' ? 'Cerrada el ' + fechaMx(rev.cerradaFecha) : 'BORRADOR'}</p>
       ${bloqueCalificacionReporte(rev)}
-      <p><b>Lista de cotejo:</b> ${r.si} SÍ · ${r.no} NO · ${r.na} no aplican · ${r.pendientes} sin contestar · Cumplimiento ${r.cumplimiento.toFixed(2)} % (SÍ entre los ${r.si + r.no} puntos que aplican)${r.si + r.no ? ` · Estatus ${Calif.estatusRegional(r.cumplimiento)}` : ''}</p>
+      <p><b>Lista de cotejo:</b> ${r.si} SÍ · ${r.no} NO · ${esc(textoNoAplica(r, turnos))} · ${r.pendientes} sin contestar · ${r.si + r.no ? `Cumplimiento ${r.cumplimiento.toFixed(2)} % (SÍ entre los ${r.si + r.no} puntos que aplican)` : 'Cumplimiento: — (sin puntos con SÍ o NO)'}${r.si + r.no ? ` · Estatus ${Calif.estatusRegional(r.cumplimiento)}` : ''}</p>
       <table><thead><tr><th>CONCEPTO</th><th class="c">SÍ</th><th class="c">NO</th><th class="c">N/A</th><th>OBSERVACIONES</th></tr></thead><tbody>${filas}</tbody></table>
       <div class="firmas"><div>______________________________<br>Evaluó</div><div>______________________________<br>Jefe de Oficina de Protección Civil</div></div>
       <p class="pie">Herramienta de apoyo. El dictamen lo emite y firma el Jefe de Oficina de Protección Civil. Evaluador PIPC v${VERSION}.</p>
