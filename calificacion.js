@@ -59,6 +59,7 @@ export function calificar(cedula, resp = {}, autorizacion = { aplica: false, cum
     const nivel = g.conNA ? (c + na) / n : (n - na ? c / (n - na) : 1);
     suma += pct;
     return { id: g.id, nombre: g.nombre, porcentaje: red2(pct), nivel: Math.round(nivel * 1000) / 10,
+             cumplidos: c, noAplica: na, indicadores: n,
              resultado: resultado2027(nivel * 100), pendientes: pend };
   });
   const bloqueado = !!autorizacion.aplica && autorizacion.cumple !== true;

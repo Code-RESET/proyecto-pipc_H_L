@@ -5,7 +5,8 @@
   "scripts": {
     "test:reglas": "firebase emulators:exec --only firestore --project demo-pipc --config ../firebase.json \"node reglas.test.mjs\"",
     "test:lector": "node --test lector.test.mjs",
-    "test:calificacion": "node --test calificacion.test.mjs"
+    "test:calificacion": "node --test calificacion.test.mjs",
+    "test:formato": "node --test formato.test.mjs"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.0",

@@ -16,6 +16,8 @@ PWA de un solo `index.html` (HTML/JS sin build) para evaluar Programas Internos 
 | `firestore.rules` | Reglas de seguridad de Firestore |
 | `tests/reglas.test.mjs` | 49 pruebas de las reglas en el emulador |
 | `calificacion.js`, `data/cedula-2027.json` | Calificación con las fórmulas de la Cédula de Evaluación 2027 (`tests/calificacion.test.mjs`, 8 pruebas) |
+| `formato.js`, `data/formato-evaluacion-2027.xlsx` | Formato evaluador «Seguimiento de asesoría y evaluación del PIPC»: pantalla imprimible y Excel llenado sobre la plantilla (`tests/formato.test.mjs`, 5 pruebas) |
+| `icons/` | Emblema IMSS Protección Civil: íconos de la app instalada, favicon y logo del encabezado |
 | `lector.js` | Lee .docx, .xlsx y .pdf en el navegador y reconoce el anexo |
 | `data/anexos-2027.json` | Cómo reconocer cada anexo (por nombre de archivo y por título). Ajustable sin tocar código |
 | `vendor/` | Firebase JS SDK 13.5.0 (app, auth, firestore), JSZip 3.10.2, pdf.js 6.5.438 (con wasm y fuentes) y Tesseract.js 7.0.0 con modelo de español, con sus licencias. Se incluyen para no depender de un CDN |
