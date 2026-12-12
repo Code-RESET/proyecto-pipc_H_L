@@ -136,3 +136,167 @@ test('Word: texto borrado con control de cambios no cuenta; salto de página sep
   const r2 = await L.analizarArchivo('y.docx', salto.length, async () => salto, anexos, libs);
   assert.match(r2.texto, /HOJA\s+DOS/);
 });
+
+/* ---------- v0.8.0: fallas de la auditoría (A2–A6, M5, M6, B2–B4, B7) ---------- */
+
+test('A6: nombres de archivo de la auditoría', () => {
+  const casos = {
+    'PIPC 2027 Anexo D 2 UMF 412.docx': 'D_NOM002',            // «412» ya no es croquis
+    'Caracteristicas de los inmuebles.docx': 'C10',
+    'Directorio de integrantes de brigadas.docx': 'BRIGADAS',
+    'Evaluacion de danos y mantenimiento.docx': 'LM',
+    'Plan de continuidad - planos.docx': 'P',
+    'Carta_responsiva_vehiculo.docx': null,
+    'Procedimiento de lavado de manos.docx': null,
+    'Inventario de medicamentos.docx': null,
+    'Croquis 4.1.3 planta baja.pdf': 'CROQUIS'
+  };
+  for (const [n, id] of Object.entries(casos)) assert.equal(L.anexoPorNombre(n, anexos), id, n);
+});
+
+test('A6: si el nombre y el contenido no coinciden, se avisa', async () => {
+  const buf = await wordSintetico(P('ORGANIGRAMA DE LA UNIDAD INTERNA 2027') + relleno(10));
+  const r = await L.analizarArchivo('Calendario de actividades.docx', buf.length, async () => buf, anexos, libs);
+  assert.equal(r.anexoId, 'C'); assert.equal(r.porContenido, 'B');
+  assert.ok(r.avisos.some(a => /el nombre dice .*Calendario.*el contenido dice .*Organigrama/.test(a)), r.avisos.join(' | '));
+});
+
+test('A6: una lista de cotejo no es anexo', async () => {
+  const buf = await wordSintetico(P('LISTA DE COTEJO PARA LA EVALUACIÓN DEL PIPC 2027') + P('CONCEPTO SÍ NO') + P('MISIÓN Y VISIÓN') + P('CARTA DE CORRESPONSABILIDAD') + relleno(5));
+  const r = await L.analizarArchivo('Carta corresponsabilidad revisada.docx', buf.length, async () => buf, anexos, libs);
+  assert.equal(r.anexoId, null); assert.equal(r.por, 'cotejo');
+  assert.deepEqual(L.anexosFaltantes([r], anexos).length, anexos.length);
+});
+
+test('A2: formato vacío o de ejemplo se avisa', async () => {
+  const vacio = await wordSintetico(P('CARTA DE CORRESPONSABILIDAD') + P('NOMBRE DE LA UNIDAD: XXXXXXXX'));
+  const r = await L.analizarArchivo('Carta.docx', vacio.length, async () => vacio, anexos, libs);
+  assert.equal(r.anexoId, 'CARTA');
+  assert.ok(r.avisos.some(a => /Formato vacío o de ejemplo/.test(a)));
+  const corto = await wordSintetico(P('ORGANIGRAMA') + P('Director'));
+  const r2 = await L.analizarArchivo('Organigrama.docx', corto.length, async () => corto, anexos, libs);
+  assert.ok(r2.avisos.some(a => /casi vacío/.test(a)));
+  const lleno = await wordSintetico(P('ORGANIGRAMA 2027') + P('Por ejemplo, el coordinador.') + relleno(10));
+  const r3 = await L.analizarArchivo('Organigrama.docx', lleno.length, async () => lleno, anexos, libs);
+  assert.deepEqual(r3.avisos, [], '«por ejemplo» no es un formato de ejemplo');
+});
+
+test('A3: año y unidad del encabezado, la portada y la fecha de la carta', async () => {
+  const z = new JSZip();
+  z.file('word/document.xml', `<w:document xmlns:w="w"><w:body>${P('CARTA DE CORRESPONSABILIDAD') + P('Torreón, Coahuila, a 15 de enero de 2026') + relleno(10)
+    + P('Punto de reunión: UMF No. 93') }</w:body></w:document>`);
+  z.file('word/header1.xml', `<w:hdr xmlns:w="w">${P('PROGRAMA INTERNO DE PROTECCIÓN CIVIL 2026 · UMF No. 99')}</w:hdr>`);
+  const buf = await z.generateAsync({ type: 'nodebuffer' });
+  const r = await L.analizarArchivo('Carta.docx', buf.length, async () => buf, anexos, libs, { anio: 2027, unidad: 'UMF 99 Torreón' });
+  assert.ok(r.avisos.some(a => /encabezado o pie dice 2026/.test(a)), r.avisos.join(' | '));
+  assert.ok(r.avisos.some(a => /fecha de la carta no es de 2027/.test(a)));
+  assert.ok(!r.avisos.some(a => /Revisar unidad/.test(a)), 'la unidad 99 sí coincide; la UMF 93 del cuerpo no cuenta');
+  const r2 = await L.analizarArchivo('Carta.docx', buf.length, async () => buf, anexos, libs, { anio: 2027, unidad: 'UMAA 90' });
+  assert.ok(r2.avisos.some(a => /Revisar unidad: el documento dice UMF 99/.test(a)), r2.avisos.join(' | '));
+});
+
+test('A5: Word con solo una imagen = evaluación manual; con imágenes se cuentan', async () => {
+  const z = new JSZip();
+  z.file('word/document.xml', `<w:document xmlns:w="w"><w:body>${P('ORGANIGRAMA')}</w:body></w:document>`);
+  z.file('word/media/image1.png', 'png');
+  const buf = await z.generateAsync({ type: 'nodebuffer' });
+  const r = await L.analizarArchivo('Organigrama.docx', buf.length, async () => buf, anexos, libs);
+  assert.equal(r.estado, 'imagen'); assert.match(r.detalle, /1 imagen sin leer/);
+});
+
+test('B2 y B7: cuadros de texto sin duplicar; notas al pie, notas finales y comentarios sí se leen', async () => {
+  const z = new JSZip();
+  z.file('word/document.xml', `<w:document xmlns:w="w"><w:body><w:p><mc:AlternateContent><mc:Choice><wp:posOffset>1291217</wp:posOffset><w:p><w:r><w:t>TEXTO DEL CUADRO</w:t></w:r></w:p></mc:Choice><mc:Fallback><w:p><w:r><w:t>TEXTO DEL CUADRO</w:t></w:r></w:p></mc:Fallback></mc:AlternateContent></w:p></w:body></w:document>`);
+  z.file('word/footnotes.xml', `<w:footnotes xmlns:w="w">${P('NOTA AL PIE UNO')}</w:footnotes>`);
+  z.file('word/endnotes.xml', `<w:endnotes xmlns:w="w">${P('NOTA FINAL DOS')}</w:endnotes>`);
+  z.file('word/comments.xml', `<w:comments xmlns:w="w">${P('COMENTARIO TRES')}</w:comments>`);
+  const r = await L.leerDocx(await z.generateAsync({ type: 'nodebuffer' }), libs);
+  assert.equal(r.texto.match(/TEXTO DEL CUADRO/g).length, 1);
+  assert.ok(!/1291217/.test(r.texto), 'la posición de la imagen no es texto');
+  for (const t of ['NOTA AL PIE UNO', 'NOTA FINAL DOS', 'COMENTARIO TRES']) assert.ok(r.texto.includes(t), t);
+});
+
+async function excelSintetico() {
+  const z = new JSZip();
+  z.file('xl/workbook.xml', '<workbook><sheets><sheet name="Datos" sheetId="1" r:id="rId1"/><sheet name="Listas" sheetId="2" state="hidden" r:id="rId2"/></sheets></workbook>');
+  z.file('xl/_rels/workbook.xml.rels', '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Target="worksheets/sheet2.xml"/></Relationships>');
+  z.file('xl/sharedStrings.xml', '<sst><si><t>UNO</t></si><si/><si><r><t>TR</t></r><r><t>ES</t></r><rPh sb="0" eb="1"><t>トレス</t></rPh></si></sst>');
+  z.file('xl/styles.xml', '<styleSheet><numFmts><numFmt numFmtId="164" formatCode="dd&quot;/&quot;mmm&quot;/&quot;yyyy"/></numFmts><cellStyleXfs><xf numFmtId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0"/><xf numFmtId="14"/><xf numFmtId="164"/></cellXfs></styleSheet>');
+  z.file('xl/worksheets/sheet1.xml', `<worksheet><sheetData><row r="1">
+    <c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="C1" t="s"><v>2</v></c>
+    <c r="A2" s="1"><v>46023</v></c><c r="B2" s="2"><v>46388</v></c><c r="C2"><v>46023</v></c>
+    <c r="A3" t="b"><v>1</v></c><c r="B3" t="e"><v>#DIV/0!</v></c><c r="C3"><f>SUM(A1:A2)</f></c></row></sheetData></worksheet>`);
+  z.file('xl/worksheets/sheet2.xml', '<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>OCULTA</t></is></c></row></sheetData></worksheet>');
+  return z.generateAsync({ type: 'nodebuffer' });
+}
+
+test('M6 y B4: Excel con <si/> vacío, fechas, booleanos, errores, fórmulas sin valor, fonética y hoja oculta', async () => {
+  const buf = await excelSintetico();
+  const r = await L.analizarArchivo('Calendario de actividades.xlsx', buf.length, async () => buf, anexos, libs);
+  const c = r.hojas[0].celdas;
+  assert.equal(c.A1, 'UNO'); assert.equal(c.B1, undefined, '<si/> vacío no recorre los textos'); assert.equal(c.C1, 'TRES');
+  assert.equal(c.A2, '01/01/2026'); assert.equal(c.B2, '01/01/2027'); assert.equal(c.C2, '46023', 'sin formato de fecha queda como número');
+  assert.equal(c.A3, 'VERDADERO');
+  assert.equal(r.hojas.length, 1); assert.ok(!/OCULTA/.test(r.texto));
+  assert.ok(r.avisos.some(a => /hoja\(s\) oculta\(s\).*Listas/.test(a)));
+  assert.ok(r.avisos.some(a => /1 fórmula\(s\) sin resultado/.test(a)));
+  assert.ok(r.avisos.some(a => /error de fórmula.*Datos!B3/.test(a)));
+  assert.equal(L.esFormatoFecha(0, 'h:mm'), false); assert.equal(L.esFormatoFecha(165, 'mmm-yy'), true);
+});
+
+// PDF mínimo hecho a mano: páginas con texto (o vacías = «escaneadas»)
+function pdfSintetico(paginas) {
+  const objs = ['<< /Type /Catalog /Pages 2 0 R >>', null, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+  const kids = [];
+  for (const txt of paginas) {
+    const flujo = txt ? `BT /F1 12 Tf 50 700 Td (${txt}) Tj ET` : '';
+    objs.push(`<< /Length ${flujo.length} >>\nstream\n${flujo}\nendstream`);
+    objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents ${objs.length} 0 R >>`);
+    kids.push(`${objs.length} 0 R`);
+  }
+  objs[1] = `<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${kids.length} >>`;
+  let out = '%PDF-1.4\n'; const pos = [];
+  objs.forEach((o, i) => { pos.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+  const xref = out.length;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${pos.map(p => String(p).padStart(10, '0') + ' 00000 n \n').join('')}`;
+  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  return Buffer.from(out, 'latin1');
+}
+
+test('A4: PDF mixto = «Leído en parte» con la lista de páginas para OCR', async () => {
+  const texto = 'ORGANIGRAMA DE LA UNIDAD INTERNA DE PROTECCION CIVIL 2027 CON TODOS SUS INTEGRANTES';
+  const buf = pdfSintetico([texto, '', 'Folio 3', '']);
+  const r = await L.analizarArchivo('Organigrama.pdf', buf.length, async () => new Uint8Array(buf).buffer, anexos, libs);
+  assert.equal(r.estado, 'parcial'); assert.deepEqual(r.paginasSinTexto, [2, 3, 4]);
+  assert.match(r.detalle, /3 de 4 págs\. sin texto \(págs\. 2-4\): usa el botón de OCR/);
+  assert.ok(!L.anexosFaltantes([r], anexos).some(a => a.id === 'B'));
+  const todo = pdfSintetico(['Folio 1', 'Folio 2']);
+  const r2 = await L.analizarArchivo('x.pdf', todo.length, async () => new Uint8Array(todo).buffer, anexos, libs);
+  assert.equal(r2.estado, 'escaneado', 'un folio en cada página no lo hace «leído»');
+});
+
+test('M5: OCR limita los pixeles de planos grandes', () => {
+  assert.deepEqual(L.escalaOcr(612, 792), { escala: 300 / 72, reducida: false });   // carta
+  const a0 = L.escalaOcr(2384, 3370);                                                // A0 en puntos
+  assert.equal(a0.reducida, true);
+  assert.ok(Math.abs(2384 * 3370 * a0.escala ** 2 - L.MAX_PIXELES_OCR) < 1);
+});
+
+test('B3: OCR sigue si una página falla, lee solo las páginas pedidas y se puede continuar', async () => {
+  const pdfjsFalso = { getDocument: () => ({ promise: Promise.resolve({ numPages: 5,
+    getPage: async (n) => ({ getViewport: ({ scale }) => ({ width: 612 * scale, height: 792 * scale }),
+      render: () => ({ promise: Promise.resolve() }), cleanup() {}, n }) }), destroy: async () => {} }) };
+  let pagina = 0;
+  const libsFalsas = { pdfjs: { getDocument: (o) => { const t = pdfjsFalso.getDocument(o);
+      return { ...t, promise: t.promise.then(d => ({ ...d, getPage: async (n) => { pagina = n; return d.getPage(n); } })) }; } },
+    Tesseract: { createWorker: async () => ({}), createScheduler: () => ({ addWorker() {}, terminate: async () => {},
+      addJob: async (_, img) => { if (img.n === 3) throw new Error('falla'); return { data: { text: img.n === 2 ? 'ACTA CONSTITUTIVA' : 'texto', confidence: 80 } }; } }) } };
+  const crearCanvas = () => { const n = pagina; return { getContext: () => ({}), convertToBlob: async () => ({ n }) }; };
+  const r = await L.ocrPdf(new ArrayBuffer(8), libsFalsas, { anexos, crearCanvas, hilos: 1, paginas: [2, 3, 4] });
+  assert.deepEqual(r.porPagina.map(p => p.n), [2, 4]); assert.deepEqual(r.paginasFallidas, [3]);
+  const ocr = Object.fromEntries(r.porPagina.map(p => [p.n, p]));
+  const s = L.resumirOcr(ocr, 5, ['uno', '', '', '', 'cinco'], [2, 3, 4]);
+  assert.deepEqual(s.paginasPendientes, [3], 'la página que falló queda para «Continuar OCR»');
+  assert.deepEqual(s.anexosEnPaginas, { B4: [2] });
+  assert.match(s.texto, /\[Página 1\]\nuno[\s\S]*Página 2 · OCR[\s\S]*\[Página 5\]\ncinco/);
+});

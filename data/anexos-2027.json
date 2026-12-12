@@ -1,6 +1,6 @@
 {
   "version": "2027-OOAD-COAH",
-  "nota": "Propuesta v0.2.0: patrones para reconocer cada anexo. Validar con los archivos reales de un PIPC y ajustar aquí, sin tocar el código. El orden importa: se prueba de arriba hacia abajo. v0.7.0: también se usan para buscar anexos dentro de un PIPC completo (párrafo por párrafo).",
+  "nota": "Propuesta v0.2.0: patrones para reconocer cada anexo. Validar con los archivos reales de un PIPC y ajustar aquí, sin tocar el código. El orden importa: se prueba de arriba hacia abajo. v0.7.0: también se usan para buscar anexos dentro de un PIPC completo (párrafo por párrafo). v0.8.0: patrones de nombre sin números sueltos (ej. «412» ya no es croquis); gana el patrón más a la izquierda del nombre.",
   "anexos": [
     {
       "id": "PORTADA",
@@ -17,7 +17,7 @@
       "secciones": [
         "S02"
       ],
-      "nombreArchivo": "carta|corresponsab",
+      "nombreArchivo": "corresponsab",
       "titulo": "CARTA DE CORRESPONSABILIDAD"
     },
     {
@@ -71,7 +71,7 @@
       "secciones": [
         "S08"
       ],
-      "nombreArchivo": "integrantes|\\bc ?0?5\\b",
+      "nombreArchivo": "integrantes de la (?:unidad|uipc)|integrantes (?:de )?(?:la )?uipc|\\bc ?0?5\\b",
       "titulo": "INTEGRANTES DE LA UNIDAD INTERNA"
     },
     {
@@ -102,7 +102,7 @@
         "S14",
         "S15"
       ],
-      "nombreArchivo": "alto riesgo|inmuebles|\\bc ?0?9\\b",
+      "nombreArchivo": "alto riesgo|inmuebles (?:de|que prestan) apoyo|\\bc ?0?9\\b",
       "titulo": "INMUEBLES DE ALTO RIESGO|INMUEBLES QUE PRESTAN APOYO"
     },
     {
@@ -111,7 +111,7 @@
       "secciones": [
         "S16"
       ],
-      "nombreArchivo": "caracteristicas|inventario|\\bc ?1[01]\\b",
+      "nombreArchivo": "caracteristicas|inventarios? del inmueble|\\bc ?1[01]\\b",
       "titulo": "CARACTERISTICAS (E INVENTARIOS )?DEL INMUEBLE"
     },
     {
@@ -120,7 +120,7 @@
       "secciones": [
         "S17"
       ],
-      "nombreArchivo": "croquis|plano|\\b4 ?1 ?\\d\\b",
+      "nombreArchivo": "croquis|\\bplanos?\\b",
       "titulo": "CROQUIS|PLANO DE"
     },
     {
@@ -240,7 +240,7 @@
         "S32",
         "S33"
       ],
-      "nombreArchivo": "procedimiento|alertamiento",
+      "nombreArchivo": "procedimientos? de emergencia|alertamiento",
       "titulo": "PROCEDIMIENTOS? DE EMERGENCIA|PLAN DE ALERTAMIENTO"
     },
     {
@@ -249,7 +249,7 @@
       "secciones": [
         "S34"
       ],
-      "nombreArchivo": "danos",
+      "nombreArchivo": "evaluacion de danos|\\bdanos\\b",
       "titulo": "EVALUACION DE DANOS"
     },
     {
