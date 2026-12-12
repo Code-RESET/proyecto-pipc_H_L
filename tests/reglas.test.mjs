@@ -10,17 +10,22 @@ await env.withSecurityRulesDisabled(async c => {
   await setDoc(doc(db, 'usuarios/nada'), { rol: 'visitante' });
   await setDoc(doc(db, 'usuarios/jefe'), { rol: 'admin' });
   for (const [id, uid, estado] of [['borrar1', 'rev1', 'borrador'], ['borrar2', 'rev1', 'cerrada'], ['borrar3', 'rev2', 'borrador']]) {
-    await setDoc(doc(db, 'evaluaciones/' + id), { evaluadorUid: uid, estado, unidad: { nombreCompleto: 'X' }, resumen: {}, fecha: 'f' });
+    await setDoc(doc(db, 'evaluaciones/' + id), { evaluadorUid: uid, estado, unidad: { nombreCompleto: 'X' }, resumen: { avance: 0, cumplimiento: 0 }, fecha: 'f' });
     for (let i = 1; i <= 462; i++) await setDoc(doc(db, `evaluaciones/${id}/puntos/P${i}`), { humano: { valor: 'SI', observacion: '', uid, fecha: 'f' } });
   }
-  await setDoc(doc(db, 'evaluaciones/abierta'), { evaluadorUid: 'rev1', estado: 'borrador', unidad: { nombreCompleto: 'X' }, resumen: {}, fecha: 'f' });
-  await setDoc(doc(db, 'evaluaciones/cerrada'), { evaluadorUid: 'rev1', estado: 'cerrada', unidad: { nombreCompleto: 'X' }, resumen: {}, fecha: 'f' });
+  await setDoc(doc(db, 'evaluaciones/abierta'), { evaluadorUid: 'rev1', estado: 'borrador', unidad: { nombreCompleto: 'X' }, resumen: { avance: 0, cumplimiento: 0 }, fecha: 'f' });
+  await setDoc(doc(db, 'evaluaciones/cerrada'), { evaluadorUid: 'rev1', estado: 'cerrada', unidad: { nombreCompleto: 'X' }, resumen: { avance: 0, cumplimiento: 0 }, fecha: 'f' });
 });
 const rev1 = env.authenticatedContext('rev1').firestore();
+const rev2 = env.authenticatedContext('rev2').firestore();
 const jefe = env.authenticatedContext('jefe').firestore();
 const sinRol = env.authenticatedContext('nada').firestore();
 const sinCuenta = env.authenticatedContext('fantasma').firestore();
 const anon = env.unauthenticatedContext().firestore();
+// Evaluación nueva tal como la crea la app
+const nueva = (uid, extra = {}) => ({ unidad: { tipo: 'UMF', nombreCompleto: 'UMF 1', clavePresupuestal: '', municipio: 'Torreón', estado: 'Coahuila', turnos: ['MATUTINO'] },
+  catalogoVersion: '2027', evaluadorUid: uid, evaluadorCorreo: uid + '@x.mx', fecha: 'f', actualizado: 'f', estado: 'borrador',
+  resumen: { avance: 0, cumplimiento: 0, si: 0, no: 0, na: 0 }, ...extra });
 const punto = (uid, valor = 'SI') => ({ humano: { valor, observacion: '', uid, fecha: 'f' } });
 let ok = 0, mal = 0;
 async function t(nombre, p) { try { await p; ok++; console.log('✓', nombre); } catch (e) { mal++; console.log('✗', nombre, e.message); } }
@@ -32,11 +37,11 @@ await t('anónimo NO lee evaluaciones', assertFails(getDoc(doc(anon, 'evaluacion
 await t('evaluador lee su usuario', assertSucceeds(getDoc(doc(rev1, 'usuarios/rev1'))));
 await t('evaluador NO lee otro usuario', assertFails(getDoc(doc(rev1, 'usuarios/rev2'))));
 await t('evaluador NO se da rol admin', assertFails(setDoc(doc(rev1, 'usuarios/rev1'), { rol: 'admin' })));
-await t('crear evaluación a su nombre', assertSucceeds(addDoc(collection(rev1, 'evaluaciones'), { evaluadorUid: 'rev1', estado: 'borrador' })));
-await t('NO crear evaluación a nombre de otro', assertFails(addDoc(collection(rev1, 'evaluaciones'), { evaluadorUid: 'rev2', estado: 'borrador' })));
-await t('NO crear evaluación ya cerrada', assertFails(addDoc(collection(rev1, 'evaluaciones'), { evaluadorUid: 'rev1', estado: 'cerrada' })));
+await t('crear evaluación a su nombre', assertSucceeds(addDoc(collection(rev1, 'evaluaciones'), nueva('rev1'))));
+await t('NO crear evaluación a nombre de otro', assertFails(addDoc(collection(rev1, 'evaluaciones'), nueva('rev2'))));
+await t('NO crear evaluación ya cerrada', assertFails(addDoc(collection(rev1, 'evaluaciones'), nueva('rev1', { estado: 'cerrada' }))));
 await t('guardar punto + resumen en lote', assertSucceeds((() => { const b = writeBatch(rev1);
-  b.set(doc(rev1, 'evaluaciones/abierta/puntos/S01.01'), punto('rev1')); b.update(doc(rev1, 'evaluaciones/abierta'), { resumen: { si: 1 }, actualizado: 'f' }); return b.commit(); })()));
+  b.set(doc(rev1, 'evaluaciones/abierta/puntos/S01.01'), punto('rev1')); b.update(doc(rev1, 'evaluaciones/abierta'), { resumen: { si: 1, avance: 0.22, cumplimiento: 100 }, actualizado: 'f' }); return b.commit(); })()));
 await t('NO cambiar la unidad', assertFails(updateDoc(doc(rev1, 'evaluaciones/abierta'), { unidad: { nombreCompleto: 'Y' } })));
 await t('NO cambiar el evaluador', assertFails(updateDoc(doc(rev1, 'evaluaciones/abierta'), { evaluadorUid: 'rev2' })));
 await t('punto «No aplica» (NA)', assertSucceeds(setDoc(doc(rev1, 'evaluaciones/abierta/puntos/S01.03'), punto('rev1', 'NA'))));
@@ -57,9 +62,26 @@ await t('NO cédula con más de 200 respuestas', assertFails(updateDoc(doc(rev1,
 await t('NO calificación en evaluación cerrada', assertFails(updateDoc(doc(rev1, 'evaluaciones/cerrada'), { calificacion: { porcentaje: 99 } })));
 await t('NO editar punto de evaluación cerrada', assertFails(setDoc(doc(rev1, 'evaluaciones/cerrada/puntos/S01.01'), punto('rev1'))));
 await t('NO reabrir evaluación cerrada', assertFails(updateDoc(doc(rev1, 'evaluaciones/cerrada'), { estado: 'borrador' })));
-await t('NO cambiar resumen de evaluación cerrada', assertFails(updateDoc(doc(rev1, 'evaluaciones/cerrada'), { resumen: {} })));
+await t('NO cambiar resumen de evaluación cerrada', assertFails(updateDoc(doc(rev1, 'evaluaciones/cerrada'), { resumen: { avance: 0, cumplimiento: 0 } })));
+// v0.9.0: dueño, forma de los datos y tamaños (hallazgos A1, A2, B2, B3 de la auditoría)
+await t('NO punto en evaluación de otro evaluador', assertFails(setDoc(doc(rev2, 'evaluaciones/abierta/puntos/S01.04'), punto('rev2'))));
+await t('admin SÍ guarda punto en evaluación de otro', assertSucceeds(setDoc(doc(jefe, 'evaluaciones/abierta/puntos/S01.05'), punto('jefe'))));
+await t('NO punto con id inventado', assertFails(setDoc(doc(rev1, 'evaluaciones/abierta/puntos/BASURA'), punto('rev1'))));
+await t('NO punto con campos extra', assertFails(setDoc(doc(rev1, 'evaluaciones/abierta/puntos/S01.06'), { humano: { valor: 'SI', observacion: '', uid: 'rev1', fecha: 'f', extra: 'x' } })));
+await t('NO resumen/calificación de otro evaluador', assertFails(updateDoc(doc(rev2, 'evaluaciones/abierta'), { resumen: { avance: 1, cumplimiento: 1 } })));
+await t('NO resumen con texto', assertFails(updateDoc(doc(rev1, 'evaluaciones/abierta'), { resumen: { avance: 'hola', cumplimiento: 0 } })));
+await t('NO calificación con texto', assertFails(updateDoc(doc(rev1, 'evaluaciones/abierta'), { calificacion: { porcentaje: 'x' } })));
+await t('NO cédula con valores inválidos', assertFails(updateDoc(doc(rev1, 'evaluaciones/abierta'), { cedula: { P: 'TAL VEZ' } })));
+await t('NO cerrar evaluación de otro', assertFails(updateDoc(doc(rev2, 'evaluaciones/abierta'), { estado: 'cerrada', cerradaPor: 'rev2', cerradaFecha: 'f' })));
+await t('NO cerrar a nombre de otro', assertFails(updateDoc(doc(rev1, 'evaluaciones/abierta'), { estado: 'cerrada', cerradaPor: 'rev2', cerradaFecha: 'f' })));
+await t('NO crear con calificación o campos extra', assertFails(addDoc(collection(rev1, 'evaluaciones'), nueva('rev1', { calificacion: { porcentaje: 99.99 } }))));
+await t('NO crear sin unidad', assertFails(addDoc(collection(rev1, 'evaluaciones'), { evaluadorUid: 'rev1', estado: 'borrador', fecha: 'f', resumen: { avance: 0, cumplimiento: 0 } })));
+await t('NO crear sin resumen', assertFails(addDoc(collection(rev1, 'evaluaciones'), (({ resumen, ...x }) => x)(nueva('rev1')))));
+await t('NO crear con nombre de 151 letras', assertFails(addDoc(collection(rev1, 'evaluaciones'), nueva('rev1', { unidad: { nombreCompleto: 'x'.repeat(151) } }))));
+await t('NO error con stack enorme', assertFails(addDoc(collection(sinRol, 'errores'), { uid: 'nada', mensaje: 'x', stack: 'y'.repeat(900000) })));
+await t('NO error con campos extra', assertFails(addDoc(collection(sinRol, 'errores'), { uid: 'nada', mensaje: 'x', foo: 1 })));
 await t('cerrar evaluación abierta', assertSucceeds(updateDoc(doc(rev1, 'evaluaciones/abierta'), { estado: 'cerrada', cerradaPor: 'rev1', cerradaFecha: 'f' })));
-await t('registrar error con sesión', assertSucceeds(addDoc(collection(sinRol, 'errores'), { uid: 'nada', mensaje: 'x' })));
+await t('registrar error con sesión', assertSucceeds(addDoc(collection(sinRol, 'errores'), { uid: 'nada', mensaje: 'x', stack: '', url: 'u', version: '0.9.0', fecha: 'f' })));
 await t('NO registrar error sin sesión', assertFails(addDoc(collection(anon, 'errores'), { uid: 'x', mensaje: 'x' })));
 await t('NO leer errores', assertFails(getDoc(doc(rev1, 'errores/a'))));
 console.log(`\n${ok} pasaron, ${mal} fallaron`);

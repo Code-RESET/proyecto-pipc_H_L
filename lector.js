@@ -1,5 +1,5 @@
 /* =====================================================================
-   Lector de archivos del PIPC · Fase 2 (B-1) · Evaluador PIPC v0.8.0
+   Lector de archivos del PIPC · Fase 2 (B-1) · Evaluador PIPC v0.9.0
    ---------------------------------------------------------------------
    Lee .docx, .xlsx y .pdf DENTRO DEL NAVEGADOR. Ningún archivo se envía
    a internet ni se guarda: el texto vive solo en la memoria de la pestaña.
@@ -183,21 +183,27 @@ export async function leerXlsx(buffer, { JSZip }) {
    menos de 50 letras es un escaneo (foto del papel) aunque traiga un folio o sello.
    - todas así → 'escaneado' · algunas → 'Leído en parte' con OCR solo de esas páginas. */
 export const MIN_LETRAS_PAGINA = 50;
-export async function leerPdf(buffer, { pdfjs }) {
-  // verbosity 0: solo errores. Las fuentes no hacen falta para sacar el texto.
-  const tarea = pdfjs.getDocument({ data: new Uint8Array(buffer), isEvalSupported: false, verbosity: 0 });
-  const doc = await tarea.promise;
+// pdfOpciones: rutas locales de los decodificadores wasm (JPEG2000/JBIG2 de algunos escáneres) y de las fuentes estándar
+export async function leerPdf(buffer, { pdfjs, pdfOpciones = {} }) {
+  // verbosity 0: solo errores.
+  const tarea = pdfjs.getDocument({ data: new Uint8Array(buffer), isEvalSupported: false, verbosity: 0, ...pdfOpciones });
   const paginasTexto = [];
-  for (let i = 1; i <= doc.numPages; i++) {
-    const pagina = await doc.getPage(i);
-    const contenido = await pagina.getTextContent();
-    paginasTexto.push(contenido.items.map(it => it.str + (it.hasEOL ? '\n' : ' ')).join('').trim());
+  let numPages = 0;
+  try {
+    const doc = await tarea.promise;
+    numPages = doc.numPages;
+    for (let i = 1; i <= numPages; i++) {
+      const pagina = await doc.getPage(i);
+      const contenido = await pagina.getTextContent();
+      paginasTexto.push(contenido.items.map(it => it.str + (it.hasEOL ? '\n' : ' ')).join('').trim());
+    }
+  } finally {
+    await tarea.destroy(); // libera memoria aunque el PDF falle a la mitad (dañado o con contraseña)
   }
-  await tarea.destroy(); // libera memoria
   const paginasSinTexto = [];
   paginasTexto.forEach((t, i) => { if (t.replace(/\s/g, '').length < MIN_LETRAS_PAGINA) paginasSinTexto.push(i + 1); });
-  const escaneado = paginasSinTexto.length === doc.numPages;
-  return { texto: paginasTexto.join('\n\n').trim(), paginasTexto, hojas: null, paginas: doc.numPages,
+  const escaneado = paginasSinTexto.length === numPages;
+  return { texto: paginasTexto.join('\n\n').trim(), paginasTexto, hojas: null, paginas: numPages,
            escaneado, paginasSinTexto: escaneado ? [] : paginasSinTexto };
 }
 
@@ -446,9 +452,10 @@ export function escalaOcr(ancho, alto, dpi = 300, maxPixeles = MAX_PIXELES_OCR) 
 
 export async function ocrPdf(buffer, libs, { anexos, rutas, crearCanvas, dpi = 300, hilos = 2, paginas = null,
                                              maxPixeles = MAX_PIXELES_OCR, onProgreso = () => {}, cancelado = () => false }) {
-  const { pdfjs, Tesseract } = libs;
-  const tarea = pdfjs.getDocument({ data: new Uint8Array(buffer), isEvalSupported: false, verbosity: 0 });
-  const doc = await tarea.promise;
+  const { pdfjs, Tesseract, pdfOpciones = {} } = libs;
+  const tarea = pdfjs.getDocument({ data: new Uint8Array(buffer), isEvalSupported: false, verbosity: 0, ...pdfOpciones });
+  let doc;
+  try { doc = await tarea.promise; } catch (err) { await tarea.destroy(); throw err; }
   const total = doc.numPages;
   const pendientes = (paginas || Array.from({ length: total }, (_, i) => i + 1)).filter(n => n >= 1 && n <= total);
   const scheduler = Tesseract.createScheduler();
@@ -457,7 +464,7 @@ export async function ocrPdf(buffer, libs, { anexos, rutas, crearCanvas, dpi = 3
       // oem 1 = solo LSTM (la red neuronal; es el modo más preciso)
       scheduler.addWorker(await Tesseract.createWorker('spa', 1, { ...rutas, gzip: true, cacheMethod: 'none' }));
     }
-    const porPagina = [], paginasFallidas = [], paginasPlano = [];
+    const porPagina = [], paginasFallidas = [], paginasPlano = [], motivosFallo = [];
     const enCurso = new Set();
     let hechas = 0;
     const inicio = Date.now();
@@ -482,23 +489,31 @@ export async function ocrPdf(buffer, libs, { anexos, rutas, crearCanvas, dpi = 3
           : new Promise(ok => canvas.toBlob(ok, 'image/png')));
         canvas.width = canvas.height = 0; // libera memoria
         pagina.cleanup();
-      } catch { paginasFallidas.push(n); avance(); continue; }
+      } catch (err) { paginasFallidas.push(n); motivosFallo.push({ n, motivo: String(err?.message || err) }); avance(); continue; }
       const trabajo = scheduler.addJob('recognize', imagen).then(({ data }) => {
         porPagina.push({ n, texto: data.text, confianza: Math.round(data.confidence),
                          anexoId: anexoPorContenido(data.text, anexos) });
-      }, () => paginasFallidas.push(n)).finally(avance);
+      }, (err) => { paginasFallidas.push(n); motivosFallo.push({ n, motivo: String(err?.message || err) }); }).finally(avance);
       enCurso.add(trabajo); trabajo.finally(() => enCurso.delete(trabajo));
       if (enCurso.size >= hilos * 2) await Promise.race(enCurso); // no acumular cientos de imágenes en memoria
     }
     await Promise.all(enCurso);
     porPagina.sort((x, y) => x.n - y.n);
-    return { porPagina, paginasFallidas: paginasFallidas.sort((x, y) => x - y), paginasPlano, total,
+    return { porPagina, paginasFallidas: paginasFallidas.sort((x, y) => x - y), motivosFallo, paginasPlano, total,
              cancelado: porPagina.length + paginasFallidas.length < pendientes.length,
              segundos: Math.round((Date.now() - inicio) / 1000) };
   } finally {
     await scheduler.terminate();
     await tarea.destroy();
   }
+}
+
+/* Avisos sobre el texto que dio el OCR: los mismos que a un archivo con texto
+   (año, otra unidad y, si no es un PIPC completo, formato vacío o de ejemplo). */
+export function avisosOcr(texto, anexoId, contexto = {}, { completo = false } = {}) {
+  if (!texto) return [];
+  const limpio = texto.replace(/\[Página \d+[^\]]*\]/g, ' ');
+  return [...(completo ? [] : avisosFormato(limpio, anexoId)), ...avisosAnioUnidad({ texto: limpio, anexoId }, contexto)];
 }
 
 /* Junta lo leído por OCR (de una o varias corridas) con el texto que el PDF ya traía.

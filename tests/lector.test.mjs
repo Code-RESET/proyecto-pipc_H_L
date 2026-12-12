@@ -294,9 +294,26 @@ test('B3: OCR sigue si una página falla, lee solo las páginas pedidas y se pue
   const crearCanvas = () => { const n = pagina; return { getContext: () => ({}), convertToBlob: async () => ({ n }) }; };
   const r = await L.ocrPdf(new ArrayBuffer(8), libsFalsas, { anexos, crearCanvas, hilos: 1, paginas: [2, 3, 4] });
   assert.deepEqual(r.porPagina.map(p => p.n), [2, 4]); assert.deepEqual(r.paginasFallidas, [3]);
+  assert.deepEqual(r.motivosFallo, [{ n: 3, motivo: 'falla' }], 'v0.9.0: el motivo de la falla no se pierde');
   const ocr = Object.fromEntries(r.porPagina.map(p => [p.n, p]));
   const s = L.resumirOcr(ocr, 5, ['uno', '', '', '', 'cinco'], [2, 3, 4]);
   assert.deepEqual(s.paginasPendientes, [3], 'la página que falló queda para «Continuar OCR»');
   assert.deepEqual(s.anexosEnPaginas, { B4: [2] });
   assert.match(s.texto, /\[Página 1\]\nuno[\s\S]*Página 2 · OCR[\s\S]*\[Página 5\]\ncinco/);
+});
+
+test('v0.9.0 M5: leerPdf libera el documento aunque una página falle', async () => {
+  let liberado = false;
+  const pdfjsFalso = { getDocument: () => ({ promise: Promise.resolve({ numPages: 2,
+    getPage: async (n) => { if (n === 2) throw new Error('página dañada'); return { getTextContent: async () => ({ items: [] }) }; } }),
+    destroy: async () => { liberado = true; } }) };
+  await assert.rejects(L.leerPdf(new ArrayBuffer(8), { pdfjs: pdfjsFalso }), /página dañada/);
+  assert.equal(liberado, true);
+});
+
+test('v0.9.0 B9: el texto del OCR pasa por los avisos de año y de formato', () => {
+  const t = '[Página 1 · OCR · confianza 80 %]\nPROGRAMA INTERNO DE PROTECCION CIVIL 2026 UMF 23 ' + 'texto '.repeat(80);
+  const a = L.avisosOcr(t, 'B', { anio: 2027, unidad: 'UMF 23' });
+  assert.ok(a.some(x => /2027/.test(x)), 'avisa que no es 2027: ' + JSON.stringify(a));
+  assert.deepEqual(L.avisosOcr('', 'B', { anio: 2027 }), []);
 });
