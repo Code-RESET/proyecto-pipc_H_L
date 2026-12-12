@@ -2,7 +2,7 @@
 
 PWA de un solo `index.html` (HTML/JS sin build) para evaluar Programas Internos de Protección Civil contra la lista de cotejo del OOAD Coahuila (462 puntos, 41 secciones).
 
-**Versión:** 0.2.0 · Fase A (lista de cotejo digital) + Fase 2 (lectura local de archivos). Sin inteligencia artificial: ningún documento del PIPC sale de la computadora del evaluador.
+**Versión:** 0.9.0 · Fase A (lista de cotejo digital), Fase 2 (lectura local de archivos y OCR) y calificación con la Cédula 2027. Los cambios de cada versión están en `CHANGELOG.md`. Sin inteligencia artificial: ningún documento del PIPC sale de la computadora del evaluador.
 
 > Herramienta de apoyo. El dictamen lo emite y firma el Jefe de Oficina de Protección Civil.
 
@@ -14,11 +14,12 @@ PWA de un solo `index.html` (HTML/JS sin build) para evaluar Programas Internos 
 | `data/catalogo-2027.json` | La lista de cotejo. Si el OOAD la cambia, solo se cambia este archivo |
 | `tools/build_catalog.py` | Genera el catálogo a partir del Apéndice A de la especificación |
 | `firestore.rules` | Reglas de seguridad de Firestore |
-| `tests/reglas.test.mjs` | 24 pruebas de las reglas en el emulador |
+| `tests/reglas.test.mjs` | 49 pruebas de las reglas en el emulador |
+| `calificacion.js`, `data/cedula-2027.json` | Calificación con las fórmulas de la Cédula de Evaluación 2027 (`tests/calificacion.test.mjs`, 8 pruebas) |
 | `lector.js` | Lee .docx, .xlsx y .pdf en el navegador y reconoce el anexo |
 | `data/anexos-2027.json` | Cómo reconocer cada anexo (por nombre de archivo y por título). Ajustable sin tocar código |
-| `vendor/` | JSZip 3.10.2, pdf.js 6.5.438 (legacy) y Tesseract.js 7.0.0 con modelo de español, con sus licencias. Se incluyen para no depender de un CDN |
-| `tests/lector.test.mjs` | 12 pruebas del lector con archivos ficticios de `tests/archivos-prueba/` |
+| `vendor/` | Firebase JS SDK 13.5.0 (app, auth, firestore), JSZip 3.10.2, pdf.js 6.5.438 (con wasm y fuentes) y Tesseract.js 7.0.0 con modelo de español, con sus licencias. Se incluyen para no depender de un CDN |
+| `tests/lector.test.mjs` | 29 pruebas del lector con archivos ficticios de `tests/archivos-prueba/` |
 | `sw.js`, `manifest.json`, `icons/` | Lo que la hace PWA (instalable y abre sin internet) |
 
 ## Probar sin Firebase (modo demo)
@@ -37,6 +38,7 @@ python3 -m http.server 8000   # o Live Server de VS Code
 3. Firestore Database → crea la base.
 4. Publica las reglas: pega `firestore.rules` en Firestore → Reglas, o usa `firebase deploy --only firestore:rules`.
 5. Por cada evaluador crea el documento `usuarios/{UID}` con el campo `rol` = `evaluador` o `admin`. El UID está en Authentication.
+   Un evaluador ve todas las evaluaciones, pero solo modifica, califica y cierra **las suyas**; el admin, cualquiera.
 6. Configuración del proyecto → tu app web → copia `apiKey`, `authDomain`, `projectId` y `appId` en `firebaseConfig` dentro de `index.html`.
 7. Authentication → Configuración → Dominios autorizados: agrega tu dominio de GitHub Pages.
 
@@ -46,9 +48,10 @@ Requiere Node y Java.
 
 ```bash
 cd tests
-npm install
-npm run test:reglas   # debe decir: 24 pasaron, 0 fallaron
-npm run test:lector   # debe decir: pass 12, fail 0
+npm ci --legacy-peer-deps
+npm run test:reglas        # debe decir: 49 pasaron, 0 fallaron
+npm run test:lector        # debe decir: pass 29, fail 0
+npm run test:calificacion  # debe decir: pass 8, fail 0
 ```
 
 ## Privacidad de los archivos
@@ -59,9 +62,16 @@ La pantalla «Cargar archivos» lee los documentos **dentro del navegador**. No 
 
 ```
 usuarios/{uid}                 rol: "evaluador" | "admin"   (solo desde consola)
-evaluaciones/{id}                unidad{nombreCompleto, clavePresupuestal, municipio, estado, turnos[]},
+evaluaciones/{id}              unidad{tipo, nombreCompleto, clavePresupuestal, municipio, estado, turnos[]},
                                catalogoVersion, evaluadorUid, evaluadorCorreo, fecha, actualizado,
-                               estado: "borrador" | "cerrada", resumen{total, si, no, pendientes, avance, cumplimiento}
-evaluaciones/{id}/puntos/{S##.##} humano{valor: "SI"|"NO"|null, observacion, uid, fecha}
+                               estado: "borrador" | "cerrada", cerradaPor, cerradaFecha,
+                               resumen{total, si, no, na, aplicables, pendientes, avance, cumplimiento},
+                               cedula{indicador: "C"|"N"|"NA"}, autorizacionLocal{aplica, cumple},
+                               calificacion{porcentaje, resultado, estatus, bloqueado, completa, version}
+evaluaciones/{id}/puntos/{S##.##} humano{valor: "SI"|"NO"|"NA"|null, observacion, uid, fecha}
 errores/{auto}                 mensaje, stack, url, version, uid, fecha
 ```
+
+## Al publicar una versión nueva
+
+Cambia el número en los 3 lugares: `VERSION` en `index.html`, `CACHE` en `sw.js` y la cabecera de `lector.js` (y la de `firestore.rules` si cambian las reglas). Agrega la entrada en `CHANGELOG.md`.

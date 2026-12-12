@@ -1,5 +1,5 @@
 rules_version = '2';
-// Reglas de seguridad de Firestore · Evaluador PIPC v0.7.0
+// Reglas de seguridad de Firestore · Evaluador PIPC v0.9.0
 // Pruébalas PRIMERO en un proyecto de prueba (emulador o Rules Playground).
 service cloud.firestore {
   match /databases/{db}/documents {
@@ -27,48 +27,94 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Dueño de la evaluación o admin: solo ellos la modifican (otro evaluador solo la ve).
+    function esDuenoOAdmin(ev) {
+      return isAdmin() || (isEvaluador() && ev.evaluadorUid == request.auth.uid);
+    }
+    function textoCorto(x, max) { return x is string && x.size() <= max; }
+    // Forma mínima de la unidad, para que un documento mal hecho no rompa la lista de todos.
+    function unidadValida(u) {
+      return u is map
+        && u.keys().hasOnly(['tipo', 'nombreCompleto', 'clavePresupuestal', 'municipio', 'estado', 'turnos'])
+        && textoCorto(u.nombreCompleto, 150) && u.nombreCompleto.size() > 0
+        && textoCorto(u.get('tipo', ''), 30) && textoCorto(u.get('clavePresupuestal', ''), 30)
+        && textoCorto(u.get('municipio', ''), 80) && textoCorto(u.get('estado', ''), 40)
+        && u.get('turnos', []) is list && u.get('turnos', []).size() <= 4;
+    }
+    function resumenValido(r) {
+      return r is map && r.avance is number && r.cumplimiento is number
+        && r.avance >= 0 && r.avance <= 100 && r.cumplimiento >= 0 && r.cumplimiento <= 100;
+    }
+
     match /evaluaciones/{id} {
       allow read: if isEvaluador();
 
-      // Crear: solo a tu nombre, en borrador.
+      // Crear: solo a tu nombre, en borrador, con estos campos y nada más.
       allow create: if isEvaluador()
+        && request.resource.data.keys().hasOnly(['unidad', 'catalogoVersion', 'evaluadorUid', 'evaluadorCorreo',
+                                                 'fecha', 'actualizado', 'estado', 'resumen'])
         && request.resource.data.evaluadorUid == request.auth.uid
-        && request.resource.data.estado == 'borrador';
+        && request.resource.data.estado == 'borrador'
+        && unidadValida(request.resource.data.unidad)
+        && resumenValido(request.resource.data.resumen)
+        && textoCorto(request.resource.data.fecha, 40)
+        && textoCorto(request.resource.data.get('actualizado', ''), 40)
+        && textoCorto(request.resource.data.get('catalogoVersion', ''), 40)
+        && textoCorto(request.resource.data.get('evaluadorCorreo', ''), 200);
 
-      // Modificar: solo si NO está cerrada, y solo estos campos.
+      // Modificar: solo el dueño o el admin, solo si NO está cerrada, y solo estos campos.
       // Así nadie puede cambiar la unidad, el evaluador, la fecha ni reabrir una evaluación.
-      allow update: if isEvaluador()
+      allow update: if esDuenoOAdmin(resource.data)
         && resource.data.estado != 'cerrada'
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['resumen', 'actualizado', 'estado', 'cerradaPor', 'cerradaFecha',
                        'cedula', 'autorizacionLocal', 'calificacion'])
-        // Cédula 2027: 160 indicadores como máximo (se deja margen)
-        && (!('cedula' in request.resource.data) || (request.resource.data.cedula is map && request.resource.data.cedula.size() <= 200))
-        && request.resource.data.estado in ['borrador', 'cerrada'];
+        && request.resource.data.estado in ['borrador', 'cerrada']
+        && textoCorto(request.resource.data.get('actualizado', ''), 40)
+        && (!('resumen' in request.resource.data.diff(resource.data).affectedKeys()) || resumenValido(request.resource.data.resumen))
+        // Cerrar: queda a nombre de quien cierra, con fecha
+        && (request.resource.data.estado != 'cerrada'
+            || (request.resource.data.cerradaPor == request.auth.uid && textoCorto(request.resource.data.cerradaFecha, 40)))
+        // Cédula 2027: 160 indicadores (se deja margen) y solo Cumple / No cumple / No aplica
+        && (!('cedula' in request.resource.data) || (request.resource.data.cedula is map
+             && request.resource.data.cedula.size() <= 200
+             && request.resource.data.cedula.values().hasOnly(['C', 'N', 'NA'])))
+        && (!('autorizacionLocal' in request.resource.data) || request.resource.data.autorizacionLocal is map)
+        && (!('calificacion' in request.resource.data) || (request.resource.data.calificacion is map
+             && request.resource.data.calificacion.porcentaje is number
+             && request.resource.data.calificacion.porcentaje >= 0
+             && request.resource.data.calificacion.porcentaje <= 100));
 
       // Una evaluación cerrada es evidencia: solo el admin la puede borrar.
       allow delete: if puedeBorrar(resource.data);
 
       match /puntos/{p} {
         allow read: if isEvaluador();
-        allow write: if isEvaluador()
+        allow write: if p.matches('S[0-9]{2}[.][0-9]{2}')
+          && esDuenoOAdmin(get(/databases/$(db)/documents/evaluaciones/$(id)).data)
           && get(/databases/$(db)/documents/evaluaciones/$(id)).data.estado != 'cerrada'
           && request.resource.data.keys().hasOnly(['humano'])
+          && request.resource.data.humano.keys().hasOnly(['valor', 'observacion', 'uid', 'fecha'])
           && request.resource.data.humano.uid == request.auth.uid
           && request.resource.data.humano.valor in ['SI', 'NO', 'NA', null]
           && request.resource.data.humano.observacion is string
-          && request.resource.data.humano.observacion.size() <= 500;
+          && request.resource.data.humano.observacion.size() <= 500
+          && textoCorto(request.resource.data.humano.fecha, 40);
         // Los puntos se borran junto con su evaluación (en el mismo lote).
         allow delete: if puedeBorrar(get(/databases/$(db)/documents/evaluaciones/$(id)).data);
       }
     }
 
-    // Aviso de errores silenciosos: cualquiera con sesión puede registrar; nadie lee desde la app.
+    // Aviso de errores silenciosos: cualquiera con sesión puede registrar (tamaño limitado); nadie lee desde la app.
     match /errores/{e} {
       allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['mensaje', 'stack', 'url', 'version', 'uid', 'fecha'])
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.mensaje is string
-        && request.resource.data.mensaje.size() <= 500;
+        && textoCorto(request.resource.data.mensaje, 500)
+        && textoCorto(request.resource.data.get('stack', ''), 2000)
+        && textoCorto(request.resource.data.get('url', ''), 300)
+        && textoCorto(request.resource.data.get('version', ''), 20)
+        && textoCorto(request.resource.data.get('fecha', ''), 40);
       allow read, update, delete: if false;
     }
   }

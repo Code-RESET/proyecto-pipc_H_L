@@ -1,5 +1,31 @@
 # Cambios
 
+## 0.9.0 · Auditoría completa de la v0.8.0
+**Reglas de Firestore (publicar primero en el proyecto de PRUEBA):**
+- **Solo el dueño o el admin modifican una evaluación (A1).** Antes cualquier evaluador podía contestar puntos, calificar y cerrar evaluaciones de otro. Ahora otro evaluador la ve en «solo lectura». Al cerrar, `cerradaPor` debe ser quien cierra.
+- **Forma de los datos (A2, B3):** al crear se aceptan solo los campos de la app, con unidad y resumen válidos; `resumen` y `calificacion.porcentaje` deben ser números entre 0 y 100; la cédula solo acepta Cumple/No cumple/No aplica; los puntos deben tener id `S##.##` y solo `valor, observacion, uid, fecha`.
+- **Colección `errores` con tamaño limitado (B2)** (stack ≤ 2,000, url ≤ 300, solo los campos del aviso).
+
+**App:**
+- **Cerrar evaluación espera los guardados pendientes (A3):** primero se termina de guardar la última respuesta y la última observación (y la cédula); si alguna falló no se cierra y se dice cuál. Botón desactivado mientras cierra y error explicado.
+- **Doble clic en «Crear evaluación» ya no crea dos (M1)**; si falla, se avisa.
+- **Firebase sin CDN (M2):** el SDK 13.5.0 se copió a `vendor/firebase-13.5.0/`. La app con Firebase ya abre sin internet después de la primera carga.
+- **Errores silenciosos (M3):** se avisan fallas de IndexedDB (modo privado, espacio lleno), del modo sin conexión, de la lectura del rol (antes se quedaba en «Cargando…») y el motivo de cada página que el OCR no pudo leer. El inicio de sesión distingue contraseña incorrecta, demasiados intentos y sin internet.
+- **Resumen corregido al abrir (M4):** si el avance guardado no coincide con los puntos, se actualiza; al cerrar se guarda el resumen final.
+- **PDF dañado ya no deja memoria ocupada (M5).**
+- **Al salir se olvida lo leído y se detiene el OCR (M6)**, para que otro evaluador en la misma computadora no vea los documentos del anterior.
+- **Accesibilidad (M7):** la carga de archivos funciona con teclado; etiquetas en el formulario, en las observaciones y en la lista de anexos; los botones SÍ/NO/No aplica/Cumple dicen si están marcados (`aria-pressed`).
+- **pdf.js con decodificadores locales (M8):** se incluyen `wasm/` (JPEG2000, JBIG2) y `standard_fonts/` para que las páginas de algunos escáneres no salgan en blanco en el OCR.
+- **Pantallas lentas ya no se encimen (M9):** si cambias de pantalla mientras otra carga, la vieja no se dibuja.
+- **Lista de evaluaciones:** avance con 1 decimal (ya no «100 %» con 461 de 462) y «Cumplimiento —» si no hay SÍ ni NO (B1). La calificación se calcula de las respuestas de la cédula, no del número guardado. Una evaluación con datos dañados ya no rompe la lista de todos.
+- **Service worker (B4):** no guarda respuestas con error y sin internet abre la app guardada.
+- **IndexedDB (B5):** reintenta si falló al abrir y detecta el espacio lleno.
+- **OCR (B9):** el texto que da el OCR pasa por los mismos avisos de año, otra unidad y formato de ejemplo.
+- **Borrado a medias (B11)** se explica y se puede repetir.
+- Datos de los JSON escapados en pantalla (B10). README actualizado (B6).
+- Pruebas: 49 de reglas (16 nuevas), 29 del lector (2 nuevas), 8 de calificación.
+- **Sin cambiar (necesitan decisión):** indicadores 19 y 20 de la cédula con peso 0 (confirmar contra la hoja oficial) y evaluación sin ningún turno marcado.
+
 ## 0.8.0 · Resto de las fallas de la auditoría (A2–A6, M1, M4–M7, B2–B7)
 - **Nombre del archivo (A6):** sin números sueltos («UMF 412» ya no es croquis); gana el patrón más a la izquierda del nombre. «Carta responsiva», «lavado de manos» e «inventario de medicamentos» ya no se toman como anexos.
 - **Nombre contra contenido (A6):** si no coinciden, aviso «Revisar: el nombre dice X, el contenido dice Y».

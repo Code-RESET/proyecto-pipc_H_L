@@ -48,6 +48,8 @@
   /* Carga de archivos (Fase 2) */
   .zona{border:2px dashed #9FB3AC;border-radius:12px;background:#FAFAF7;padding:28px;text-align:center;cursor:pointer}
   .zona.encima{background:#E8F0EC;border-color:var(--verde)}
+  .zona:focus-within{outline:3px solid var(--verde);outline-offset:2px}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
   .est{font-size:12px;font-weight:700;padding:3px 9px;border-radius:12px;white-space:nowrap}
   .est.leido{background:#DDF0E5;color:#1E6B47} .est.escaneado,.est.imagen,.est.parcial{background:#FBEFCF;color:#7A5600}
   .aviso{color:#8A4B00;display:block;margin-top:2px} button.mini{padding:2px 8px;font-size:12px;margin-top:4px}
@@ -81,7 +83,7 @@
 /* =====================================================================
    Evaluador PIPC · Fase A (lista de cotejo digital)
    ===================================================================== */
-const VERSION = '0.8.0';
+const VERSION = '0.9.0';
 import * as Lector from './lector.js';
 import * as Calif from './calificacion.js';
 
@@ -121,6 +123,9 @@ function avisarError(mensaje, detalle) {
   store?.registrarError({ mensaje: String(mensaje).slice(0, 500), stack: String(detalle?.stack || '').slice(0, 2000),
     url: location.href.slice(0, 300), version: VERSION }).catch(() => {});
 }
+// Para fallas que se repetirían en cada pantalla (p. ej. IndexedDB en modo privado): se avisa una sola vez.
+const avisados = new Set();
+function avisarUnaVez(clave, mensaje, detalle) { if (avisados.has(clave)) return; avisados.add(clave); avisarError(mensaje, detalle); }
 window.addEventListener('error', e => avisarError(e.message, e.error));
 window.addEventListener('unhandledrejection', e => avisarError(e.reason?.message || String(e.reason), e.reason));
 
@@ -174,7 +179,8 @@ function crearStoreDemo() {
 }
 
 async function crearStoreFirebase() {
-  const base = `https://www.gstatic.com/firebasejs/${FIREBASE_VER}/`;
+  // Copia local del SDK (vendor/): sin CDN, y la app abre sin internet después de la primera carga.
+  const base = `./vendor/firebase-${FIREBASE_VER}/`;
   const { initializeApp } = await import(base + 'firebase-app.js');
   const A = await import(base + 'firebase-auth.js');
   const F = await import(base + 'firebase-firestore.js');
@@ -186,8 +192,14 @@ async function crearStoreFirebase() {
       A.onAuthStateChanged(auth, async (u) => {
         if (!u) return cb(null);
         // El rol se lee de usuarios/{uid}. Ese documento solo se crea desde la consola de Firebase.
-        const snap = await F.getDoc(F.doc(db, 'usuarios', u.uid));
-        cb({ uid: u.uid, correo: u.email, rol: snap.exists() ? snap.data().rol : null });
+        try {
+          const snap = await F.getDoc(F.doc(db, 'usuarios', u.uid));
+          cb({ uid: u.uid, correo: u.email, rol: snap.exists() ? snap.data().rol : null });
+        } catch (err) {
+          // Sin esto la pantalla se quedaba en «Cargando…»
+          avisarError('No se pudo leer tu rol (¿sin internet?): ' + err.message, err);
+          cb({ uid: u.uid, correo: u.email, rol: null, errorRol: err.message });
+        }
       });
     },
     entrar: (correo, pass) => A.signInWithEmailAndPassword(auth, correo, pass),
@@ -225,7 +237,11 @@ async function crearStoreFirebase() {
         const b = F.writeBatch(db);
         puntos.slice(i, i + 450).forEach(d => b.delete(d.ref));
         if (i + 450 >= puntos.length) b.delete(F.doc(db, 'evaluaciones', id));
-        await b.commit();
+        try { await b.commit(); }
+        catch (err) {
+          if (i > 0) err.message = 'borrado a medias (vuelve a pulsar «Borrar»; es seguro repetirlo): ' + err.message;
+          throw err;
+        }
       }
     },
     cerrarEvaluacion: (id, uid) => F.updateDoc(F.doc(db, 'evaluaciones', id), { estado: 'cerrada', cerradaPor: uid, cerradaFecha: hoy() }),
@@ -284,10 +300,18 @@ function calcularResumen(puntos, turnos = []) {
 let usuario = null;
 const app = $('#app');
 
+// M9: cada cambio de pantalla tiene un número. Una pantalla que tardó (red lenta) y ya no es
+// la actual no dibuja nada: así no aparece la evaluación A con la dirección de la B.
+let turnoRuta = 0;
+const vigente = (t) => t === turnoRuta;
+
 async function router() {
+  turnoRuta++;
   if (!usuario) return pantallaLogin();
   if (!['evaluador', 'admin'].includes(usuario.rol)) {
-    app.innerHTML = `<div class="card"><h1>Sin permisos</h1><p>Tu cuenta (${esc(usuario.correo)}) no tiene rol de evaluador. Pide al administrador que te dé de alta.</p></div>`;
+    app.innerHTML = usuario.errorRol
+      ? `<div class="card"><h1>No se pudo comprobar tu cuenta</h1><p>${esc(usuario.errorRol)}</p><p>Revisa tu conexión y recarga la página.</p></div>`
+      : `<div class="card"><h1>Sin permisos</h1><p>Tu cuenta (${esc(usuario.correo)}) no tiene rol de evaluador. Pide al administrador que te dé de alta.</p></div>`;
     return;
   }
   const [, ruta, id] = location.hash.split('/');
@@ -299,6 +323,16 @@ async function router() {
   return pantallaInicio();
 }
 
+// Mensajes claros para los errores de inicio de sesión de Firebase
+function mensajeLogin(err) {
+  const c = err?.code || '';
+  if (['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found', 'auth/invalid-email'].includes(c)) return 'revisa correo y contraseña.';
+  if (c === 'auth/too-many-requests') return 'demasiados intentos. Espera unos minutos y vuelve a intentar.';
+  if (c === 'auth/network-request-failed') return 'no hay conexión a internet.';
+  if (c === 'auth/user-disabled') return 'la cuenta está desactivada. Habla con el administrador.';
+  return (err?.message || 'error desconocido') + (c ? ' (' + c + ')' : '');
+}
+
 function pantallaLogin() {
   app.innerHTML = `<div class="card" style="max-width:420px;margin:40px auto">
     <h1>Iniciar sesión</h1><p class="sub">Usa tu correo de evaluador.</p>
@@ -307,8 +341,10 @@ function pantallaLogin() {
     <p id="msg" style="color:var(--mal)"></p><button class="prim">Entrar</button></form></div>`;
   $('#f').onsubmit = async (e) => {
     e.preventDefault();
+    const btn = e.submitter; if (btn) btn.disabled = true;
     try { await store.entrar($('#correo').value.trim(), $('#pass').value); }
-    catch (err) { $('#msg').textContent = 'No se pudo entrar: revisa correo y contraseña.'; console.warn(err); }
+    catch (err) { $('#msg').textContent = 'No se pudo entrar: ' + mensajeLogin(err); console.warn(err); }
+    finally { if (btn) btn.disabled = false; }
   };
 }
 
@@ -328,21 +364,44 @@ const nombreTipo = (t) => (TIPOS_UNIDAD.find(x => x[0] === t) || [, 'Sin tipo'])
 const siglaTipo = (t) => t ? nombreTipo(t).split(' · ')[0] : 'Sin tipo';
 let filtroTipo = ''; // '' = todas
 
+// La calificación se vuelve a calcular con las respuestas de la cédula (no se confía en el número guardado).
+function calificacionDe(r) {
+  if (!r.cedula) return null;
+  return Calif.calificar(cedula, r.cedula, r.autorizacionLocal || { aplica: false, cumple: null });
+}
+const num = (x) => (Number.isFinite(Number(x)) ? Number(x) : 0);
+
+// Una fila de la lista. Si un documento viene mal formado, solo esa fila sale con aviso: la lista sigue.
+function filaEvaluacion(r) {
+  try {
+    const u = r.unidad || {}, res = r.resumen || {};
+    const avance = num(res.avance), contestadosSN = num(res.si) + num(res.no);
+    const k = calificacionDe(r);
+    return `<tr>
+      <td><b>${esc(u.nombreCompleto || '(sin nombre)')}</b><br><small><span class="pill">${esc(siglaTipo(u.tipo))}</span> ${esc(u.municipio)}</small></td>
+      <td>${fechaMx(r.fecha)}</td>
+      <td style="width:240px"><div class="barra"><i style="width:${Math.min(100, avance)}%"></i></div>
+        <small>Avance ${avance.toFixed(1)} % · ${contestadosSN
+          ? `Cumplimiento ${num(res.cumplimiento).toFixed(2)} %${avance < 100 ? ' de lo contestado' : ''}` : 'Cumplimiento —'}</small></td>
+      <td>${k ? `<b>${k.porcentaje.toFixed(2)} %</b><br><small>${esc(k.estatus)}${k.completa ? '' : ' · incompleta'}</small>` : '<small>Sin calificar</small>'}</td>
+      <td><span class="pill ${r.estado === 'cerrada' ? 'cerrada' : 'borrador'}">${r.estado === 'cerrada' ? 'Cerrada' : 'En curso'}</span></td>
+      <td style="white-space:nowrap"><a class="btn" href="#/rev/${esc(r.id)}">Abrir</a>
+        ${puedeBorrar(r) ? `<span data-borrar="${esc(r.id)}"><button class="btn mal" data-paso="1">Borrar</button></span>` : ''}</td></tr>`;
+  } catch (err) {
+    avisarUnaVez('fila-' + r.id, 'La evaluación ' + r.id + ' tiene datos dañados: ' + err.message, err);
+    return `<tr><td colspan="6"><small class="aviso">⚠️ Evaluación ${esc(r.id)} con datos dañados.</small> <a class="btn" href="#/rev/${esc(r.id)}">Abrir</a></td></tr>`;
+  }
+}
+
 async function pantallaInicio() {
+  const t = turnoRuta;
   const todas = await store.listarEvaluaciones();
-  const clave = (r) => r.unidad.tipo || '__sin'; // evaluaciones viejas no tienen tipo
+  if (!vigente(t)) return;
+  const clave = (r) => r.unidad?.tipo || '__sin'; // evaluaciones viejas no tienen tipo
   const presentes = [...new Set(todas.map(clave))];
   if (filtroTipo && !presentes.includes(filtroTipo)) filtroTipo = '';
   const revs = filtroTipo === '' ? todas : todas.filter(r => clave(r) === filtroTipo);
-  const filas = revs.map(r => `<tr>
-      <td><b>${esc(r.unidad.nombreCompleto)}</b><br><small><span class="pill">${esc(siglaTipo(r.unidad.tipo))}</span> ${esc(r.unidad.municipio)}</small></td>
-      <td>${fechaMx(r.fecha)}</td>
-      <td style="width:240px"><div class="barra"><i style="width:${Number(r.resumen.avance)}%"></i></div>
-        <small>Avance ${Number(r.resumen.avance).toFixed(0)} % · Cumplimiento ${Number(r.resumen.cumplimiento).toFixed(2)} %${Number(r.resumen.avance) < 100 ? ' de lo contestado' : ''}</small></td>
-      <td>${r.calificacion ? `<b>${r.calificacion.porcentaje.toFixed(2)} %</b><br><small>${esc(r.calificacion.estatus)}${r.calificacion.completa ? '' : ' · incompleta'}</small>` : '<small>Sin calificar</small>'}</td>
-      <td><span class="pill ${r.estado}">${r.estado === 'cerrada' ? 'Cerrada' : 'En curso'}</span></td>
-      <td style="white-space:nowrap"><a class="btn" href="#/rev/${esc(r.id)}">Abrir</a>
-        ${puedeBorrar(r) ? `<span data-borrar="${esc(r.id)}"><button class="btn mal" data-paso="1">Borrar</button></span>` : ''}</td></tr>`).join('');
+  const filas = revs.map(filaEvaluacion).join('');
   app.innerHTML = `<div class="fila" style="justify-content:space-between;margin-bottom:16px">
       <div><h1>Evaluaciones</h1><p class="sub">Lista de cotejo ${esc(catalogo.version)} · ${totalPuntos} puntos en ${catalogo.secciones.length} secciones</p></div>
       <a class="btn prim" href="#/nueva">+ Nueva evaluación</a></div>
@@ -360,13 +419,17 @@ async function pantallaInicio() {
     const b = e.target.closest('[data-borrar] button'); if (!b) return;
     const caja = b.parentElement, id = caja.dataset.borrar, r = revs.find(x => x.id === id);
     if (b.dataset.paso === '1') {
-      caja.innerHTML = `<small>¿Borrar ${esc(r.unidad.nombreCompleto)}${r.estado === 'cerrada' ? ' (CERRADA)' : ''}? No se puede deshacer.</small>
+      caja.innerHTML = `<small>¿Borrar ${esc(r.unidad?.nombreCompleto || id)}${r.estado === 'cerrada' ? ' (CERRADA)' : ''}? No se puede deshacer.</small>
         <button class="btn mal" data-paso="2">Sí, borrar</button><button class="btn" data-paso="0">No</button>`;
     } else if (b.dataset.paso === '0') {
       caja.innerHTML = '<button class="btn mal" data-paso="1">Borrar</button>';
     } else {
       caja.innerHTML = '<small>Borrando…</small>';
-      try { await store.borrarEvaluacion(id); delete lecturas[id]; LecturasLocales.borrar(id).catch(() => {}); pantallaInicio(); }
+      try {
+        await store.borrarEvaluacion(id); delete lecturas[id];
+        LecturasLocales.borrar(id).catch(err => avisarUnaVez('idb-borrar', 'La evaluación se borró, pero no la lista de anexos guardada en este navegador: ' + err.message, err));
+        if (location.hash === '' || location.hash === '#/') pantallaInicio(); // solo si sigues en Inicio
+      }
       catch (err) { avisarError('No se borró la evaluación: ' + err.message, err); caja.innerHTML = '<button class="btn mal" data-paso="1">Borrar</button>'; }
     }
   };
@@ -376,47 +439,64 @@ async function pantallaInicio() {
 function puedeBorrar(r) {
   return usuario.rol === 'admin' || (r.estado !== 'cerrada' && r.evaluadorUid === usuario.uid);
 }
+// Mismo criterio que firestore.rules: modifica el dueño o el admin. Otro evaluador solo la ve.
+function puedeEditar(r) {
+  return usuario.rol === 'admin' || r.evaluadorUid === usuario.uid;
+}
 
 function pantallaNueva() {
   app.innerHTML = `<div class="card" style="max-width:640px">
     <h1>Nueva evaluación</h1><p class="sub">Datos de la unidad. Escribe el nombre completo, sin abreviar.</p>
     <form id="f">
-      <label>Tipo de unidad</label>
+      <label for="tipo">Tipo de unidad</label>
       <select id="tipo" required><option value="">— Elige el tipo —</option>
         ${TIPOS_UNIDAD.map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join('')}</select>
-      <label>Nombre completo de la unidad</label><input id="nombre" required maxlength="150">
-      <label>Clave presupuestal</label><input id="clave" maxlength="30">
-      <label>Municipio</label><input id="municipio" required maxlength="80">
-      <label>Turnos con personal</label>
+      <label for="nombre">Nombre completo de la unidad</label><input id="nombre" required maxlength="150">
+      <label for="clave">Clave presupuestal</label><input id="clave" maxlength="30">
+      <label for="municipio">Municipio</label><input id="municipio" required maxlength="80">
+      <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600;margin-top:12px">Turnos con personal</legend>
       ${['MATUTINO', 'VESPERTINO', 'NOCTURNO', 'JORNADA ACUMULADA'].map(t =>
-        `<label style="font-weight:400;display:flex;gap:8px;align-items:center"><input type="checkbox" name="turno" value="${t}" style="width:auto">${t}</label>`).join('')}
-      <p style="margin-top:20px"><button class="prim">Crear evaluación</button> <a class="btn" href="#/">Cancelar</a></p>
+        `<label style="font-weight:400;display:flex;gap:8px;align-items:center"><input type="checkbox" name="turno" value="${t}" style="width:auto">${t}</label>`).join('')}</fieldset>
+      <p style="margin-top:20px"><button class="prim" id="crear">Crear evaluación</button> <a class="btn" href="#/">Cancelar</a></p>
     </form></div>`;
   $('#f').onsubmit = async (e) => {
     e.preventDefault();
+    const btn = $('#crear');
+    if (btn.disabled) return; // M1: doble clic = una sola evaluación
+    btn.disabled = true; btn.textContent = 'Creando…';
     const turnos = [...document.querySelectorAll('input[name=turno]:checked')].map(c => c.value);
-    const id = await store.crearEvaluacion({
-      unidad: { tipo: $('#tipo').value, nombreCompleto: $('#nombre').value.trim(), clavePresupuestal: $('#clave').value.trim(),
-                municipio: $('#municipio').value.trim(), estado: 'Coahuila', turnos },
-      catalogoVersion: catalogo.version, evaluadorUid: usuario.uid, evaluadorCorreo: usuario.correo,
-      fecha: hoy(), actualizado: hoy(), estado: 'borrador', resumen: calcularResumen({}, turnos)
-    });
-    location.hash = '#/rev/' + id;
+    try {
+      const id = await store.crearEvaluacion({
+        unidad: { tipo: $('#tipo').value, nombreCompleto: $('#nombre').value.trim(), clavePresupuestal: $('#clave').value.trim(),
+                  municipio: $('#municipio').value.trim(), estado: 'Coahuila', turnos },
+        catalogoVersion: catalogo.version, evaluadorUid: usuario.uid, evaluadorCorreo: usuario.correo || '',
+        fecha: hoy(), actualizado: hoy(), estado: 'borrador', resumen: calcularResumen({}, turnos)
+      });
+      location.hash = '#/rev/' + id;
+    } catch (err) {
+      avisarError('No se creó la evaluación: ' + err.message, err);
+      btn.disabled = false; btn.textContent = 'Crear evaluación';
+    }
   };
 }
 
 async function pantallaEvaluacion(id) {
+  const t = turnoRuta;
   const rev = await store.obtenerEvaluacion(id);
+  if (!vigente(t)) return;
   if (!rev) { app.innerHTML = '<div class="card">No se encontró la evaluación.</div>'; return; }
   if (rev.catalogoVersion !== catalogo.version) avisarError('Esta evaluación se hizo con otra versión del catálogo (' + rev.catalogoVersion + ').');
   const puntos = await store.obtenerPuntos(id);
+  if (!vigente(t)) return;
   const cerrada = rev.estado === 'cerrada';
-  const turnos = rev.unidad.turnos || [];
+  const ajena = !puedeEditar(rev);       // de otro evaluador: solo lectura
+  const soloLectura = cerrada || ajena;
+  const turnos = rev.unidad?.turnos || [];
 
   app.innerHTML = `<div class="fila" style="justify-content:space-between;flex-wrap:wrap">
       <div><h1>${esc(rev.unidad.nombreCompleto)}</h1><p class="sub">${esc(nombreTipo(rev.unidad.tipo))}</p><p class="sub" id="resumen"></p></div>
       <div class="fila"><a class="btn" href="#/">Inicio</a><a class="btn" href="#/carga/${esc(id)}">Cargar archivos</a><a class="btn prim" href="#/ced/${esc(id)}">Calificación</a><a class="btn" href="#/rep/${esc(id)}">Reporte</a>
-      ${cerrada ? '<span class="pill cerrada">Cerrada: solo lectura</span>' : '<button id="cerrar" class="prim">Cerrar evaluación</button>'}</div></div>
+      ${cerrada ? '<span class="pill cerrada">Cerrada: solo lectura</span>' : ajena ? '<span class="pill borrador">De otro evaluador: solo lectura</span>' : '<button id="cerrar" class="prim">Cerrar evaluación</button>'}</div></div>
     <details class="notas"><summary><b>Notas del evaluador OOAD (${catalogo.notasGeneralesOOAD.length})</b></summary>
       <ul>${catalogo.notasGeneralesOOAD.map(n => `<li>${esc(n)}</li>`).join('')}</ul></details>
     <div id="secciones"></div>`;
@@ -425,20 +505,20 @@ async function pantallaEvaluacion(id) {
   for (const sec of catalogo.secciones) {
     const d = document.createElement('details'); d.className = 'sec';
     const sinTurno = seccionSinTurno(sec, turnos);
-    const dis = cerrada || sinTurno ? 'disabled' : '';
-    d.innerHTML = `<summary><span class="t">${esc(sec.id)} · ${esc(sec.titulo)}</span><span class="n" data-sec="${sec.id}"></span></summary>` +
+    const dis = soloLectura || sinTurno ? 'disabled' : '';
+    d.innerHTML = `<summary><span class="t">${esc(sec.id)} · ${esc(sec.titulo)}</span><span class="n" data-sec="${esc(sec.id)}"></span></summary>` +
       (sinTurno ? `<p class="sub" style="padding:0 16px">No aplica: la unidad no tiene este turno (se toma de los turnos capturados al crear la evaluación).</p>`
-        : cerrada ? '' : `<p style="padding:0 16px"><button class="sn" data-secna="${sec.id}">Toda la sección no aplica</button> <small class="sub">Marca «No aplica» en los puntos que estén sin contestar.</small></p>`) +
+        : soloLectura ? '' : `<p style="padding:0 16px"><button class="sn" data-secna="${esc(sec.id)}">Toda la sección no aplica</button> <small class="sub">Marca «No aplica» en los puntos que estén sin contestar.</small></p>`) +
       sec.items.map(it => {
         const h = puntos[it.id]?.humano || {};
         const v = valorDe(puntos, sec, it, turnos);
-        return `<div class="item" data-item="${it.id}">
-          <div class="txt"><span class="id">${it.id}</span>${esc(it.texto)}</div>
+        return `<div class="item" data-item="${esc(it.id)}">
+          <div class="txt"><span class="id">${esc(it.id)}</span>${esc(it.texto)}</div>
           ${it.notas.length ? `<div class="notas">${it.notas.map(esc).join('<br>')}</div>` : ''}
-          <div class="fila"><button class="sn si ${v === 'SI' ? 'on' : ''}" data-v="SI" ${dis}>SÍ</button>
-          <button class="sn no ${v === 'NO' ? 'on' : ''}" data-v="NO" ${dis}>NO</button>
-          <button class="sn na ${v === 'NA' ? 'on' : ''}" data-v="NA" ${dis}>No aplica</button>
-          <input class="obs" maxlength="500" placeholder="Observación (sin nombres, matrículas ni teléfonos)" value="${esc(h.observacion)}" ${cerrada ? 'disabled' : ''}></div></div>`;
+          <div class="fila" role="group" aria-label="Respuesta del punto ${esc(it.id)}"><button class="sn si ${v === 'SI' ? 'on' : ''}" data-v="SI" aria-pressed="${v === 'SI'}" ${dis}>SÍ</button>
+          <button class="sn no ${v === 'NO' ? 'on' : ''}" data-v="NO" aria-pressed="${v === 'NO'}" ${dis}>NO</button>
+          <button class="sn na ${v === 'NA' ? 'on' : ''}" data-v="NA" aria-pressed="${v === 'NA'}" ${dis}>No aplica</button>
+          <input class="obs" maxlength="500" aria-label="Observación del punto ${esc(it.id)}" placeholder="Observación (sin nombres, matrículas ni teléfonos)" value="${esc(h.observacion)}" ${soloLectura ? 'disabled' : ''}></div></div>`;
       }).join('');
     cont.appendChild(d);
   }
@@ -460,9 +540,12 @@ async function pantallaEvaluacion(id) {
   // Con clics rápidos puede haber varios guardados del mismo punto en camino: solo el ÚLTIMO
   // decide, y si falla se vuelve al último valor que sí se guardó (no al de hace un clic).
   const confirmado = { ...puntos };      // lo que la base ya tiene
+  const enCamino = new Set();            // guardados que aún no terminan (para «Cerrar evaluación»)
+  const fallidos = new Set();            // puntos cuyo último guardado falló (se quitan al guardarse bien)
+  const seguir = (promesa) => { enCamino.add(promesa); promesa.finally(() => enCamino.delete(promesa)); return promesa; };
   const ultimo = {};                     // número del último guardado pedido por punto
   const marcar = (itemId) => document.querySelector(`[data-item="${itemId}"]`)?.querySelectorAll('.sn')
-    .forEach(x => x.classList.toggle('on', x.dataset.v === (puntos[itemId]?.humano?.valor ?? null)));
+    .forEach(x => { const on = x.dataset.v === (puntos[itemId]?.humano?.valor ?? null); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
   async function guardar(itemId, cambio) {
     const previo = puntos[itemId]?.humano || { valor: null, observacion: '' };
     puntos[itemId] = { humano: { ...previo, ...cambio, uid: usuario.uid, fecha: hoy() } };
@@ -470,8 +553,9 @@ async function pantallaEvaluacion(id) {
     const valor = puntos[itemId];
     marcar(itemId);
     const resumen = pintarResumen();
-    try { await store.guardarPunto(id, itemId, valor.humano, resumen); confirmado[itemId] = valor; }
+    try { await seguir(store.guardarPunto(id, itemId, valor.humano, resumen)); confirmado[itemId] = valor; if (ultimo[itemId] === n) fallidos.delete(itemId); }
     catch (err) {
+      if (ultimo[itemId] === n) fallidos.add(itemId);
       if (ultimo[itemId] === n) {
         if (confirmado[itemId]) puntos[itemId] = confirmado[itemId]; else delete puntos[itemId];
         marcar(itemId); pintarResumen();
@@ -493,9 +577,9 @@ async function pantallaEvaluacion(id) {
       for (const i of pend) puntos[i] = { humano: { ...(puntos[i]?.humano || { observacion: '' }), valor: 'NA', uid: usuario.uid, fecha: hoy() } };
       const resumen = pintarResumen();
       try {
-        await store.guardarPuntos(id, Object.fromEntries(pend.map(i => [i, puntos[i].humano])), resumen);
-        for (const i of pend) confirmado[i] = puntos[i];
-        for (const i of pend) document.querySelector(`[data-item="${i}"]`).querySelectorAll('.sn').forEach(x => x.classList.toggle('on', x.dataset.v === 'NA'));
+        await seguir(store.guardarPuntos(id, Object.fromEntries(pend.map(i => [i, puntos[i].humano])), resumen));
+        for (const i of pend) { confirmado[i] = puntos[i]; fallidos.delete(i); }
+        for (const i of pend) marcar(i);
       } catch (err) {
         for (const i of pend) { if (antes[i]) puntos[i] = antes[i]; else delete puntos[i]; }
         pintarResumen(); avisarError('No se guardó la sección ' + sec.id + ': ' + err.message, err);
@@ -512,20 +596,51 @@ async function pantallaEvaluacion(id) {
     guardar(e.target.closest('.item').dataset.item, { observacion: e.target.value.trim() });
   });
 
-  $('#cerrar')?.addEventListener('click', async () => {
-    const r = calcularResumen(puntos, turnos);
-    const aviso = r.pendientes ? `Quedan ${r.pendientes} puntos sin contestar. ` : '';
-    if (!confirm(aviso + 'Una evaluación cerrada ya no se puede modificar. ¿Cerrar?')) return;
-    await store.cerrarEvaluacion(id, usuario.uid);
-    router();
+  $('#cerrar')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    // La observación se guarda en «change», que se dispara justo al pulsar este botón: se espera a que termine
+    if (document.activeElement?.classList?.contains('obs')) document.activeElement.blur();
+    btn.disabled = true; btn.textContent = 'Guardando pendientes…';
+    try {
+      await esperarGuardados(enCamino); // A3: no cerrar antes de que llegue el último punto
+      await colaCedula.get(id);         // ni la última respuesta de la cédula
+      if (fallidos.size) throw new Error(`no se guardaron los puntos ${[...fallidos].join(', ')} (ver aviso rojo). Vuelve a marcarlos antes de cerrar.`);
+      const r = calcularResumen(puntos, turnos);
+      const aviso = r.pendientes ? `Quedan ${r.pendientes} puntos sin contestar. ` : '';
+      if (!confirm(aviso + 'Una evaluación cerrada ya no se puede modificar. ¿Cerrar?')) { btn.disabled = false; btn.textContent = 'Cerrar evaluación'; return; }
+      btn.textContent = 'Cerrando…';
+      await store.guardarPuntos(id, {}, r);        // resumen final, igual a los puntos
+      await store.cerrarEvaluacion(id, usuario.uid);
+      router();
+    } catch (err) {
+      avisarError('No se cerró la evaluación: ' + err.message, err);
+      btn.disabled = false; btn.textContent = 'Cerrar evaluación';
+    }
   });
+
+  // M4: el resumen guardado (el que ve la lista de Inicio) se corrige si no coincide con los puntos
+  if (!soloLectura) {
+    const real = calcularResumen(puntos, turnos), g = rev.resumen || {};
+    if (['si', 'no', 'na', 'avance', 'cumplimiento'].some(k => g[k] !== real[k]))
+      seguir(store.guardarPuntos(id, {}, real)).catch(err => avisarError('No se pudo actualizar el resumen: ' + err.message, err));
+  }
 }
 
+// Espera a que terminen todos los guardados en camino (también los que se agreguen mientras tanto)
+async function esperarGuardados(enCamino) {
+  while (enCamino.size) await Promise.allSettled([...enCamino]);
+}
+// Cola de guardado de la cédula por evaluación: «Cerrar» la espera aunque se cambie de pantalla
+const colaCedula = new Map(); // evaluacionId -> promesa (nunca rechaza; los errores ya se avisaron)
+
 async function pantallaReporte(id) {
+  const t = turnoRuta;
   const rev = await store.obtenerEvaluacion(id);
+  if (!vigente(t)) return;
   if (!rev) { app.innerHTML = '<div class="card">No se encontró la evaluación.</div>'; return; }
   const puntos = await store.obtenerPuntos(id);
-  const turnos = rev.unidad.turnos || [];
+  if (!vigente(t)) return;
+  const turnos = rev.unidad?.turnos || [];
   const r = calcularResumen(puntos, turnos);
   const filas = catalogo.secciones.map(sec =>
     `<tr class="s"><td colspan="5">${esc(sec.id)} · ${esc(sec.titulo)}${seccionSinTurno(sec, turnos) ? ' · NO APLICA (sin este turno)' : ''}</td></tr>` +
@@ -535,7 +650,7 @@ async function pantallaReporte(id) {
       return `<tr><td>${esc(it.texto)}</td><td class="c">${v === 'SI' ? 'X' : ''}</td><td class="c">${v === 'NO' ? 'X' : ''}</td><td class="c">${v === 'NA' ? 'X' : ''}</td><td>${esc(h.observacion)}</td></tr>`;
     }).join('')).join('');
   app.innerHTML = `<div class="no-print fila" style="margin-bottom:16px"><a class="btn" href="#/rev/${esc(id)}">Volver</a>
-      <button class="prim" onclick="window.print()">Imprimir / Guardar PDF</button>
+      <button class="prim" id="imprimir">Imprimir / Guardar PDF</button>
       ${rev.estado !== 'cerrada' ? '<span class="pill borrador">Borrador: la evaluación aún no está cerrada</span>' : ''}</div>
     <div class="rep card">
       <h1 style="text-align:center;font-size:18px">LISTA DE COTEJO PIPC 2027 · OOAD COAHUILA</h1>
@@ -547,6 +662,7 @@ async function pantallaReporte(id) {
       <div class="firmas"><div>______________________________<br>Evaluó</div><div>______________________________<br>Jefe de Oficina de Protección Civil</div></div>
       <p class="pie">Herramienta de apoyo. El dictamen lo emite y firma el Jefe de Oficina de Protección Civil. Evaluador PIPC v${VERSION}.</p>
     </div>`;
+  $('#imprimir').onclick = () => window.print();
 }
 
 /* 6b) CALIFICACIÓN CON LA CÉDULA DE EVALUACIÓN 2027
@@ -566,9 +682,11 @@ function bloqueCalificacionReporte(rev) {
 }
 
 async function pantallaCedula(id) {
+  const t = turnoRuta;
   const rev = await store.obtenerEvaluacion(id);
+  if (!vigente(t)) return;
   if (!rev) { app.innerHTML = '<div class="card">No se encontró la evaluación.</div>'; return; }
-  const cerrada = rev.estado === 'cerrada';
+  const cerrada = rev.estado === 'cerrada' || !puedeEditar(rev); // de otro evaluador: solo lectura
   const resp = { ...(rev.cedula || {}) };
   // Si nunca se ha guardado, «aplica» se propone según el tipo de unidad (provisional).
   const aut = { ...(rev.autorizacionLocal || { aplica: Calif.TIPOS_CON_AUTORIZACION.includes(rev.unidad.tipo), cumple: null }) };
@@ -577,7 +695,7 @@ async function pantallaCedula(id) {
   app.innerHTML = `<div class="fila" style="justify-content:space-between;flex-wrap:wrap">
       <div><h1>Calificación · Cédula 2027</h1><p class="sub">${esc(rev.unidad.nombreCompleto)} · ${esc(nombreTipo(rev.unidad.tipo))}</p></div>
       <div class="fila"><a class="btn" href="#/rev/${esc(id)}">Lista de cotejo</a><a class="btn" href="#/rep/${esc(id)}">Reporte</a>
-      ${cerrada ? '<span class="pill cerrada">Cerrada: solo lectura</span>' : ''}</div></div>
+      ${rev.estado === 'cerrada' ? '<span class="pill cerrada">Cerrada: solo lectura</span>' : cerrada ? '<span class="pill borrador">De otro evaluador: solo lectura</span>' : ''}</div></div>
     <div class="card"><div class="cal" id="total"></div><div id="bloq"></div>
       <p class="sub" style="margin-bottom:0">Misma fórmula que la hoja oficial «03_Cédula de Evaluación 2027»: cada indicador que cumple suma su peso (máximo 99.99 %).
       «No aplica» suma solo en los indicadores opcionales (marcados «opc.»); en los obligatorios vale 0.</p></div>
@@ -594,7 +712,7 @@ async function pantallaCedula(id) {
     ${g.indicadores.map((ind, i) => `<div class="item" data-ind="${esc(ind.id)}">
       <div class="txt"><span class="id">${esc(ind.id)}</span>${esc(ind.nombre)} <small class="sub">· peso ${ind.peso.toFixed(2)}${ind.opcional ? ' · opc.' : ''}</small></div>
       ${ind.criterio && ind.criterio !== g.indicadores[i - 1]?.criterio ? `<div class="notas">${esc(ind.criterio)}</div>` : ''}
-      <div class="fila">${['C', 'N', 'NA'].map(v => `<button class="ce ${v} ${resp[ind.id] === v ? 'on' : ''}" data-v="${v}" ${dis}>${ETIQUETA_CE[v]}</button>`).join('')}</div>
+      <div class="fila" role="group" aria-label="Indicador ${esc(ind.id)}">${['C', 'N', 'NA'].map(v => `<button class="ce ${v} ${resp[ind.id] === v ? 'on' : ''}" data-v="${v}" aria-pressed="${resp[ind.id] === v}" ${dis}>${ETIQUETA_CE[v]}</button>`).join('')}</div>
     </div>`).join('')}</details>`).join('');
 
   const pintar = () => {
@@ -612,12 +730,12 @@ async function pantallaCedula(id) {
 
   // Se guarda todo junto (respuestas + calificación) en orden, una escritura tras otra.
   // Si una falla se avisa; el siguiente cambio vuelve a mandar todo.
-  let cola = Promise.resolve();
   const guardarTodo = () => {
     const k = pintar();
     const datos = { cedula: { ...resp }, autorizacionLocal: { ...aut },
       calificacion: { porcentaje: k.porcentaje, resultado: k.resultado, estatus: k.estatus, bloqueado: k.bloqueado, completa: k.completa, version: cedula.version } };
-    cola = cola.then(() => store.guardarCedula(id, datos)).catch(err => avisarError('No se guardó la calificación: ' + err.message, err));
+    colaCedula.set(id, (colaCedula.get(id) || Promise.resolve())
+      .then(() => store.guardarCedula(id, datos)).catch(err => avisarError('No se guardó la calificación: ' + err.message, err)));
   };
   if (cerrada) return;
 
@@ -626,7 +744,7 @@ async function pantallaCedula(id) {
     const caja = b.closest('.item'), ind = caja.dataset.ind;
     resp[ind] = resp[ind] === b.dataset.v ? undefined : b.dataset.v; // segundo clic = desmarcar
     if (!resp[ind]) delete resp[ind];
-    caja.querySelectorAll('.ce').forEach(x => x.classList.toggle('on', x.dataset.v === resp[ind]));
+    caja.querySelectorAll('.ce').forEach(x => { x.classList.toggle('on', x.dataset.v === resp[ind]); x.setAttribute('aria-pressed', x.dataset.v === resp[ind]); });
     guardarTodo();
   });
   $('#autAplica').onchange = (e) => { aut.aplica = e.target.checked; $('#autCumple').style.display = aut.aplica ? '' : 'none'; guardarTodo(); };
@@ -638,7 +756,7 @@ async function pantallaCedula(id) {
   };
   $('#todoC').onclick = () => {
     for (const g of cedula.grupos) for (const ind of g.indicadores) if (!resp[ind.id]) resp[ind.id] = 'C';
-    document.querySelectorAll('#grupos .item').forEach(c => c.querySelectorAll('.ce').forEach(x => x.classList.toggle('on', x.dataset.v === resp[c.dataset.ind])));
+    document.querySelectorAll('#grupos .item').forEach(c => c.querySelectorAll('.ce').forEach(x => { x.classList.toggle('on', x.dataset.v === resp[c.dataset.ind]); x.setAttribute('aria-pressed', x.dataset.v === resp[c.dataset.ind]); }));
     guardarTodo();
   };
 }
@@ -654,17 +772,21 @@ const lecturas = {}; // evaluacionId -> [resultados]
 const LecturasLocales = {
   db: null,
   abrir() {
+    // Si falla al abrir, se olvida la promesa para volver a intentar la próxima vez (B5)
     return this.db ||= new Promise((ok, mal) => {
+      if (typeof indexedDB === 'undefined') return mal(new Error('este navegador no tiene IndexedDB'));
       const r = indexedDB.open('evaluador-pipc', 1);
       r.onupgradeneeded = () => r.result.createObjectStore('lecturas');
       r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error);
-    });
+      r.onblocked = () => mal(new Error('la base local está bloqueada por otra pestaña de la app; ciérrala y recarga'));
+    }).catch(err => { this.db = null; throw err; });
   },
   async op(modo, fn) {
     const db = await this.abrir();
     return new Promise((ok, mal) => {
       const t = db.transaction('lecturas', modo); const r = fn(t.objectStore('lecturas'));
       t.oncomplete = () => ok(r.result); t.onerror = () => mal(t.error);
+      t.onabort = () => mal(t.error || new Error('se canceló (¿espacio lleno?)')); // cuota llena = abort, no error
     });
   },
   leer(id) { return this.op('readonly', s => s.get(id)); },
@@ -689,7 +811,11 @@ async function cargarLibs() {
   });
   const pdfjs = await import('./vendor/pdfjs-6.5.438/pdf.min.mjs');
   pdfjs.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs-6.5.438/pdf.worker.min.mjs';
-  return (libs = { JSZip: window.JSZip, pdfjs });
+  // Decodificadores wasm (JPEG2000/JBIG2, comunes en escáneres) y fuentes estándar, locales.
+  // Sin ellos, esas páginas salían en blanco y el OCR daba texto vacío sin avisar.
+  const raiz = new URL('vendor/pdfjs-6.5.438/', location.href).href;
+  const pdfOpciones = { wasmUrl: raiz + 'wasm/', standardFontDataUrl: raiz + 'standard_fonts/' };
+  return (libs = { JSZip: window.JSZip, pdfjs, pdfOpciones });
 }
 
 /* OCR: Tesseract.js + modelo en español, todo dentro de vendor/ (no se descarga nada de internet) */
@@ -727,17 +853,22 @@ async function cargarAnexos() {
 const ETIQUETA = { ocr: 'Leído con OCR', leido: 'Leído', parcial: 'Leído en parte', escaneado: 'Escaneado', imagen: 'Imagen', no_soportado: 'No soportado', error: 'Error', leyendo: 'Leyendo…' };
 
 async function pantallaCarga(id) {
+  const t = turnoRuta;
   const ev = await store.obtenerEvaluacion(id);
+  if (!vigente(t)) return;
   if (!ev) { app.innerHTML = '<div class="card">No se encontró la evaluación.</div>'; return; }
   await cargarAnexos();
   if (!lecturas[id]) {
     lecturas[id] = [];
     try { (lecturas[id].push(...((await LecturasLocales.leer(id)) || []).map(r => ({ ...r, guardado: true })))); }
-    catch (err) { console.warn('IndexedDB', err); } // sin IndexedDB la app sigue; solo no recuerda lo leído
+    catch (err) { // sin IndexedDB la app sigue; solo no recuerda lo leído, y se avisa
+      avisarUnaVez('idb-leer', 'Este navegador no deja guardar la lista de anexos (¿modo privado?): al cerrar la pestaña se olvida. ' + err.message, err);
+    }
   }
+  if (!vigente(t)) return;
   const lista = lecturas[id];
   lista.gen ||= 0; // cambia con «Quitar todos»: una lectura en curso ya no agrega filas
-  const contexto = { anio: 2027, unidad: ev.unidad.nombreCompleto };
+  const contexto = { anio: 2027, unidad: ev.unidad?.nombreCompleto };
   const enPantalla = () => location.hash === '#/carga/' + id && $('#tabla');
   let mensaje = '';
 
@@ -745,16 +876,17 @@ async function pantallaCarga(id) {
       <div><h1>${esc(ev.unidad.nombreCompleto)} · Cargar archivos</h1>
       <p class="sub">Los archivos se leen en esta computadora. No se envían a internet. En este navegador se recuerda solo la lista de anexos detectados, no el texto.</p></div>
       <div class="fila"><a class="btn" href="#/rev/${esc(id)}">Volver a la evaluación</a><button id="limpiar">Quitar todos</button></div></div>
-    <label class="zona card" id="zona">
-      <b>Arrastra aquí los archivos .docx, .xlsx o .pdf del PIPC</b><br><span class="sub">o haz clic para elegirlos</span>
-      <input type="file" id="archivos" multiple accept=".docx,.xlsx,.xlsm,.pdf,.doc,.xls,.jpg,.jpeg,.png" style="display:none">
+    <label class="zona card" id="zona" for="archivos">
+      <b>Arrastra aquí los archivos .docx, .xlsx o .pdf del PIPC</b><br><span class="sub">o haz clic (o Tab + Enter) para elegirlos</span>
+      <!-- Oculto a la vista pero no al teclado ni al lector de pantalla (antes display:none) -->
+      <input type="file" id="archivos" class="sr-only" multiple accept=".docx,.xlsx,.xlsm,.pdf,.doc,.xls,.jpg,.jpeg,.png">
     </label>
     <p class="sub" id="msg"></p>
     <div class="card" id="tabla"></div>
     <div class="card" id="faltan"></div>`;
 
   const opciones = (sel) => `<option value="">— Elegir anexo —</option>` +
-    anexos.map(a => `<option value="${a.id}" ${a.id === sel ? 'selected' : ''}>${esc(a.nombre)}</option>`).join('');
+    anexos.map(a => `<option value="${esc(a.id)}" ${a.id === sel ? 'selected' : ''}>${esc(a.nombre)}</option>`).join('');
   const minutos = (pags) => Math.max(1, Math.round(pags * SEG_POR_PAGINA / HILOS_OCR / 60));
   // Páginas que faltan por OCR: las escaneadas de un PDF mixto, o todas
   const pendientesOcr = (r) => r.ocr ? Lector.resumirOcr(r.ocr, r.paginas, null, r.ocrObjetivo).paginasPendientes
@@ -770,7 +902,10 @@ async function pantallaCarga(id) {
   }
   const RECONOCIDO = { nombre: 'Reconocido por el nombre', contenido: 'Reconocido por el contenido', manual: 'Elegido a mano', cotejo: 'No es anexo' };
 
-  function guardarLocal() { LecturasLocales.guardar(id, lista).catch(err => console.warn('IndexedDB', err)); }
+  function guardarLocal() {
+    LecturasLocales.guardar(id, lista).catch(err =>
+      avisarUnaVez('idb-guardar', 'No se pudo guardar en este navegador la lista de anexos (se perderá al cerrar la pestaña): ' + err.message, err));
+  }
   function pintar() {
     if (!enPantalla()) return; // otra pantalla abierta (por ejemplo, un OCR que terminó en otra evaluación)
     $('#msg').textContent = mensaje;
@@ -782,7 +917,7 @@ async function pantallaCarga(id) {
           ${r.estado !== 'leyendo' && ocrActivo?.fila !== r ? `<br><button class="mini" data-quitar="${i}">Quitar</button>` : ''}</td>
         <td><span class="est ${r.estado}">${ETIQUETA[r.estado]}</span>${r.detalle ? `<br><small class="det">${esc(r.detalle)}</small>` : '<small class="det"></small>'}
           ${(r.avisos || []).map(a => `<small class="aviso">⚠️ ${esc(a)}</small>`).join('')}</td>
-        <td><select data-i="${i}" ${r.estado === 'leyendo' ? 'disabled' : ''}>${opciones(r.anexoId)}</select>
+        <td><select data-i="${i}" aria-label="Anexo de ${esc(r.nombre)}" ${r.estado === 'leyendo' ? 'disabled' : ''}>${opciones(r.anexoId)}</select>
           <br><small class="sub">${RECONOCIDO[r.por] || (r.estado === 'leyendo' ? '' : '⚠️ No reconocido: elige el anexo')}</small></td>
         <td>${botonOcr(r, i)}
           ${r.anexosEnPaginas && Object.keys(r.anexosEnPaginas).length ? `<details><summary>Anexos dentro del PDF</summary><small>${
@@ -796,7 +931,7 @@ async function pantallaCarga(id) {
       : '<p class="sub">Aún no hay archivos.</p>';
     const faltan = Lector.anexosFaltantes(lista, anexos);
     $('#faltan').innerHTML = `<b>${faltan.length ? `Faltan ${faltan.length} de ${anexos.length} anexos:` : 'Están todos los anexos.'}</b>` +
-      (faltan.length ? `<ul>${faltan.map(a => `<li>${esc(a.nombre)} <small class="sub">(${a.secciones.join(', ')})</small>${
+      (faltan.length ? `<ul>${faltan.map(a => `<li>${esc(a.nombre)} <small class="sub">(${esc(a.secciones.join(', '))})</small>${
         lista.some(r => r.anexosSoloTitulo?.[a.id]) ? ' <small class="sub">· se encontró el título sin texto: revisar a mano</small>' : ''}</li>`).join('')}</ul>` : '') +
       '<p class="sub" style="margin-bottom:0">Solo cuentan archivos que se pudieron abrir. Un .doc antiguo, dañado o con contraseña no prueba que el anexo exista. Los avisos ⚠️ no restan: son para que el evaluador revise.</p>';
   }
@@ -862,7 +997,7 @@ async function pantallaCarga(id) {
       Object.assign(fila, s, { estado: 'ocr',
         detalle: `${s.cancelado ? `Faltan ${s.paginasPendientes.length} de ${fila.ocrObjetivo?.length || s.paginas} págs. · ` : ''}Confianza mediana ${s.confianzaMediana} %` +
           (s.paginasBajaConfianza.length ? ` · baja confianza en págs. ${Lector.rangos(s.paginasBajaConfianza)} (revisar a mano)` : '') +
-          (r.paginasFallidas.length ? ` · no se pudieron leer las págs. ${Lector.rangos(r.paginasFallidas)}` : '') +
+          (r.paginasFallidas.length ? ` · no se pudieron leer las págs. ${Lector.rangos(r.paginasFallidas)} (${r.motivosFallo?.[0]?.motivo || 'sin detalle'})` : '') +
           (fila.paginasPlano.length ? ` · págs. ${Lector.rangos(fila.paginasPlano)} son planos (resolución reducida): revisar a mano` : '') +
           ` · ${Math.max(1, Math.round(r.segundos / 60))} min` });
       if (!fila.anexoId) {
@@ -870,6 +1005,11 @@ async function pantallaCarga(id) {
         const primero = Object.entries(s.anexosEnPaginas).sort((a, b) => a[1][0] - b[1][0])[0];
         if (primero) Object.assign(fila, { anexoId: primero[0], por: 'contenido' });
       }
+      // B9: el texto del OCR pasa por los mismos avisos (año, otra unidad, formato vacío o de ejemplo)
+      fila.avisosLectura ||= fila.avisos || [];
+      const completo = Object.keys(s.anexosEnPaginas).length >= 3;
+      fila.avisos = [...new Set([...fila.avisosLectura, ...Lector.avisosOcr(s.texto, fila.anexoId, contexto, { completo })])];
+      if (r.paginasFallidas.length) console.warn('OCR: páginas fallidas', r.motivosFallo);
     } catch (err) {
       fila.detalle = 'El OCR falló: ' + err.message;
       avisarError(`${fila.nombre}: el OCR falló`, err);
@@ -893,6 +1033,12 @@ try {
   await cargarCedula();
   store = USA_FIREBASE ? await crearStoreFirebase() : crearStoreDemo();
   store.alCambiarUsuario((u) => {
+    // M6: al salir (o cambiar de cuenta) se olvida lo leído en esta pestaña y se detiene el OCR
+    if (!u || u.uid !== usuario?.uid) {
+      for (const k of Object.keys(lecturas)) delete lecturas[k];
+      if (ocrActivo) ocrActivo.cancelar = true;
+      colaCedula.clear();
+    }
     usuario = u;
     $('#usuario').textContent = u ? u.correo : '';
     $('#salir').classList.toggle('oculto', !u);
@@ -900,7 +1046,8 @@ try {
   });
   $('#salir').onclick = () => store.salir();
   window.addEventListener('hashchange', () => router().catch(err => avisarError(err.message, err)));
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(err => console.warn('SW', err));
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js')
+    .catch(err => avisarUnaVez('sw', 'La app no podrá abrir sin internet (no se instaló el modo sin conexión): ' + err.message, err));
 } catch (err) {
   avisarError('La app no pudo iniciar: ' + err.message, err);
   app.innerHTML = '<div class="card">La app no pudo iniciar. Revisa el aviso rojo.</div>';
