@@ -1,5 +1,16 @@
 # Cambios
 
+## 0.10.1 · Formato evaluador solo para Tiendas
+- El botón «Formato evaluador» aparece solo en evaluaciones de tipo **Tienda IMSS** (`TIPOS_CON_FORMATO` en `index.html`). Si se abre la dirección en otro tipo, se explica y no se muestra.
+
+## 0.10.0 · Ícono de la app y formato evaluador
+- **Ícono:** el emblema circular IMSS Protección Civil es ahora el ícono de la app instalada (192/512 px, más versión «maskable» con fondo blanco para Android y `apple-touch-icon` para iPhone), el favicon de la pestaña (solo el triángulo, porque a 16–32 px el texto no se lee) y aparece dentro de la app en el encabezado, en la pantalla de inicio de sesión y en el formato impreso.
+- **Formato evaluador (nueva pantalla «Formato evaluador»):** «Seguimiento de asesoría y evaluación del PIPC», misma distribución que la hoja de Excel entregada (39 filas, firmas del Presidente de la UIPC, evaluador, Administrador y testigo). Se llena solo con la Calificación (Cédula 2027):
+  - Puntos cumplidos = indicadores con «Cumple» del grupo · Nivel de cumplimiento = nivel del grupo · Porcentaje general = lo que aporta el grupo a la calificación · Resultado = estatus regional (Crítico/Semicrítico/Operable/Avanzado) del nivel.
+  - Total, nivel general y «Encontrándose en estado» salen de la calificación. Si falta la autorización de la autoridad local, el total es 0 y se explica.
+  - **Imprimir / Guardar PDF** en una hoja carta y **Descargar Excel**: llena la plantilla original (`data/formato-evaluacion-2027.xlsx`) sin cambiar su formato; las sumas siguen siendo fórmulas.
+- Pruebas: 5 nuevas del formato (`npm run test:formato`).
+
 ## 0.9.1 · Cumplimiento antes de contestar
 - Si aún no hay puntos con SÍ o NO, se muestra «Cumplimiento: —» en lugar de «0.00 %» (en la evaluación y en el reporte).
 - Los «No aplica» automáticos se explican: «16 no aplican (16 por los turnos que la unidad no tiene)». Salen de las secciones S09–S12 (8 puntos cada una) de los turnos que NO se marcaron al crear la evaluación.

@@ -6,14 +6,16 @@
 <title>Evaluador PIPC 2027</title>
 <meta name="theme-color" content="#16332D">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/favicon.ico" sizes="48x48">
+<link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
   :root{--verde:#16332D;--fondo:#F4F3EE;--borde:#DDD9CC;--texto:#2A3432;--suave:#5A6662;
         --ok:#2F7D5B;--mal:#B23A26;--aviso:#FFF6CC}
   *{box-sizing:border-box}
   body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--fondo);color:var(--texto)}
   header{background:var(--verde);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-  header b{font-size:18px} header .sp{flex:1} header button{background:transparent;color:#fff;border:1px solid #fff8}
+  header .logo{width:40px;height:40px;flex:none} header b{font-size:18px} header .sp{flex:1} header button{background:transparent;color:#fff;border:1px solid #fff8}
   main{max-width:1100px;margin:0 auto;padding:20px}
   h1{font-size:24px;margin:0 0 4px;color:var(--verde)} .sub{color:var(--suave);margin:0 0 16px}
   button,.btn{font:inherit;font-weight:600;padding:8px 14px;border-radius:8px;border:1px solid var(--verde);background:#fff;color:var(--verde);cursor:pointer;text-decoration:none;display:inline-block}
@@ -62,9 +64,25 @@
   .rep .c{text-align:center;width:36px} .rep tr.s td{background:#EEE;font-weight:700}
   .firmas{display:flex;justify-content:space-around;margin-top:48px;text-align:center;font-size:12px}
   .pie{font-size:11px;color:#444;margin-top:24px}
+  /* Formato evaluador (misma distribución que la hoja de Excel) */
+  .fmt{display:grid;grid-template-columns:1fr 190px;gap:10px;font-size:11px;color:#000}
+  .fmt .enc{display:flex;align-items:center;gap:10px;text-align:center} .fmt .enc img{width:64px;height:64px}
+  .fmt .enc div{flex:1} .fmt .enc b{font-size:13px}
+  .fmt table{font-size:10.5px} .fmt th,.fmt td{border:1px solid #444;padding:2px 4px;vertical-align:middle}
+  .fmt th{background:#7AA32F;text-align:center} .fmt td.n{text-align:center;width:42px} .fmt td.d{text-align:center;width:62px}
+  .fmt tr.t td{background:#3A3A3A;color:#fff;font-weight:700} .fmt tr.p td.n,.fmt tr.p td:nth-child(2){background:#3A3A3A;color:#fff}
+  .fmt tr.p td.d{background:#D9D9D9} .fmt tr.tot td{background:#3A3A3A;color:#fff;font-weight:700}
+  .fmt td.Crítico{background:#F4B4B4;color:#9C0006;font-weight:700} .fmt td.Semicrítico{background:#FFE699}
+  .fmt .gen td{font-size:12px} .fmt .gen b{font-size:14px}
+  .fmt .fir{border:1px solid #444;display:flex;flex-direction:column} .fmt .fir h4{margin:0;background:#BFBFBF;padding:3px;text-align:center;font-size:10px}
+  .fmt .fir .esp{flex:1;min-height:150px} .fmt .fir p{margin:0;border-top:1px solid #444;padding:2px 4px}
   @media print{
     @page{size:letter;margin:12mm}
     header,#modo,.no-print{display:none!important}
+    .fmt{font-size:8.5px;grid-template-columns:1fr 140px;gap:6px} .fmt table{font-size:8.5px} .fmt th,.fmt td{padding:1px 3px}
+    .fmt .enc img{width:48px;height:48px} .fmt .enc b{font-size:11px} .fmt .gen td{font-size:10px} .fmt .fir .esp{min-height:110px}
+    .card:has(.fmt){border:0;padding:0;margin:0} .fmt p{margin:6px 0}
+    .fmt th,.fmt tr.t td,.fmt tr.p td,.fmt tr.tot td,.fmt td.Crítico,.fmt td.Semicrítico,.fmt .fir h4{-webkit-print-color-adjust:exact;print-color-adjust:exact}
     body{background:#fff} main{max-width:none;padding:0}
     .rep tr{page-break-inside:avoid} .rep thead{display:table-header-group}
   }
@@ -74,6 +92,7 @@
 <div id="errores" class="banner" role="alert"></div>
 <div id="modo" class="banner">MODO DEMO LOCAL: Firebase no está configurado. Los datos se guardan solo en este navegador. No usar con PIPC reales.</div>
 <header>
+  <img class="logo" src="icons/emblema-96.png" alt="Emblema IMSS Protección Civil" width="40" height="40">
   <b>Evaluador PIPC 2027</b><span>· OOAD Coahuila</span><span class="sp"></span>
   <span id="usuario"></span><button id="salir" class="oculto">Salir</button>
 </header>
@@ -83,9 +102,10 @@
 /* =====================================================================
    Evaluador PIPC · Fase A (lista de cotejo digital)
    ===================================================================== */
-const VERSION = '0.9.1';
+const VERSION = '0.10.1';
 import * as Lector from './lector.js';
 import * as Calif from './calificacion.js';
+import * as Formato from './formato.js';
 
 /* 1) CONFIGURACIÓN DE FIREBASE
    Pega aquí la configuración de tu proyecto (Consola Firebase > Configuración del proyecto).
@@ -334,6 +354,7 @@ async function router() {
   if (ruta === 'rep') return pantallaReporte(id);
   if (ruta === 'carga') return pantallaCarga(id);
   if (ruta === 'ced') return pantallaCedula(id);
+  if (ruta === 'fmt') return pantallaFormato(id);
   return pantallaInicio();
 }
 
@@ -349,6 +370,7 @@ function mensajeLogin(err) {
 
 function pantallaLogin() {
   app.innerHTML = `<div class="card" style="max-width:420px;margin:40px auto">
+    <img src="icons/emblema-300.png" alt="" width="120" height="120" style="display:block;margin:0 auto 12px">
     <h1>Iniciar sesión</h1><p class="sub">Usa tu correo de evaluador.</p>
     <form id="f"><label>Correo</label><input id="correo" type="email" required autocomplete="username">
     <label>Contraseña</label><input id="pass" type="password" ${USA_FIREBASE ? 'required' : 'placeholder="(no se pide en modo demo)"'} autocomplete="current-password">
@@ -509,7 +531,7 @@ async function pantallaEvaluacion(id) {
 
   app.innerHTML = `<div class="fila" style="justify-content:space-between;flex-wrap:wrap">
       <div><h1>${esc(rev.unidad.nombreCompleto)}</h1><p class="sub">${esc(nombreTipo(rev.unidad.tipo))}</p><p class="sub" id="resumen"></p></div>
-      <div class="fila"><a class="btn" href="#/">Inicio</a><a class="btn" href="#/carga/${esc(id)}">Cargar archivos</a><a class="btn prim" href="#/ced/${esc(id)}">Calificación</a><a class="btn" href="#/rep/${esc(id)}">Reporte</a>
+      <div class="fila"><a class="btn" href="#/">Inicio</a><a class="btn" href="#/carga/${esc(id)}">Cargar archivos</a><a class="btn prim" href="#/ced/${esc(id)}">Calificación</a>${conFormato(rev) ? `<a class="btn" href="#/fmt/${esc(id)}">Formato evaluador</a>` : ''}<a class="btn" href="#/rep/${esc(id)}">Reporte</a>
       ${cerrada ? '<span class="pill cerrada">Cerrada: solo lectura</span>' : ajena ? '<span class="pill borrador">De otro evaluador: solo lectura</span>' : '<button id="cerrar" class="prim">Cerrar evaluación</button>'}</div></div>
     <details class="notas"><summary><b>Notas del evaluador OOAD (${catalogo.notasGeneralesOOAD.length})</b></summary>
       <ul>${catalogo.notasGeneralesOOAD.map(n => `<li>${esc(n)}</li>`).join('')}</ul></details>
@@ -679,6 +701,70 @@ async function pantallaReporte(id) {
   $('#imprimir').onclick = () => window.print();
 }
 
+/* 6a) FORMATO EVALUADOR
+   «Seguimiento de asesoría y evaluación del PIPC»: resumen por indicador de la Cédula 2027.
+   Los números salen de calificacion.js; formato.js arma las filas y llena la plantilla de Excel. */
+// Tipos de unidad que usan este formato (Angel, 12-dic-2026: solo Tiendas). Para agregar otro, pon su clave aquí.
+const TIPOS_CON_FORMATO = ['TIENDA'];
+const conFormato = (ev) => TIPOS_CON_FORMATO.includes(ev?.unidad?.tipo);
+
+async function pantallaFormato(id) {
+  const t = turnoRuta;
+  const rev = await store.obtenerEvaluacion(id);
+  if (!vigente(t)) return;
+  if (!rev) { app.innerHTML = '<div class="card">No se encontró la evaluación.</div>'; return; }
+  if (!conFormato(rev)) { app.innerHTML = `<div class="card">El formato evaluador solo se usa en ${TIPOS_CON_FORMATO.map(nombreTipo).join(', ')}. <a class="btn" href="#/rev/${esc(id)}">Volver</a></div>`; return; }
+  const k = rev.cedula ? Calif.calificar(cedula, rev.cedula, rev.autorizacionLocal || { aplica: false, cumple: null }) : null;
+  const d = Formato.datosFormato(k);
+  const fecha = rev.fecha ? new Date(rev.fecha) : null;
+  const pct = (n, dec) => n === null || n === undefined ? '' : n.toFixed(dec) + '%';
+  const filas = d.filas.map(f => f.titulo
+    ? `<tr class="t"><td class="n">${esc(f.num)}</td><td colspan="5">${esc(f.texto)}</td></tr>`
+    : `<tr class="${f.principal ? 'p' : ''}"><td class="n">${esc(f.num)}</td><td>${esc(f.texto)}</td>
+        <td class="d">${f.vacio ? '' : f.cumplidos + (f.pendientes ? ` <small title="${f.pendientes} sin contestar">*</small>` : '')}</td>
+        <td class="d">${f.vacio ? '' : pct(f.nivel, 0)}</td><td class="d">${f.vacio ? '' : pct(f.porcentaje, 2)}</td>
+        <td class="d ${esc(f.resultado || '')}">${esc(f.resultado || '')}</td></tr>`).join('');
+  const firma = (titulo) => `<div class="fir"><h4>${titulo}</h4><div class="esp"></div><p>Nombre:</p><p>Matrícula:</p></div>`;
+  app.innerHTML = `<div class="no-print fila" style="margin-bottom:16px;flex-wrap:wrap"><a class="btn" href="#/rev/${esc(id)}">Volver</a>
+      <a class="btn" href="#/ced/${esc(id)}">Calificación</a>
+      <button class="prim" id="imprimir">Imprimir / Guardar PDF</button><button id="excel">Descargar Excel</button>
+      ${!k ? '<span class="pill borrador">Sin calificar: llena primero la Calificación</span>' : !k.completa ? `<span class="pill borrador">Calificación incompleta (${k.contestados} de ${k.total}); * = grupo con indicadores sin contestar</span>` : ''}
+      ${rev.estado !== 'cerrada' ? '<span class="pill borrador">Borrador</span>' : ''}</div>
+    <div class="card"><div class="fmt">
+      <div>
+        <div class="enc"><img src="icons/emblema-300.png" alt="Emblema IMSS Protección Civil"><div>
+          <b>Seguimiento de asesoría y evaluación del Programa Interno de Protección Civil</b><br>
+          <span style="font-size:13px"><b>Unidad / Inmueble:</b> ${esc(rev.unidad.nombreCompleto)}</span><br>
+          <b>Fecha de evaluación:</b> ${fecha ? fechaMx(rev.fecha) : '____ / ____ / ________'}<br>
+          <b>Calificación válida a la fecha de la evaluación.</b></div></div>
+        <table style="margin-top:8px"><thead><tr><th>Nº</th><th>Indicador</th><th>Puntos cumplidos</th><th>Nivel de cumplimiento</th><th>Porcentaje general</th><th>Resultado</th></tr></thead>
+        <tbody>${filas}
+          <tr class="tot"><td colspan="2" style="text-align:center">Total</td><td class="d">${k ? d.totalCumplidos : ''}</td><td></td><td class="d">${pct(d.porcentaje, 2)}</td><td></td></tr></tbody></table>
+        <table class="gen" style="margin-top:10px"><tr><td>El Programa Interno de Protección Civil actualmente presenta un nivel de cumplimiento general del:</td><td class="d" style="width:120px"><b>${pct(d.porcentaje, 2)}</b></td></tr>
+          <tr><td>Encontrándose en estado:${d.bloqueado ? ' <small>(total en 0: falta la autorización de la autoridad local de PC)</small>' : ''}</td><td class="d"><b>${esc(d.estado)}</b></td></tr></table>
+        <p>Se requiere reforzar inmediatamente los puntos en estado Crítico y Semicrítico en la tabla del presente listado; así como aplicar las recomendaciones que se indican en la cédula de evaluación que se anexa.</p>
+        <p>Es importante recordar y recalcar que el Programa Interno es un documento dinámico, requiere ser revisado periódicamente para mantenerlo actualizado.</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">${firma('Nombre, firma y matrícula del Presidente de la U.I.P.C.')}${firma('Nombre, firma y matrícula del evaluador')}${firma('Nombre, firma y matrícula del Administrador')}${firma('Nombre, firma y matrícula de testigo')}</div>
+    </div><p class="pie">Evaluador PIPC v${VERSION}. Puntos cumplidos = indicadores de la Cédula 2027 con «Cumple». Resultado = estatus regional del nivel de cumplimiento.</p></div>`;
+  $('#imprimir').onclick = () => window.print();
+  $('#excel').onclick = async (e) => {
+    const b = e.target; b.disabled = true;
+    try {
+      const { JSZip } = await cargarLibs();
+      const r = await fetch('data/formato-evaluacion-2027.xlsx');
+      if (!r.ok) throw new Error('no se encontró la plantilla (' + r.status + ')');
+      const zip = await Formato.llenarExcel(JSZip, await r.arrayBuffer(), d, { unidad: rev.unidad.nombreCompleto, fecha });
+      const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob),
+        download: `Formato evaluacion PIPC - ${rev.unidad.nombreCompleto.replace(/[\\/:*?"<>|]/g, '')}.xlsx` });
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    } catch (err) { avisarError('No se pudo generar el Excel: ' + err.message, err); }
+    finally { b.disabled = false; }
+  };
+}
+
 /* 6b) CALIFICACIÓN CON LA CÉDULA DE EVALUACIÓN 2027
    El cálculo está en calificacion.js (mismas fórmulas que la hoja oficial de Excel).
    Aquí solo se capturan las respuestas y se muestran los resultados. */
@@ -708,7 +794,7 @@ async function pantallaCedula(id) {
 
   app.innerHTML = `<div class="fila" style="justify-content:space-between;flex-wrap:wrap">
       <div><h1>Calificación · Cédula 2027</h1><p class="sub">${esc(rev.unidad.nombreCompleto)} · ${esc(nombreTipo(rev.unidad.tipo))}</p></div>
-      <div class="fila"><a class="btn" href="#/rev/${esc(id)}">Lista de cotejo</a><a class="btn" href="#/rep/${esc(id)}">Reporte</a>
+      <div class="fila"><a class="btn" href="#/rev/${esc(id)}">Lista de cotejo</a>${conFormato(rev) ? `<a class="btn" href="#/fmt/${esc(id)}">Formato evaluador</a>` : ''}<a class="btn" href="#/rep/${esc(id)}">Reporte</a>
       ${rev.estado === 'cerrada' ? '<span class="pill cerrada">Cerrada: solo lectura</span>' : cerrada ? '<span class="pill borrador">De otro evaluador: solo lectura</span>' : ''}</div></div>
     <div class="card"><div class="cal" id="total"></div><div id="bloq"></div>
       <p class="sub" style="margin-bottom:0">Misma fórmula que la hoja oficial «03_Cédula de Evaluación 2027»: cada indicador que cumple suma su peso (máximo 99.99 %).
