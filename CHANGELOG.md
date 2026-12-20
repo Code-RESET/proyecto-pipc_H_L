@@ -1,5 +1,8 @@
 # Cambios
 
+## 0.12.1 · Diagnóstico de «Sin permisos»
+- La pantalla «Sin permisos» muestra el UID de la cuenta, si existe su documento en `usuarios` y el rol exacto que se leyó (entre comillas, para ver espacios). Botón «Copiar mi UID».
+
 ## 0.12.0 · Calificación automática al arrastrar el PIPC y visto bueno del jefe
 - **Calificación automática** (idea de Angel, 20-dic-2026: «solo arrastrar el archivo y que la app me dé la calificación»). En «Cargar archivos», al terminar de leer, la app califica sola los 160 indicadores de la Cédula 2027. **Sin IA y sin internet**: reglas fijas en `data/reglas-auto-2027.json` (se ajustan sin tocar código) y motor en `autocalificacion.js`.
   - Busca cada apartado por su título, separa la plantilla (títulos, etiquetas, instrucciones, renglones repetidos) de lo que capturó la unidad, y revisa: nombres y teléfonos en directorios, datos numéricos en cédulas y metodologías, procedimientos adaptados a la unidad, actividades del calendario 2027, equipos en el programa de mantenimiento, listas de asistencia de cursos y procesos críticos llenados del Anexo P.

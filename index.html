@@ -105,7 +105,7 @@
 /* =====================================================================
    Evaluador PIPC · Fase A (lista de cotejo digital)
    ===================================================================== */
-const VERSION = '0.12.0';
+const VERSION = '0.12.1';
 import * as Lector from './lector.js';
 import * as Calif from './calificacion.js';
 import * as Formato from './formato.js';
@@ -227,7 +227,10 @@ async function crearStoreFirebase() {
         // El rol se lee de usuarios/{uid}. Ese documento solo se crea desde la consola de Firebase.
         try {
           const snap = await F.getDoc(F.doc(db, 'usuarios', u.uid));
-          cb({ uid: u.uid, correo: u.email, rol: snap.exists() ? snap.data().rol : null });
+          // existeDoc y rolLeido solo sirven para explicar «Sin permisos» (diagnóstico)
+          cb({ uid: u.uid, correo: u.email, rol: snap.exists() ? snap.data().rol : null,
+               existeDoc: snap.exists(), rolLeido: snap.exists() ? JSON.stringify(snap.data().rol ?? null) : null,
+               camposDoc: snap.exists() ? JSON.stringify(Object.keys(snap.data())) : null });
         } catch (err) {
           // Sin esto la pantalla se quedaba en «Cargando…»
           avisarError('No se pudo leer tu rol (¿sin internet?): ' + err.message, err);
@@ -368,7 +371,13 @@ async function router() {
   if (!['evaluador', 'admin'].includes(usuario.rol)) {
     app.innerHTML = usuario.errorRol
       ? `<div class="card"><h1>No se pudo comprobar tu cuenta</h1><p>${esc(usuario.errorRol)}</p><p>Revisa tu conexión y recarga la página.</p></div>`
-      : `<div class="card"><h1>Sin permisos</h1><p>Tu cuenta (${esc(usuario.correo)}) no tiene rol de evaluador. Pide al administrador que te dé de alta.</p></div>`;
+      : `<div class="card"><h1>Sin permisos</h1><p>Tu cuenta (${esc(usuario.correo)}) no tiene rol de evaluador. Pide al administrador que te dé de alta.</p>
+         <p class="sub">Para el administrador: en Firestore debe existir <code>usuarios/${esc(usuario.uid)}</code> con el campo <code>rol</code> = <code>"evaluador"</code> o <code>"admin"</code> (minúsculas, sin espacios).<br>
+         ${usuario.existeDoc ? `Se encontró el documento, pero el rol leído es <code>${esc(usuario.rolLeido)}</code> (campos del documento: <code>${esc(usuario.camposDoc)}</code>).` : 'No se encontró ningún documento con este UID.'}</p>
+         <p><button id="copiarUid">Copiar mi UID</button></p></div>`;
+    $('#copiarUid')?.addEventListener('click', () => navigator.clipboard.writeText(usuario.uid)
+      .then(() => { $('#copiarUid').textContent = 'UID copiado'; })
+      .catch(err => avisarError('No se pudo copiar el UID: ' + err.message, err)));
     return;
   }
   const [, ruta, id] = location.hash.split('/');
