@@ -28,6 +28,8 @@
   .barra{height:8px;background:#E6E3D8;border-radius:4px;overflow:hidden} .barra i{display:block;height:100%;background:var(--ok)}
   .pill{font-size:12px;font-weight:700;padding:3px 9px;border-radius:12px;background:#ECEAE1}
   .pill.guia{font-weight:600;margin-left:6px;white-space:nowrap} .pill.guia.si{background:#DDEFD9} .pill.guia.no{background:#F6D9D6} .pill.guia.ambos{background:#FBEFCF}
+  .auto{font-size:13px;margin:6px 0 0;padding:6px 10px;border-radius:6px;background:#EEF2F7} .auto.C{background:#DDEFD9} .auto.N{background:#F6D9D6} .auto.R{background:#FBEFCF}
+  .pill.dict.aceptada{background:#DDEFD9} .pill.dict.rechazada{background:#F6D9D6}
   .pill.cerrada{background:#ddd} .btn.mal{color:var(--mal);border-color:var(--mal)} .pill.borrador{background:#FBEFCF}
   /* Banners: el rojo es el aviso de errores silenciosos */
   .banner{padding:10px 20px;font-weight:600}
@@ -103,11 +105,12 @@
 /* =====================================================================
    Evaluador PIPC · Fase A (lista de cotejo digital)
    ===================================================================== */
-const VERSION = '0.11.0';
+const VERSION = '0.12.0';
 import * as Lector from './lector.js';
 import * as Calif from './calificacion.js';
 import * as Formato from './formato.js';
 import * as Guia from './guia.js';
+import * as Auto from './autocalificacion.js';
 
 /* 1) CONFIGURACIÓN DE FIREBASE
    Pega aquí la configuración de tu proyecto (Consola Firebase > Configuración del proyecto).
@@ -192,6 +195,11 @@ function crearStoreDemo() {
       if (revs[id].estado === 'cerrada') throw new Error('La evaluación está cerrada.');
       Object.assign(revs[id], datos, { actualizado: hoy() }); guardar('evaluaciones', revs);
     },
+    async guardarDictamen(id, dictamen) {
+      const revs = leer('evaluaciones', {});
+      if (revs[id].estado !== 'cerrada') throw new Error('Primero se cierra la evaluación.');
+      Object.assign(revs[id], { dictamen, actualizado: hoy() }); guardar('evaluaciones', revs);
+    },
     async borrarEvaluacion(id) {
       const revs = leer('evaluaciones', {}); delete revs[id]; guardar('evaluaciones', revs);
       localStorage.removeItem('pipc_puntos_' + id);
@@ -251,6 +259,8 @@ async function crearStoreFirebase() {
     },
     // Cédula: respuestas por indicador + autorización local + calificación calculada, en una sola escritura
     guardarCedula: (id, datos) => F.updateDoc(F.doc(db, 'evaluaciones', id), { ...datos, actualizado: hoy() }),
+    // Visto bueno del jefe (solo admin y con la evaluación cerrada; lo exige firestore.rules)
+    guardarDictamen: (id, dictamen) => F.updateDoc(F.doc(db, 'evaluaciones', id), { dictamen, actualizado: hoy() }),
     async borrarEvaluacion(id) {
       // Firestore NO borra las subcolecciones solas: primero los puntos, al final la evaluación.
       // Lotes de 450 (el máximo es 500). La evaluación va en el último lote.
@@ -281,6 +291,14 @@ async function cargarCatalogo() {
   catalogo = await r.json();
   totalPuntos = catalogo.secciones.reduce((suma, s) => suma + s.items.length, 0);
   if (totalPuntos !== catalogo.totalPuntos) throw new Error('El catálogo está incompleto: ' + totalPuntos + ' de ' + catalogo.totalPuntos);
+}
+
+let reglasAuto = null;
+async function cargarReglasAuto() {
+  if (reglasAuto) return reglasAuto;
+  const r = await fetch('data/reglas-auto-2027.json');
+  if (!r.ok) throw new Error('No se pudieron cargar las reglas de la calificación automática (' + r.status + ')');
+  return (reglasAuto = await r.json());
 }
 
 let cedula;
@@ -421,8 +439,10 @@ function filaEvaluacion(r) {
       <td style="width:240px"><div class="barra"><i style="width:${Math.min(100, avance)}%"></i></div>
         <small>Avance ${avance.toFixed(1)} % · ${contestadosSN
           ? `Cumplimiento ${num(res.cumplimiento).toFixed(2)} %${avance < 100 ? ' de lo contestado' : ''}` : 'Cumplimiento —'}</small></td>
-      <td>${k ? `<b>${k.porcentaje.toFixed(2)} %</b><br><small>${esc(k.estatus)}${k.completa ? '' : ' · incompleta'}</small>` : '<small>Sin calificar</small>'}</td>
-      <td><span class="pill ${r.estado === 'cerrada' ? 'cerrada' : 'borrador'}">${r.estado === 'cerrada' ? 'Cerrada' : 'En curso'}</span></td>
+      <td>${k ? `<b>${k.porcentaje.toFixed(2)} %</b><br><small>${esc(k.estatus)}${k.completa ? '' : ' · incompleta'}</small>` : '<small>Sin calificar</small>'}
+        ${r.calificacionAuto ? `<br><small class="sub">Automática ${num(r.calificacionAuto.minimo).toFixed(2)}–${num(r.calificacionAuto.maximo).toFixed(2)} %</small>` : ''}</td>
+      <td><span class="pill ${r.estado === 'cerrada' ? 'cerrada' : 'borrador'}">${r.estado === 'cerrada' ? 'Cerrada' : 'En curso'}</span>
+        ${r.dictamen ? `<br>${pillDictamen(r.dictamen)}` : r.estado === 'cerrada' ? '<br><small class="sub">Falta visto bueno</small>' : ''}</td>
       <td style="white-space:nowrap"><a class="btn" href="#/rev/${esc(r.id)}">Abrir</a>
         ${puedeBorrar(r) ? `<span data-borrar="${esc(r.id)}"><button class="btn mal" data-paso="1">Borrar</button></span>` : ''}</td></tr>`;
   } catch (err) {
@@ -833,10 +853,63 @@ async function pantallaFormato(id) {
    Aquí solo se capturan las respuestas y se muestran los resultados. */
 const ETIQUETA_CE = { C: 'Cumple', N: 'No cumple', NA: 'No aplica' };
 
+/* 6c) CALIFICACIÓN AUTOMÁTICA (v0.12.0) y VISTO BUENO DEL JEFE
+   La automática sale de autocalificacion.js al cargar los archivos. Es preliminar: el evaluador
+   confirma lo «por revisar» y las firmas, cierra, y el jefe (admin) acepta o rechaza. */
+const pillDictamen = (d) => d.resultado === 'aceptada'
+  ? '<span class="pill dict aceptada">Aceptada · da paso</span>' : '<span class="pill dict rechazada">Rechazada · no da paso</span>';
+// Nota bajo cada indicador: qué decidió la app y por qué
+function notaAuto(d) {
+  if (!d) return '';
+  const cls = d.v === 'C' ? 'C' : d.v === 'N' ? 'N' : d.v === 'NA' ? '' : 'R';
+  const que = d.v === '?' ? 'Por revisar' : ETIQUETA_CE[d.v] + (d.f ? ' (confirma firmas en papel)' : '');
+  return `<div class="auto ${cls}"><b>Automática: ${esc(que)}.</b> ${esc(d.m)}${d.d ? ` <small class="sub">· ${esc(d.d)}</small>` : ''}${d.n ? `<br><small>${esc(d.n)}</small>` : ''}</div>`;
+}
+function resumenAuto(a) {
+  const n = (v) => Object.values(a.detalle || {}).filter(d => d.v === v).length;
+  return `<b>Calificación automática: ${num(a.minimo).toFixed(2)} %</b> · ${esc(a.estatus || '')}
+    <br><small class="sub">Si todo lo «por revisar» cumpliera, llegaría a ${num(a.maximo).toFixed(2)} %. ${n('C')} cumplen · ${n('N')} no cumplen · ${n('NA')} no aplican · ${n('?')} por revisar
+    · ${(a.conFirma || []).length} con firmas por confirmar en papel · ${num(a.archivos)} archivo(s) · ${esc(fechaMx(a.fecha))}</small>`;
+}
+function tarjetaDictamen(rev) {
+  const d = rev.dictamen;
+  const k = calificacionDe(rev);
+  const hecho = d ? `<p>${pillDictamen(d)} con ${num(d.porcentaje).toFixed(2)} % · ${esc(d.porCorreo || '')} · ${esc(fechaMx(d.fecha))}${d.comentario ? `<br><i>${esc(d.comentario)}</i>` : ''}</p>` : '';
+  if (rev.estado !== 'cerrada') return `<div class="card"><b>Visto bueno del jefe</b><p class="sub" style="margin-bottom:0">Cuando el evaluador confirme lo «por revisar» y cierre la evaluación, el jefe la acepta (da paso) o la rechaza.</p></div>`;
+  if (usuario.rol !== 'admin') return `<div class="card"><b>Visto bueno del jefe</b>${hecho || '<p class="sub" style="margin-bottom:0">Pendiente: lo da el jefe (cuenta de administrador).</p>'}</div>`;
+  return `<div class="card" id="dictamen"><b>Visto bueno del jefe</b>${hecho}
+    <p class="sub">Calificación de la cédula: <b>${k ? k.porcentaje.toFixed(2) + ' % · ' + esc(k.estatus) : 'sin calificar'}</b>${rev.calificacionAuto ? ` · automática ${num(rev.calificacionAuto.minimo).toFixed(2)} %` : ''}</p>
+    <label for="dicCom">Comentario <small class="sub">(obligatorio para rechazar)</small></label>
+    <textarea id="dicCom" maxlength="500" rows="2">${esc(d?.comentario || '')}</textarea>
+    <p class="sub" id="dicMsg" role="alert"></p>
+    <div class="fila"><button class="prim" data-dic="aceptada" ${k ? '' : 'disabled'}>Aceptar calificación · da paso</button>
+      <button class="btn mal" data-dic="rechazada" ${k ? '' : 'disabled'}>Rechazar · no da paso</button></div></div>`;
+}
+function montarDictamen(rev, id) {
+  const caja = $('#dictamen'); if (!caja) return;
+  caja.onclick = async (e) => {
+    const b = e.target.closest('button[data-dic]'); if (!b) return;
+    const comentario = $('#dicCom').value.trim();
+    if (b.dataset.dic === 'rechazada' && comentario.length < 5) { $('#dicMsg').textContent = 'Escribe por qué se rechaza (lo que la unidad debe corregir).'; $('#dicCom').focus(); return; }
+    const k = calificacionDe(rev);
+    caja.querySelectorAll('button').forEach(x => (x.disabled = true));
+    try {
+      await store.guardarDictamen(id, { resultado: b.dataset.dic, porcentaje: k.porcentaje, comentario,
+        porUid: usuario.uid, porCorreo: usuario.correo || '', fecha: hoy() });
+      router();
+    } catch (err) {
+      avisarError('No se guardó el visto bueno: ' + err.message, err);
+      caja.querySelectorAll('button').forEach(x => (x.disabled = false));
+    }
+  };
+}
+
 function bloqueCalificacionReporte(rev) {
   if (!rev.cedula) return '<p><b>Calificación (Cédula 2027):</b> sin calificar.</p>';
   const k = Calif.calificar(cedula, rev.cedula, rev.autorizacionLocal || { aplica: false, cumple: null });
-  return `<p><b>Calificación (Cédula 2027): ${k.porcentaje.toFixed(2)} % · ${esc(k.resultado)} · Estatus ${esc(k.estatus)}</b>
+  const d = rev.dictamen;
+  return `${d ? `<p><b>Visto bueno del jefe: ${d.resultado === 'aceptada' ? 'ACEPTADA (da paso)' : 'RECHAZADA (no da paso)'}</b> · ${num(d.porcentaje).toFixed(2)} % · ${esc(fechaMx(d.fecha))}${d.comentario ? ` · ${esc(d.comentario)}` : ''}</p>` : ''}
+    <p><b>Calificación (Cédula 2027): ${k.porcentaje.toFixed(2)} % · ${esc(k.resultado)} · Estatus ${esc(k.estatus)}</b>
       ${k.bloqueado ? ' · TOTAL EN 0: falta la autorización de la autoridad local de PC' : ''}
       ${k.completa ? '' : ` · INCOMPLETA (${k.contestados} de ${k.total} indicadores)`}</p>
     <table style="margin-bottom:16px"><thead><tr><th>Indicador</th><th class="c">Puntos</th><th class="c">Nivel</th><th>Resultado</th></tr></thead><tbody>
@@ -862,6 +935,10 @@ async function pantallaCedula(id) {
     <div class="card"><div class="cal" id="total"></div><div id="bloq"></div>
       <p class="sub" style="margin-bottom:0">Misma fórmula que la hoja oficial «03_Cédula de Evaluación 2027»: cada indicador que cumple suma su peso (máximo 99.99 %).
       «No aplica» suma solo en los indicadores opcionales (marcados «opc.»); en los obligatorios vale 0.</p></div>
+    ${tarjetaDictamen(rev)}
+    ${rev.calificacionAuto ? `<div class="card">${resumenAuto(rev.calificacionAuto)}
+      <p class="sub" style="margin-bottom:0">Debajo de cada indicador está lo que decidió la app y por qué. Lo «por revisar» (fotos, papel, carpeta física) lo contesta el evaluador.
+      <label style="font-weight:400;display:inline-flex;gap:6px;align-items:center;margin:6px 0 0"><input type="checkbox" id="soloRev" style="width:auto"> Ver solo lo por revisar y lo que no cumple</label></p></div>` : ''}
     <div class="card"><b>${esc(cedula.autorizacionLocal.nombre)}</b>
       <p class="sub">${esc(cedula.autorizacionLocal.criterio)}</p>
       <label style="font-weight:400;display:flex;gap:8px;align-items:center"><input type="checkbox" id="autAplica" style="width:auto" ${aut.aplica ? 'checked' : ''} ${dis}>
@@ -875,6 +952,7 @@ async function pantallaCedula(id) {
     ${g.indicadores.map((ind, i) => `<div class="item" data-ind="${esc(ind.id)}">
       <div class="txt"><span class="id">${esc(ind.id)}</span>${esc(ind.nombre)} <small class="sub">· peso ${ind.peso.toFixed(2)}${ind.opcional ? ' · opc.' : ''}</small></div>
       ${ind.criterio && ind.criterio !== g.indicadores[i - 1]?.criterio ? `<div class="notas">${esc(ind.criterio)}</div>` : ''}
+      ${notaAuto(rev.calificacionAuto?.detalle?.[ind.id])}
       <div class="fila" role="group" aria-label="Indicador ${esc(ind.id)}">${['C', 'N', 'NA'].map(v => `<button class="ce ${v} ${resp[ind.id] === v ? 'on' : ''}" data-v="${v}" aria-pressed="${resp[ind.id] === v}" ${dis}>${ETIQUETA_CE[v]}</button>`).join('')}</div>
     </div>`).join('')}</details>`).join('');
 
@@ -890,6 +968,12 @@ async function pantallaCedula(id) {
     return k;
   };
   pintar();
+  montarDictamen(rev, id);
+  $('#soloRev')?.addEventListener('change', (e) => {
+    const det = rev.calificacionAuto.detalle || {};
+    document.querySelectorAll('#grupos .item').forEach(c => { c.hidden = e.target.checked && ['C', 'NA'].includes(det[c.dataset.ind]?.v); });
+    document.querySelectorAll('#grupos details').forEach(x => { x.open = e.target.checked && [...x.querySelectorAll('.item')].some(c => !c.hidden); });
+  });
 
   // Se guarda todo junto (respuestas + calificación) en orden, una escritura tras otra.
   // Si una falla se avisa; el siguiente cambio vuelve a mandar todo.
@@ -1045,6 +1129,7 @@ async function pantallaCarga(id) {
       <input type="file" id="archivos" class="sr-only" multiple accept=".docx,.xlsx,.xlsm,.pdf,.doc,.xls,.jpg,.jpeg,.png">
     </label>
     <p class="sub" id="msg"></p>
+    <div class="card" id="auto"></div>
     <div class="card" id="tabla"></div>
     <div class="card" id="faltan"></div>`;
 
@@ -1099,7 +1184,62 @@ async function pantallaCarga(id) {
       '<p class="sub" style="margin-bottom:0">Solo cuentan archivos que se pudieron abrir. Un .doc antiguo, dañado o con contraseña no prueba que el anexo exista. Los avisos ⚠️ no restan: son para que el evaluador revise.</p>';
   }
   const actualizar = () => { guardarLocal(); pintar(); };
-  pintar();
+
+  /* v0.12.0: CALIFICACIÓN AUTOMÁTICA. Al terminar de leer, la app califica sola la Cédula 2027.
+     Solo se guardan números, respuestas y motivos cortos; el texto del PIPC no sale de esta computadora. */
+  let ultimaAuto = null;
+  const editable = puedeEditar(ev) && ev.estado !== 'cerrada';
+  const autDe = () => ev.autorizacionLocal || { aplica: Calif.TIPOS_CON_AUTORIZACION.includes(ev.unidad.tipo), cumple: null };
+  const igual = (a = {}, b = {}) => Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => a[k] === b[k]);
+  // La cédula se llena sola si está vacía o si nadie la ha cambiado desde la automática anterior
+  const cedulaEsAuto = () => !ev.cedula || !Object.keys(ev.cedula).length || igual(ev.cedula, ev.calificacionAuto?.respuestas);
+  const datosCedula = (resp) => {
+    const aut = autDe(), k = Calif.calificar(cedula, resp, aut);
+    return { cedula: { ...resp }, autorizacionLocal: { ...aut },
+      calificacion: { porcentaje: k.porcentaje, resultado: k.resultado, estatus: k.estatus, bloqueado: k.bloqueado, completa: k.completa, version: cedula.version } };
+  };
+  async function guardarEnBase(datos) {
+    colaCedula.set(id, (colaCedula.get(id) || Promise.resolve())
+      .then(() => store.guardarCedula(id, datos)).then(() => Object.assign(ev, datos))
+      .catch(err => avisarError('No se guardó la calificación automática: ' + err.message, err)));
+    await colaCedula.get(id);
+  }
+  async function calificarAuto() {
+    const conTexto = lista.filter(r => r.texto && r.estado !== 'leyendo');
+    if (!conTexto.length) return pintarAuto();
+    try {
+      const reglas = await cargarReglasAuto();
+      const r = Auto.autocalificar(conTexto, reglas, cedula, { unidad: ev.unidad.nombreCompleto, anio: 2027, autorizacion: autDe() });
+      ultimaAuto = Auto.paraGuardar(r, { uid: usuario.uid, archivos: conTexto.length });
+      if (editable) await guardarEnBase({ calificacionAuto: ultimaAuto, ...(cedulaEsAuto() ? datosCedula(ultimaAuto.respuestas) : {}) });
+    } catch (err) { avisarError('No se pudo calcular la calificación automática: ' + err.message, err); }
+    pintarAuto();
+  }
+  function pintarAuto() {
+    if (!enPantalla()) return;
+    const a = ultimaAuto || ev.calificacionAuto, caja = $('#auto');
+    const sinTexto = lista.filter(r => !r.texto && r.guardado).length;
+    if (!a) {
+      caja.innerHTML = '<b>Calificación automática</b><p class="sub" style="margin-bottom:0">Arrastra los archivos del PIPC. Al terminar de leerlos, la app califica sola la Cédula 2027 (sin internet y sin IA). Después el evaluador confirma lo «por revisar» y el jefe da el visto bueno.</p>';
+      return;
+    }
+    const lista2 = (v) => Object.entries(a.detalle || {}).filter(([, d]) => d.v === v);
+    const ul = (items) => `<ul>${items.map(([k, d]) => `<li><b>${esc(k)}</b> ${esc(d.m)}</li>`).join('')}</ul>`;
+    const enCedula = igual(ev.cedula, a.respuestas);
+    caja.innerHTML = `${resumenAuto(a)}
+      ${sinTexto ? `<p><small class="aviso">⚠️ ${sinTexto} archivo(s) de una sesión anterior ya no tienen el texto en memoria y no entraron en el cálculo: vuelve a arrastrarlos.</small></p>` : ''}
+      <p class="sub">${!editable ? 'Solo lectura: la cédula no se cambia desde aquí.' : enCedula ? 'Ya se pasó a la cédula. Lo «por revisar» queda en blanco para que lo contestes.'
+        : 'La cédula tiene respuestas que cambió el evaluador, así que no se tocó.'}</p>
+      <div class="fila"><a class="btn prim" href="#/ced/${esc(id)}">Revisar en la cédula (con los motivos)</a>
+        ${editable && !enCedula ? '<button id="pasarAuto">Reemplazar la cédula con la automática</button>' : ''}</div>
+      <details><summary>No cumplen (${lista2('N').length})</summary>${ul(lista2('N'))}</details>
+      <details><summary>Por revisar (${lista2('?').length})</summary>${ul(lista2('?'))}</details>`;
+    $('#pasarAuto')?.addEventListener('click', async () => {
+      if (!confirm('Se cambiarán las respuestas de la cédula por las de la calificación automática. Lo «por revisar» quedará en blanco. ¿Continuar?')) return;
+      await guardarEnBase(datosCedula(a.respuestas)); pintarAuto();
+    });
+  }
+  pintar(); pintarAuto();
 
   async function agregar(archivos) {
     let lib;
@@ -1123,6 +1263,7 @@ async function pantallaCarga(id) {
     }
     mensaje = repetidos.length ? `Ya estaba cargado (no se repitió): ${repetidos.join(', ')}` : '';
     pintar();
+    if (lista.gen === gen) await calificarAuto(); // sin pulsar nada: al terminar de leer, se califica
   }
 
   const zona = $('#zona');
@@ -1133,7 +1274,7 @@ async function pantallaCarga(id) {
   $('#tabla').addEventListener('click', async (e) => {
     if (e.target.closest('[data-cancelar]')) { if (ocrActivo) ocrActivo.cancelar = true; return; }
     const q = e.target.closest('button[data-quitar]');
-    if (q) { lista.splice(+q.dataset.quitar, 1); mensaje = ''; actualizar(); return; }
+    if (q) { lista.splice(+q.dataset.quitar, 1); mensaje = ''; actualizar(); calificarAuto(); return; }
     const b = e.target.closest('button[data-ocr]'); if (!b || ocrActivo) return;
     const fila = lista[+b.dataset.ocr];
     if (!fila?.archivo) return;
@@ -1176,7 +1317,7 @@ async function pantallaCarga(id) {
     } catch (err) {
       fila.detalle = 'El OCR falló: ' + err.message;
       avisarError(`${fila.nombre}: el OCR falló`, err);
-    } finally { ocrActivo = null; actualizar(); }
+    } finally { ocrActivo = null; actualizar(); calificarAuto(); }
   });
   $('#tabla').addEventListener('change', (e) => {
     const sel = e.target.closest('select[data-i]'); if (!sel) return;
@@ -1185,7 +1326,7 @@ async function pantallaCarga(id) {
   });
   $('#limpiar').onclick = () => {
     if (ocrActivo?.evId === id) return avisarError('Espera a que termine o cancela el OCR.');
-    lista.length = 0; lista.gen++; mensaje = ''; actualizar();
+    lista.length = 0; lista.gen++; mensaje = ''; ultimaAuto = null; actualizar(); pintarAuto();
   };
 }
 

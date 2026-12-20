@@ -1,5 +1,5 @@
 rules_version = '2';
-// Reglas de seguridad de Firestore · Evaluador PIPC v0.9.0
+// Reglas de seguridad de Firestore · Evaluador PIPC v0.12.0
 // Pruébalas PRIMERO en un proyecto de prueba (emulador o Rules Playground).
 service cloud.firestore {
   match /databases/{db}/documents {
@@ -41,6 +41,30 @@ service cloud.firestore {
         && textoCorto(u.get('municipio', ''), 80) && textoCorto(u.get('estado', ''), 40)
         && u.get('turnos', []) is list && u.get('turnos', []).size() <= 4;
     }
+    // v0.12.0: calificación automática (sin IA) que la app calcula al leer los archivos
+    function autoValida(a) {
+      return a is map
+        && a.keys().hasOnly(['porcentaje', 'minimo', 'maximo', 'estatus', 'resultado', 'respuestas', 'detalle',
+                             'porRevisar', 'conFirma', 'archivos', 'version', 'fecha', 'uid'])
+        && a.porcentaje is number && a.porcentaje >= 0 && a.porcentaje <= 100
+        && a.uid == request.auth.uid
+        && a.get('respuestas', {}) is map && a.get('respuestas', {}).size() <= 200
+        && a.get('respuestas', {}).values().hasOnly(['C', 'N', 'NA'])
+        && a.get('detalle', {}) is map && a.get('detalle', {}).size() <= 200;
+    }
+    // v0.12.0: visto bueno del jefe (admin) sobre una evaluación CERRADA: da paso o no
+    function dictamenValido(d) {
+      return d is map
+        && d.keys().hasOnly(['resultado', 'porcentaje', 'comentario', 'porUid', 'porCorreo', 'fecha'])
+        && d.resultado in ['aceptada', 'rechazada']
+        && d.porUid == request.auth.uid
+        && d.porcentaje is number
+        && textoCorto(d.get('comentario', ''), 500)
+        && textoCorto(d.get('porCorreo', ''), 200)
+        && textoCorto(d.fecha, 40)
+        // Rechazar sin decir por qué no sirve a la unidad
+        && (d.resultado == 'aceptada' || d.get('comentario', '').size() >= 5);
+    }
     function resumenValido(r) {
       return r is map && r.avance is number && r.cumplimiento is number
         && r.avance >= 0 && r.avance <= 100 && r.cumplimiento >= 0 && r.cumplimiento <= 100;
@@ -68,7 +92,7 @@ service cloud.firestore {
         && resource.data.estado != 'cerrada'
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['resumen', 'actualizado', 'estado', 'cerradaPor', 'cerradaFecha',
-                       'cedula', 'autorizacionLocal', 'calificacion'])
+                       'cedula', 'autorizacionLocal', 'calificacion', 'calificacionAuto'])
         && request.resource.data.estado in ['borrador', 'cerrada']
         && textoCorto(request.resource.data.get('actualizado', ''), 40)
         && (!('resumen' in request.resource.data.diff(resource.data).affectedKeys()) || resumenValido(request.resource.data.resumen))
@@ -83,7 +107,17 @@ service cloud.firestore {
         && (!('calificacion' in request.resource.data) || (request.resource.data.calificacion is map
              && request.resource.data.calificacion.porcentaje is number
              && request.resource.data.calificacion.porcentaje >= 0
-             && request.resource.data.calificacion.porcentaje <= 100));
+             && request.resource.data.calificacion.porcentaje <= 100))
+        && (!('calificacionAuto' in request.resource.data.diff(resource.data).affectedKeys())
+            || autoValida(request.resource.data.calificacionAuto));
+
+      // Visto bueno del jefe: solo el admin, solo con la evaluación cerrada y solo el dictamen.
+      // (Es una regla aparte: el evaluador dueño NO puede escribir «dictamen».)
+      allow update: if isAdmin()
+        && resource.data.estado == 'cerrada'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['dictamen', 'actualizado'])
+        && dictamenValido(request.resource.data.dictamen)
+        && textoCorto(request.resource.data.get('actualizado', ''), 40);
 
       // Una evaluación cerrada es evidencia: solo el admin la puede borrar.
       allow delete: if puedeBorrar(resource.data);
