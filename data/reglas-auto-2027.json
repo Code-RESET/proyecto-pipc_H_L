@@ -1,0 +1,184 @@
+{
+  "version": "2027-auto-0.1",
+  "nota": "Reglas de la calificación automática (sin IA). Una regla por indicador de la Cédula 2027. Los patrones se comparan con el texto en MAYÚSCULAS y sin acentos. tipo: valores = el apartado debe tener datos capturados (no solo etiquetas ni instrucciones); prosa = texto adaptado a la unidad; anexo = basta con que el documento exista y esté lleno; revisar = la app no lo puede saber (fotos, papel, carpeta física). firma = la regla da Cumple solo por el contenido: las firmas se confirman en papel. Ajustar aquí, sin tocar el código.",
+  "grupos": {
+    "P": [{ "id": "P", "titulo": "PROGRAMA INTERNO DE PROTECCION CIVIL 20\\d\\d", "anexos": ["PORTADA"], "tipo": "portada", "firma": true }],
+    "CC": [{ "id": "CC", "titulo": "CARTA DE CORRESPONSABILIDAD", "anexos": ["CARTA"], "tipo": "prosa", "min": 3, "firma": true }],
+    "1.1": [{ "id": "1.1", "titulo": "^MARCO JURIDICO", "tipo": "valores", "min": 10, "nota": "La carpeta electrónica o USB se revisa en físico." }],
+    "1.2.1": [{ "id": "1.2.1", "titulo": "ACTA CONSTITUTIVA", "anexos": ["B4"], "tipo": "personas", "min": 4, "firma": true }],
+    "1.2.2": [{ "id": "1.2.2", "titulo": "ORGANIGRAMA", "anexos": ["B"], "tipo": "personas", "min": 4, "firma": true }],
+    "1.2.3": [{ "id": "1.2.3", "titulo": "REGLAS GENERALES (PARA LA )?OPERACION|REGLAMENTO DE LA (UIPC|UNIDAD INTERNA)", "tipo": "revisar", "motivo": "Reglas Generales firmadas por todos los integrantes: se revisan en la carpeta física." }],
+    "2": [
+      { "id": "2.1", "titulo": "CALENDARIO DE ACTIVIDADES|SESIONES DE TRABAJO", "anexos": ["C"], "tipo": "calendario", "buscar": "SESION", "firma": true },
+      { "id": "2.2", "titulo": "CALENDARIO DE ACTIVIDADES", "anexos": ["C"], "tipo": "calendario", "buscar": "DIFUSION", "firma": true },
+      { "id": "2.3", "titulo": "CALENDARIO DE ACTIVIDADES", "anexos": ["C"], "tipo": "calendario", "buscar": "SIMULACRO", "firma": true },
+      { "id": "2.4", "titulo": "CALENDARIO DE ACTIVIDADES", "anexos": ["C"], "tipo": "calendario", "buscar": "CAPACITACION", "firma": true }
+    ],
+    "3.1": [
+      { "id": "3.1.1", "titulo": "DIRECTORIO DEL CUERPO DE GOBIERNO", "anexos": ["C4"], "tipo": "personas", "min": 3, "telefonos": 2 },
+      { "id": "3.1.2", "titulo": "DIRECTORIO DE (LOS )?INTEGRANTES DE LA UNIDAD", "anexos": ["C5"], "tipo": "personas", "min": 4, "telefonos": 2 },
+      { "id": "3.1.3", "titulo": "DIRECTORIO DE (LOS )?INTEGRANTES DE LAS BRIGADAS", "anexos": ["BRIGADAS"], "tipo": "personas", "min": 6 },
+      { "id": "3.1.4", "titulo": "DIRECTORIO DE (LOS )?TRABAJADORES CON DISCAPACIDAD|PERSONAS CON DISCAPACIDAD O CON DIFICULTADES", "tipo": "personas", "min": 1, "noAplica": true },
+      { "id": "3.1.5", "titulo": "DIRECTORIO DE SERVICIOS DE APOYO", "anexos": ["C8"], "tipo": "telefonos", "min": 6 },
+      { "id": "3.1.6", "titulo": "DIRECTORIO DE INMUEBLES DE ALTO RIESGO", "anexos": ["C9"], "tipo": "telefonos", "min": 1, "valores": 3 },
+      { "id": "3.1.7", "titulo": "DIRECTORIO DE INMUEBLES QUE PUEDEN PRESTAR", "anexos": ["C9"], "tipo": "telefonos", "min": 1, "valores": 3 }
+    ],
+    "3.2": [
+      { "id": "3.2.1", "titulo": "^INFORMACION GENERAL", "anexos": ["C10"], "tipo": "valores", "min": 8 },
+      { "id": "3.2.2", "titulo": "^INSTALACIONES\\b", "anexos": ["C10"], "tipo": "numeros", "min": 4 },
+      { "id": "3.2.3", "titulo": "^POBLACION\\b", "anexos": ["C10"], "tipo": "numeros", "min": 3, "sinCeros": true },
+      { "id": "3.2.4", "titulo": "^BRIGADISTAS\\b", "anexos": ["C10"], "tipo": "numeros", "min": 3, "sinCeros": true },
+      { "id": "3.2.5", "titulo": "SISTEMA CONSTRUCTIVO", "anexos": ["C10"], "tipo": "valores", "min": 5 }
+    ],
+    "4.1": [
+      { "id": "4.1.1", "titulo": "RIESGOS EXTERNOS", "anexos": ["CROQUIS"], "tipo": "plano", "nota": "El plano es imagen: confirma que sea de esta unidad." },
+      { "id": "4.1.2", "titulo": "PUNTOS DE REUNION", "anexos": ["CROQUIS"], "tipo": "plano" },
+      { "id": "4.1.3", "titulo": "INMUEBLES QUE PUEDEN PRESTAR APOYO EN UNA", "anexos": ["CROQUIS"], "tipo": "plano" },
+      { "id": "4.1.4", "titulo": "RUTAS DE EVACUACION INTERNAS", "anexos": ["CROQUIS"], "tipo": "plano" },
+      { "id": "4.1.5", "titulo": "EQUIPO CONTRA INCENDIO", "anexos": ["CROQUIS"], "tipo": "plano" },
+      { "id": "4.1.6", "titulo": "EQUIPO DE DETECCION", "anexos": ["CROQUIS"], "tipo": "plano" },
+      { "id": "4.1.7", "titulo": "CROQUIS DE LA SENALIZACION|PLANOS? .{0,20}SENALIZACION", "anexos": ["CROQUIS"], "tipo": "plano" },
+      { "id": "4.1.8", "titulo": "AREAS DE RIESGO INTERNAS", "anexos": ["CROQUIS"], "tipo": "plano" }
+    ],
+    "4.2": [
+      { "id": "4.2.1.1", "titulo": "REGISTRO HISTORICO|HISTORIA DEL INMUEBLE", "anexos": ["C_RIESGOS"], "tipo": "valores", "min": 6 },
+      { "id": "4.2.1.2", "titulo": "PELIGROS EXTERNOS|RIESGOS EXTERNOS E INTERNOS", "anexos": ["C_RIESGOS"], "tipo": "valores", "min": 8 },
+      { "id": "4.2.1.3", "titulo": "PELIGROS INTERNOS|RIESGOS EXTERNOS E INTERNOS", "anexos": ["C_RIESGOS"], "tipo": "valores", "min": 8 }
+    ],
+    "4.3": [
+      { "id": "4.3.1", "titulo": "NOM-?002|CLASIFICACION DEL RIESGO DE INCENDIO", "anexos": ["D_NOM002"], "tipo": "numeros", "min": 6, "unidad": true },
+      { "id": "4.3.2", "titulo": "MESERI|METODO SIMPLIFICADO DE EVALUACION", "anexos": ["D_MESERI"], "tipo": "numeros", "min": 10, "unidad": true }
+    ],
+    "5": [
+      { "id": "5.1", "titulo": "^INFORMATIVAS", "tipo": "revisar", "motivo": "Fotografías de la señalización: se revisan a la vista." },
+      { "id": "5.2", "titulo": "^PRECAUCION", "tipo": "revisar", "motivo": "Fotografías de la señalización: se revisan a la vista." },
+      { "id": "5.3", "titulo": "^PROHIBITIVAS", "tipo": "revisar", "motivo": "Fotografías de la señalización: se revisan a la vista." },
+      { "id": "5.4", "titulo": "^OBLIGACION", "tipo": "revisar", "motivo": "Fotografías de la señalización: se revisan a la vista." }
+    ],
+    "6": [
+      { "id": "6.1", "titulo": "MANTENIMIENTO PREVENTIVO", "anexos": ["E"], "tipo": "mantenimiento", "buscar": "ELECTRIC" },
+      { "id": "6.2", "titulo": "MANTENIMIENTO PREVENTIVO", "anexos": ["E"], "tipo": "mantenimiento", "buscar": "HIDRO|SANITARI" },
+      { "id": "6.3", "titulo": "MANTENIMIENTO PREVENTIVO", "anexos": ["E"], "tipo": "mantenimiento", "buscar": "AIRE ACONDICIONADO|CLIMA" },
+      { "id": "6.4", "titulo": "MANTENIMIENTO PREVENTIVO", "anexos": ["E"], "tipo": "mantenimiento", "buscar": "\\bGAS\\b|COCINA" },
+      { "id": "6.5", "titulo": "MANTENIMIENTO PREVENTIVO", "anexos": ["E"], "tipo": "mantenimiento", "buscar": "EQUIPO DE SEGURIDAD|EXTINTOR" },
+      { "id": "6.6", "titulo": "MANTENIMIENTO PREVENTIVO", "anexos": ["E"], "tipo": "mantenimiento", "buscar": "COMUNICACION" },
+      { "id": "6.7", "titulo": "MANTENIMIENTO PREVENTIVO", "anexos": ["E"], "tipo": "mantenimiento", "buscar": "INTERIOR" },
+      { "id": "6.8", "titulo": "MANTENIMIENTO PREVENTIVO", "anexos": ["E"], "tipo": "mantenimiento", "buscar": "EXTERIOR" },
+      { "id": "6.9", "titulo": "MANTENIMIENTO PREVENTIVO", "anexos": ["E"], "tipo": "mantenimiento", "buscar": "ELEVADOR" },
+      { "id": "6.10", "titulo": "MANTENIMIENTO PREVENTIVO", "anexos": ["E"], "tipo": "mantenimiento", "buscar": "CRISTAL|MARQUESINA" },
+      { "id": "6.11", "titulo": "MANTENIMIENTO PREVENTIVO", "anexos": ["E"], "tipo": "mantenimiento", "buscar": "CARCAMO" },
+      { "id": "6.12", "titulo": "MANTENIMIENTO PREVENTIVO", "anexos": ["E"], "tipo": "mantenimiento", "buscar": "SUJETOS A PRESION|CALDERA|AUTOCLAVE" }
+    ],
+    "7.1.1": [
+      { "id": "7.1.1.1", "titulo": "GUIA DE OPERACION DE LOS SERVICIOS DE SEGURIDAD", "tipo": "prosa", "min": 2 },
+      { "id": "7.1.1.2", "titulo": "CONSIGNAS ESPECIFICAS", "tipo": "prosa", "min": 3 },
+      { "id": "7.1.1.3", "titulo": "ENTREGA DE LAS CONSIGNAS", "tipo": "nota", "firma": true }
+    ],
+    "7.1.2": [
+      { "id": "7.1.2.1", "titulo": "CRITERIOS PARA LA ACCESIBILIDAD", "anexos": ["F", "G"], "tipo": "prosa", "min": 2 },
+      { "id": "7.1.2.2", "titulo": "^PROCEDIMIENTO\\b", "anexos": ["F", "G"], "tipo": "prosa", "min": 3 },
+      { "id": "7.1.2.3", "titulo": "REGISTRO DE VISITANTES", "anexos": ["F"], "tipo": "valores", "min": 3, "noAplica": true },
+      { "id": "7.1.2.4", "titulo": "REGISTRO DE TRABAJADORES", "anexos": ["G"], "tipo": "valores", "min": 3, "noAplica": true },
+      { "id": "7.1.2.5", "titulo": "DATOS PERSONALES Y REQUERIMIENTOS", "anexos": ["G"], "tipo": "valores", "min": 3, "noAplica": true },
+      { "id": "7.1.2.6", "titulo": "CUESTIONARIO", "tipo": "valores", "min": 3, "noAplica": true }
+    ],
+    "7.1.3": [{ "id": "7.1.3", "titulo": "HOJAS TECNICAS DE SEGURIDAD", "tipo": "revisar", "motivo": "Pide fotos de las hojas colocadas en las áreas: se revisan a la vista." }],
+    "7.1.4": [{ "id": "7.1.4", "titulo": "AMENAZA DE BOMBA", "anexos": ["H"], "tipo": "revisar", "motivo": "Debe estar impresa en hoja amarilla: se revisa en papel." }],
+    "7.1.5": [{ "id": "7.1.5", "titulo": "REGLAMENTO INTERNO PARA EL USO DE COCINAS", "tipo": "prosa", "min": 3, "noAplica": true }],
+    "7.1.6": [{ "id": "7.1.6", "titulo": "REGLAMENTO INTERNO PARA EL USO DE ESTACIONAMIENTOS", "tipo": "prosa", "min": 3, "noAplica": true }],
+    "7.1.7": [
+      { "id": "7.1.7.1", "titulo": "PROTOCOLO (PARA CASOS )?DE EMERGENCIA EN (LOS )?ELEVADORES|PROTOCOLO DE ACTUACION EN LOS ELEVADORES", "tipo": "prosa", "min": 3, "noAplica": true },
+      { "id": "7.1.7.2", "titulo": "GUIA DE USO CORRECTO DE ELEVADORES|RECOMENDACIONES PARA EL USO DE ASCENSORES", "tipo": "prosa", "min": 2, "noAplica": true, "nota": "La foto del cartel en el elevador se revisa a la vista." }
+    ],
+    "7.1.8": [{ "id": "7.1.8.1", "titulo": "DOCUMENTO DE RECEPCION DE MEDIDAS DE SEGURIDAD|DOCUMENTO DE ENTREGA DE MEDIDAS", "tipo": "nota", "firma": true, "noAplica": true }],
+    "7.1.9": [{ "id": "7.1.9.1", "titulo": "CONTROL EN EL USO DE APARATOS ELECTRICOS", "tipo": "nota", "firma": true }],
+    "7.1.10": [{ "id": "7.1.10.1", "titulo": "CONTROL Y USO DE(L)? GAFETE", "tipo": "nota", "firma": true }],
+    "7.1.11": [{ "id": "7.1.11.1", "titulo": "CONTROL DE ACCESO A AREAS DE ALTO RIESGO", "tipo": "nota", "firma": true }],
+    "7.2": [
+      { "id": "7.2.1.1", "titulo": "DETECTOR(ES)? DE CALOR", "tipo": "equipo" },
+      { "id": "7.2.1.2", "titulo": "DETECTOR(ES)? DE HUMO", "tipo": "equipo" },
+      { "id": "7.2.1.3", "titulo": "DETECTOR(ES)? DE GAS", "tipo": "equipo" },
+      { "id": "7.2.1.4", "titulo": "BARRERA RAYO LASER", "tipo": "equipo" },
+      { "id": "7.2.1.5", "titulo": "PANEL DE CONTROL", "tipo": "equipo" },
+      { "id": "7.2.2.1", "titulo": "^VISIBLE$", "tipo": "equipo" },
+      { "id": "7.2.2.2", "titulo": "^AUDIBLE$", "tipo": "equipo" },
+      { "id": "7.2.2.3", "titulo": "ESTACIONES MANUALES", "tipo": "equipo" },
+      { "id": "7.2.2.4", "titulo": "LAMPARAS DE EMERGENCIA", "tipo": "equipo" },
+      { "id": "7.2.2.5", "titulo": "SISTEMA DE VOCEO", "tipo": "equipo" },
+      { "id": "7.2.2.6", "titulo": "ALERTAMIENTO SISMICO", "tipo": "equipo" },
+      { "id": "7.2.3.1", "titulo": "^HIDRANTES", "tipo": "equipo" },
+      { "id": "7.2.3.2", "titulo": "TOMA SIAMESA", "tipo": "equipo" },
+      { "id": "7.2.3.3", "titulo": "BOMBA ELECTRICA", "tipo": "equipo" },
+      { "id": "7.2.3.4", "titulo": "BOMBA DE COMBUSTION", "tipo": "equipo" },
+      { "id": "7.2.3.5", "titulo": "BOMBA JOCKEY", "tipo": "equipo" },
+      { "id": "7.2.3.6", "titulo": "^CISTERNA", "tipo": "equipo" },
+      { "id": "7.2.3.7", "titulo": "EXTINTORES DE PQS", "tipo": "equipo" },
+      { "id": "7.2.3.8", "titulo": "EXTINTORES DE CO2", "tipo": "equipo" },
+      { "id": "7.2.3.9", "titulo": "EXTINTORES TIPO K", "tipo": "equipo" },
+      { "id": "7.2.3.10", "titulo": "OTRO TIPO DE EXTINTOR", "tipo": "equipo" },
+      { "id": "7.2.3.11", "titulo": "^ROCIADORES", "tipo": "equipo" },
+      { "id": "7.2.3.12", "titulo": "GABINETE Y EQUIPO DE BOMBERO", "tipo": "equipo" },
+      { "id": "7.2.3.13", "titulo": "^PLANTA DE EMERGENCIA", "tipo": "equipo" },
+      { "id": "7.2.4.1", "titulo": "^ESCALERAS DE EMERGENCIA", "tipo": "equipo" },
+      { "id": "7.2.4.2", "titulo": "^PUERTAS DE EMERGENCIA", "tipo": "equipo" },
+      { "id": "7.2.4.3", "titulo": "^SALIDAS DE EMERGENCIA", "tipo": "equipo" },
+      { "id": "7.2.4.4", "titulo": "^BOTIQUIN", "tipo": "equipo" },
+      { "id": "7.2.4.5", "titulo": "^CAMILLAS? DE RESCATE", "tipo": "equipo" }
+    ],
+    "8": [
+      { "id": "8.1.", "titulo": "^UNIDAD INTERNA DE PROTECCION CIVIL$", "anexos": ["H7"], "tipo": "numeros", "min": 4, "sinCeros": true },
+      { "id": "8.2.", "titulo": "^BRIGADISTAS$", "anexos": ["H7"], "tipo": "numeros", "min": 4, "sinCeros": true }
+    ],
+    "9": [
+      { "id": "9.1", "titulo": "PROGRAMA ANUAL DE CAPACITACION|LISTA DE ASISTENCIA|PLAN FORMATIVO", "tipo": "curso", "buscar": "PROGRAMA INTERNO DE PROTECCION CIVIL" },
+      { "id": "9.2", "titulo": "PROGRAMA ANUAL DE CAPACITACION|LISTA DE ASISTENCIA|PLAN FORMATIVO", "tipo": "curso", "buscar": "EVACUACION" },
+      { "id": "9.3", "titulo": "PROGRAMA ANUAL DE CAPACITACION|LISTA DE ASISTENCIA|PLAN FORMATIVO", "tipo": "curso", "buscar": "INCENDIO" },
+      { "id": "9.4", "titulo": "PROGRAMA ANUAL DE CAPACITACION|LISTA DE ASISTENCIA|PLAN FORMATIVO", "tipo": "curso", "buscar": "PRIMEROS AUXILIOS" },
+      { "id": "9.5", "titulo": "PROGRAMA ANUAL DE CAPACITACION|LISTA DE ASISTENCIA|PLAN FORMATIVO", "tipo": "curso", "buscar": "BUSQUEDA Y RESCATE" },
+      { "id": "9.6", "titulo": "PROGRAMA ANUAL DE CAPACITACION|LISTA DE ASISTENCIA|PLAN FORMATIVO", "tipo": "curso", "buscar": "FLUIDOS" },
+      { "id": "9.7", "titulo": "PROGRAMA ANUAL DE CAPACITACION|LISTA DE ASISTENCIA|PLAN FORMATIVO", "tipo": "curso", "buscar": "COMUNICACION" },
+      { "id": "9.8", "titulo": "PROGRAMA ANUAL DE CAPACITACION|LISTA DE ASISTENCIA|PLAN FORMATIVO", "tipo": "revisar", "motivo": "«Otros cursos»: confirma cuáles tomaron." },
+      { "id": "9.9", "titulo": "PROGRAMA ANUAL DE CAPACITACION|LISTA DE ASISTENCIA|PLAN FORMATIVO", "tipo": "revisar", "motivo": "«Otros cursos»: confirma cuáles tomaron." }
+    ],
+    "10": [{ "id": "10.1", "titulo": "EVIDENCIA DOCUMENTAL DE DIFUSION|PROGRAMA ANUAL DE DIFUSION|DIFUSION Y CONCIENTIZACION", "tipo": "revisar", "motivo": "Minutas, circulares o correos de difusión: se revisan a la vista." }],
+    "11": [
+      { "id": "11.2.1", "titulo": "MINUTA DE TRABAJO", "anexos": ["K1"], "tipo": "anexo", "min": 6 },
+      { "id": "11.2.2", "titulo": "PLANEACION DE(L)? SIMULACRO", "anexos": ["K2"], "tipo": "anexo", "min": 6 },
+      { "id": "11.2.3", "titulo": "MINUTO A MINUTO", "anexos": ["K3"], "tipo": "anexo", "min": 6 },
+      { "id": "11.2.4", "titulo": "OFICIOS? DE AVISO", "tipo": "revisar", "motivo": "Oficios de aviso con acuse: se revisan en papel." },
+      { "id": "11.2.5", "titulo": "VOLANTE", "tipo": "revisar", "motivo": "Volante de aviso: se revisa a la vista." },
+      { "id": "11.2.6", "titulo": "CEDULA DE (EVALUACION )?(DE(L)? )?SIMULACRO", "anexos": ["K6"], "tipo": "anexo", "min": 10 },
+      { "id": "11.2.7", "titulo": "EVIDENCIA FOTOGRAFICA", "tipo": "revisar", "motivo": "Fotos del simulacro: se revisan a la vista." }
+    ],
+    "12-14": [
+      { "id": "12.1", "titulo": "^PLAN DE ALERTAMIENTO", "anexos": ["PROC"], "tipo": "prosa", "min": 5, "adaptado": true },
+      { "id": "12.2", "titulo": "PROCEDIMIENTOS DE EMERGENCIA EN CASO", "anexos": ["PROC"], "tipo": "prosa", "min": 5, "adaptado": true },
+      { "id": "13.1", "titulo": "^EVALUACION DE DANOS", "anexos": ["LM"], "tipo": "prosa", "min": 3, "adaptado": true },
+      { "id": "14.1", "titulo": "^VUELTA A LA NORMALIDAD", "tipo": "prosa", "min": 3, "adaptado": true }
+    ],
+    "II": [
+      { "id": "15", "titulo": "EVALUACION INICIAL DEL RIESGO|WILLIAM T\\.? ?FINE", "anexos": ["N_FINE"], "tipo": "numeros", "min": 12 },
+      { "id": "16", "titulo": "VALORACION DEL RIESGO|MOSLER", "anexos": ["N_MOSLER"], "tipo": "numeros", "min": 12 },
+      { "id": "17", "titulo": "MEDIDAS Y ACCIONES DE AUTOPROTECCION", "anexos": ["AUTOPROT"], "tipo": "valores", "min": 4, "tras": "^TERMINO$" },
+      { "id": "18", "titulo": "DIFUSION Y SOCIALIZACION DEL PLAN", "tipo": "revisar", "motivo": "Tarjetas de acción entregadas y firmadas: se revisan en papel." }
+    ],
+    "III": [
+      { "id": "19", "titulo": "FUNDAMENTO LEGAL", "anexos": ["P"], "tipo": "prosa", "min": 1 },
+      { "id": "20", "titulo": "^PROPOSITO", "anexos": ["P"], "tipo": "prosa", "min": 1 },
+      { "id": "21-24", "tipo": "pco" }
+    ]
+  },
+  "pco": {
+    "subtemas": {
+      "1": "SEDES? ALTERNAS?",
+      "2": "SUCESION DE MANDO",
+      "3": "RECURSOS HUMANOS",
+      "4": "DEPENDENCIAS E INTERDEPENDENCIAS",
+      "5": "REQUERIMIENTOS MINIMOS",
+      "6": "INTEROPERABILIDAD",
+      "7": "RESPALDO DE (LA )?INFORMACION",
+      "8": "ACTIVACION DEL PLAN"
+    },
+    "proceso": "PROCESO CRITICO|FUNCION(ES)? CRITICA"
+  }
+}

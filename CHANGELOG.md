@@ -1,5 +1,36 @@
 # Cambios
 
+## 0.12.0 · Calificación automática al arrastrar el PIPC y visto bueno del jefe
+- **Calificación automática** (idea de Angel, 20-dic-2026: «solo arrastrar el archivo y que la app me dé la calificación»). En «Cargar archivos», al terminar de leer, la app califica sola los 160 indicadores de la Cédula 2027. **Sin IA y sin internet**: reglas fijas en `data/reglas-auto-2027.json` (se ajustan sin tocar código) y motor en `autocalificacion.js`.
+  - Busca cada apartado por su título, separa la plantilla (títulos, etiquetas, instrucciones, renglones repetidos) de lo que capturó la unidad, y revisa: nombres y teléfonos en directorios, datos numéricos en cédulas y metodologías, procedimientos adaptados a la unidad, actividades del calendario 2027, equipos en el programa de mantenimiento, listas de asistencia de cursos y procesos críticos llenados del Anexo P.
+  - **No cumple** cuando el apartado no está, está en blanco o trae texto de ejemplo sin adaptar («EJEMPLO», «Ciudad de México», «Lic. Mario Martínez García», «Título, Nombre y Cargo», «_____»).
+  - **Por revisar** lo que un archivo no puede probar: fotos, hoja amarilla, oficios con acuse, carpeta física, y los opcionales en blanco (pueden ser «No aplica»).
+  - Las **firmas no se pueden comprobar** en un archivo: esos indicadores salen «Cumple (confirma firmas en papel)».
+  - Muestra la calificación segura (lo por revisar cuenta 0) y hasta dónde llegaría si todo lo por revisar cumpliera.
+  - Se pasa sola a la cédula si está vacía o si nadie la ha cambiado desde la automática anterior. Si el evaluador ya cambió respuestas, no se toca (botón «Reemplazar la cédula con la automática»).
+  - En la cédula, debajo de cada indicador: qué decidió la app, por qué y en qué apartado. Casilla «Ver solo lo por revisar y lo que no cumple».
+  - **En la base solo se guardan números, respuestas y motivos cortos** (`calificacionAuto`). El texto del PIPC no sale de la computadora.
+  - Calibrada con el Word de la UMAA 90: 37.99 % seguro, hasta 58.25 % (30 cumplen, 84 no cumplen, 46 por revisar). Coincide con lo que se encontró a mano el 11-dic (directorios, cédula del inmueble, Fine, Mosler y Plan de Continuidad en blanco; consignas y reglamentos con texto de ejemplo).
+- **Visto bueno del jefe** (cuenta admin): con la evaluación cerrada, en la cédula aparece «Aceptar calificación · da paso» / «Rechazar · no da paso». Rechazar pide comentario. Queda a nombre del jefe con fecha y porcentaje; se ve en Inicio y en el reporte impreso.
+- **Reglas de Firestore:** nuevo campo `calificacionAuto` (dueño o admin, evaluación abierta, sin campos extra) y `dictamen` (solo admin, solo evaluación cerrada, solo ese campo; rechazo con comentario). **Publicar primero en el Firebase de prueba.**
+- Pruebas: 12 nuevas de la calificación automática (`npm run test:auto`) y 15 nuevas de reglas (64 en total con el emulador).
+
+## 0.11.0 · Excel de la clínica como guía y turnos obligatorios
+- **Excel de cotejo de la clínica como guía** (decisión de Angel, 20-dic-2026). En la evaluación, botón **«Cargar Excel de la clínica»** (`.xlsx`/`.xlsm`, plantilla «PIPC 2027 TABLA EXCEL»):
+  - Se lee en el navegador con `lector.js`; nada se sube.
+  - Cada pestaña se asigna a su sección por los textos de sus conceptos, y cada renglón a su punto (sin acentos ni signos). La Hoja1 (lista maestra) solo se usa si trae marcas.
+  - **Vacío en el Excel = «No aplica»** (se guarda), solo en puntos que el evaluador no ha contestado y que no son ya «No aplica» por turno.
+  - **SÍ / NO de la clínica = sugerencia** junto al punto («Clínica: SÍ», «Clínica: NO», «Clínica: marcó SÍ y NO»). El evaluador sigue contestando cada punto.
+  - Antes de aplicar se muestra cuántos SÍ, NO, «No aplica» y puntos sin dato hay, y se pide confirmación.
+  - Si el Excel casi no tiene marcas (menos del 10 %) no se usa, para que no quede todo en «No aplica».
+  - Pestañas que no se reconocen (p. ej. una carta con otros textos) se listan; esos puntos se contestan a mano.
+  - Las sugerencias se guardan solo en este navegador (`localStorage`); «Quitar guía» las borra (los «No aplica» guardados se quedan). Al borrar la evaluación se borra su guía.
+  - Probado con el Excel de prueba de Angel: 382 SÍ, 12 NO, 51 vacíos y 17 puntos sin dato (portada sin domicilio ni misión, carta con otros textos, hoja amarilla sin lista).
+- **Turnos obligatorios:** ya no se puede crear una evaluación sin marcar al menos un turno (antes los 4 turnos quedaban por contestar y bajaban la calificación). El aviso sale junto a los turnos.
+- «No aplica» marcados en la evaluación (antes decía «a mano»), porque ahora también pueden venir del Excel.
+- **Sin cambio:** indicadores 19 (Fundamento legal) y 20 (Propósito) pesan 0 en la columna W de la Cédula 2027 oficial; la app copia la hoja. Es pregunta para la Coordinación, no falla de código.
+- Pruebas: 9 nuevas de la guía (`npm run test:guia`). Reglas de Firestore sin cambios.
+
 ## 0.10.1 · Formato evaluador solo para Tiendas
 - El botón «Formato evaluador» aparece solo en evaluaciones de tipo **Tienda IMSS** (`TIPOS_CON_FORMATO` en `index.html`). Si se abre la dirección en otro tipo, se explica y no se muestra.
 

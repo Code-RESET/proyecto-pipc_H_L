@@ -80,6 +80,25 @@ await t('NO crear sin resumen', assertFails(addDoc(collection(rev1, 'evaluacione
 await t('NO crear con nombre de 151 letras', assertFails(addDoc(collection(rev1, 'evaluaciones'), nueva('rev1', { unidad: { nombreCompleto: 'x'.repeat(151) } }))));
 await t('NO error con stack enorme', assertFails(addDoc(collection(sinRol, 'errores'), { uid: 'nada', mensaje: 'x', stack: 'y'.repeat(900000) })));
 await t('NO error con campos extra', assertFails(addDoc(collection(sinRol, 'errores'), { uid: 'nada', mensaje: 'x', foo: 1 })));
+// v0.12.0: calificación automática y visto bueno del jefe
+const auto = (uid, extra = {}) => ({ porcentaje: 45.2, minimo: 45.2, maximo: 62.4, estatus: 'Crítico', respuestas: { P: 'C', CC: 'N' },
+  detalle: { P: { v: 'C', m: 'Portada' } }, porRevisar: ['5.1'], archivos: 1, version: 'x', fecha: 'f', uid, ...extra });
+const dict = (uid, extra = {}) => ({ resultado: 'aceptada', porcentaje: 91.5, comentario: '', porUid: uid, porCorreo: 'j@x.mx', fecha: 'f', ...extra });
+await t('dueño guarda calificación automática', assertSucceeds(updateDoc(doc(rev1, 'evaluaciones/abierta'), { calificacionAuto: auto('rev1'), actualizado: 'f' })));
+await t('NO calificación automática a nombre de otro', assertFails(updateDoc(doc(rev1, 'evaluaciones/abierta'), { calificacionAuto: auto('rev2') })));
+await t('NO calificación automática con respuesta inválida', assertFails(updateDoc(doc(rev1, 'evaluaciones/abierta'), { calificacionAuto: auto('rev1', { respuestas: { P: 'QUIZA' } }) })));
+await t('NO calificación automática con campos extra', assertFails(updateDoc(doc(rev1, 'evaluaciones/abierta'), { calificacionAuto: auto('rev1', { texto: 'todo el PIPC' }) })));
+await t('NO calificación automática de otro evaluador', assertFails(updateDoc(doc(rev2, 'evaluaciones/abierta'), { calificacionAuto: auto('rev2') })));
+await t('NO dictamen en evaluación abierta (ni el jefe)', assertFails(updateDoc(doc(jefe, 'evaluaciones/abierta'), { dictamen: dict('jefe') })));
+await t('NO calificación automática en evaluación cerrada', assertFails(updateDoc(doc(rev1, 'evaluaciones/cerrada'), { calificacionAuto: auto('rev1') })));
+await t('NO dictamen del evaluador dueño', assertFails(updateDoc(doc(rev1, 'evaluaciones/cerrada'), { dictamen: dict('rev1') })));
+await t('jefe acepta evaluación cerrada', assertSucceeds(updateDoc(doc(jefe, 'evaluaciones/cerrada'), { dictamen: dict('jefe'), actualizado: 'f' })));
+await t('NO dictamen a nombre de otro', assertFails(updateDoc(doc(jefe, 'evaluaciones/cerrada'), { dictamen: dict('rev1') })));
+await t('NO rechazo sin comentario', assertFails(updateDoc(doc(jefe, 'evaluaciones/cerrada'), { dictamen: dict('jefe', { resultado: 'rechazada' }) })));
+await t('jefe rechaza con comentario', assertSucceeds(updateDoc(doc(jefe, 'evaluaciones/cerrada'), { dictamen: dict('jefe', { resultado: 'rechazada', comentario: 'Faltan directorios' }) })));
+await t('NO dictamen con resultado inventado', assertFails(updateDoc(doc(jefe, 'evaluaciones/cerrada'), { dictamen: dict('jefe', { resultado: 'quizá' }) })));
+await t('NO jefe cambia la cédula junto con el dictamen', assertFails(updateDoc(doc(jefe, 'evaluaciones/cerrada'), { dictamen: dict('jefe'), cedula: { P: 'C' } })));
+await t('NO jefe reabre con el dictamen', assertFails(updateDoc(doc(jefe, 'evaluaciones/cerrada'), { dictamen: dict('jefe'), estado: 'borrador' })));
 await t('cerrar evaluación abierta', assertSucceeds(updateDoc(doc(rev1, 'evaluaciones/abierta'), { estado: 'cerrada', cerradaPor: 'rev1', cerradaFecha: 'f' })));
 await t('registrar error con sesión', assertSucceeds(addDoc(collection(sinRol, 'errores'), { uid: 'nada', mensaje: 'x', stack: '', url: 'u', version: '0.9.0', fecha: 'f' })));
 await t('NO registrar error sin sesión', assertFails(addDoc(collection(anon, 'errores'), { uid: 'x', mensaje: 'x' })));
