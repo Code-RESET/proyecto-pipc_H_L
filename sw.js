@@ -1,7 +1,7 @@
 // Service worker: permite abrir la app sin internet después de la primera carga.
 // Estrategia "red primero": si hay internet usa la versión nueva; si no, la guardada.
 // Al publicar una versión nueva, cambia CACHE para que se borre la anterior.
-const CACHE = 'evaluador-pipc-v0.12.1';
+const CACHE = 'evaluador-pipc-v0.12.2';
 const ARCHIVOS = ['./', 'index.html', 'manifest.json', 'data/catalogo-2027.json', 'icons/icon-192.png', 'icons/icon-512.png',
   'icons/favicon.ico', 'icons/favicon-32.png', 'icons/emblema-96.png', 'icons/emblema-300.png', 'formato.js', 'data/formato-evaluacion-2027.xlsx',
   'lector.js', 'guia.js', 'autocalificacion.js', 'data/reglas-auto-2027.json', 'calificacion.js', 'data/cedula-2027.json', 'data/anexos-2027.json', 'vendor/jszip-3.10.2.min.js',

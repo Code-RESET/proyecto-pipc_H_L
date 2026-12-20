@@ -1,5 +1,8 @@
 # Cambios
 
+## 0.12.2 · El rol se lee siempre del servidor
+- El rol (`usuarios/{uid}`) se lee con `getDocFromServer`: ya no puede salir «Sin permisos» por una lectura vieja guardada en memoria. Si no hay conexión con Firestore, sale el error real en vez de «no se encontró».
+
 ## 0.12.1 · Diagnóstico de «Sin permisos»
 - La pantalla «Sin permisos» muestra el UID de la cuenta, si existe su documento en `usuarios` y el rol exacto que se leyó (entre comillas, para ver espacios). Botón «Copiar mi UID».
 

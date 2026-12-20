@@ -105,7 +105,7 @@
 /* =====================================================================
    Evaluador PIPC · Fase A (lista de cotejo digital)
    ===================================================================== */
-const VERSION = '0.12.1';
+const VERSION = '0.12.2';
 import * as Lector from './lector.js';
 import * as Calif from './calificacion.js';
 import * as Formato from './formato.js';
@@ -226,7 +226,9 @@ async function crearStoreFirebase() {
         if (!u) return cb(null);
         // El rol se lee de usuarios/{uid}. Ese documento solo se crea desde la consola de Firebase.
         try {
-          const snap = await F.getDoc(F.doc(db, 'usuarios', u.uid));
+          // Del SERVIDOR, nunca de la copia en memoria: si se dio de alta el rol después de entrar,
+          // getDoc podía devolver «no existe» guardado de la primera lectura (v0.12.2).
+          const snap = await F.getDocFromServer(F.doc(db, 'usuarios', u.uid));
           // existeDoc y rolLeido solo sirven para explicar «Sin permisos» (diagnóstico)
           cb({ uid: u.uid, correo: u.email, rol: snap.exists() ? snap.data().rol : null,
                existeDoc: snap.exists(), rolLeido: snap.exists() ? JSON.stringify(snap.data().rol ?? null) : null,
@@ -373,7 +375,7 @@ async function router() {
       ? `<div class="card"><h1>No se pudo comprobar tu cuenta</h1><p>${esc(usuario.errorRol)}</p><p>Revisa tu conexión y recarga la página.</p></div>`
       : `<div class="card"><h1>Sin permisos</h1><p>Tu cuenta (${esc(usuario.correo)}) no tiene rol de evaluador. Pide al administrador que te dé de alta.</p>
          <p class="sub">Para el administrador: en Firestore debe existir <code>usuarios/${esc(usuario.uid)}</code> con el campo <code>rol</code> = <code>"evaluador"</code> o <code>"admin"</code> (minúsculas, sin espacios).<br>
-         ${usuario.existeDoc ? `Se encontró el documento, pero el rol leído es <code>${esc(usuario.rolLeido)}</code> (campos del documento: <code>${esc(usuario.camposDoc)}</code>).` : 'No se encontró ningún documento con este UID.'}</p>
+         ${usuario.existeDoc ? `Se encontró el documento, pero el rol leído es <code>${esc(usuario.rolLeido)}</code> (campos del documento: <code>${esc(usuario.camposDoc)}</code>).` : 'No se encontró ningún documento con este UID.'}<br>Proyecto de Firebase que usa la app: <code>${esc(firebaseConfig.projectId)}</code>.</p>
          <p><button id="copiarUid">Copiar mi UID</button></p></div>`;
     $('#copiarUid')?.addEventListener('click', () => navigator.clipboard.writeText(usuario.uid)
       .then(() => { $('#copiarUid').textContent = 'UID copiado'; })
