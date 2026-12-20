@@ -116,11 +116,14 @@ import * as Auto from './autocalificacion.js';
    Pega aquí la configuración de tu proyecto (Consola Firebase > Configuración del proyecto).
    Mientras apiKey diga "PEGAR_AQUI", la app corre en MODO DEMO LOCAL (localStorage).
    Empieza SIEMPRE con un proyecto de prueba, no con el de producción. */
+// PROYECTO DE PRUEBA (pipc-prueba1, 19-dic-2026). Para producción se cambia por el proyecto real.
 const firebaseConfig = {
-  apiKey: 'PEGAR_AQUI',
-  authDomain: '',
-  projectId: '',
-  appId: ''
+  apiKey: 'AIzaSyBnZT9Q8zD_mjia8NK-_t2Bz52VOdMyWk4',
+  authDomain: 'pipc-prueba1.firebaseapp.com',
+  projectId: 'pipc-prueba1',
+  storageBucket: 'pipc-prueba1.firebasestorage.app',
+  messagingSenderId: '596404776662',
+  appId: '1:596404776662:web:10c0f9ca39190e49f56377'
 };
 const FIREBASE_VER = '13.5.0';
 const USA_FIREBASE = firebaseConfig.apiKey !== 'PEGAR_AQUI';
