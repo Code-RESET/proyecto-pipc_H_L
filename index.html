@@ -27,6 +27,7 @@
   table{width:100%;border-collapse:collapse} th,td{text-align:left;padding:10px;border-bottom:1px solid #ECE9DF;vertical-align:top}
   .barra{height:8px;background:#E6E3D8;border-radius:4px;overflow:hidden} .barra i{display:block;height:100%;background:var(--ok)}
   .pill{font-size:12px;font-weight:700;padding:3px 9px;border-radius:12px;background:#ECEAE1}
+  .pill.guia{font-weight:600;margin-left:6px;white-space:nowrap} .pill.guia.si{background:#DDEFD9} .pill.guia.no{background:#F6D9D6} .pill.guia.ambos{background:#FBEFCF}
   .pill.cerrada{background:#ddd} .btn.mal{color:var(--mal);border-color:var(--mal)} .pill.borrador{background:#FBEFCF}
   /* Banners: el rojo es el aviso de errores silenciosos */
   .banner{padding:10px 20px;font-weight:600}
@@ -102,10 +103,11 @@
 /* =====================================================================
    Evaluador PIPC · Fase A (lista de cotejo digital)
    ===================================================================== */
-const VERSION = '0.10.1';
+const VERSION = '0.11.0';
 import * as Lector from './lector.js';
 import * as Calif from './calificacion.js';
 import * as Formato from './formato.js';
+import * as Guia from './guia.js';
 
 /* 1) CONFIGURACIÓN DE FIREBASE
    Pega aquí la configuración de tu proyecto (Consola Firebase > Configuración del proyecto).
@@ -314,7 +316,7 @@ function textoCumplimiento(r) {
 }
 function textoNoAplica(r, turnos) {
   const auto = naPorTurno(turnos);
-  return `${r.na} no aplican` + (auto ? ` (${auto} por los turnos que la unidad no tiene${r.na > auto ? `, ${r.na - auto} marcados a mano` : ''})` : '');
+  return `${r.na} no aplican` + (auto ? ` (${auto} por los turnos que la unidad no tiene${r.na > auto ? `, ${r.na - auto} marcados en la evaluación` : ''})` : '');
 }
 
 function calcularResumen(puntos, turnos = []) {
@@ -462,7 +464,7 @@ async function pantallaInicio() {
     } else {
       caja.innerHTML = '<small>Borrando…</small>';
       try {
-        await store.borrarEvaluacion(id); delete lecturas[id];
+        await store.borrarEvaluacion(id); delete lecturas[id]; borrarGuia(id);
         LecturasLocales.borrar(id).catch(err => avisarUnaVez('idb-borrar', 'La evaluación se borró, pero no la lista de anexos guardada en este navegador: ' + err.message, err));
         if (location.hash === '' || location.hash === '#/') pantallaInicio(); // solo si sigues en Inicio
       }
@@ -493,6 +495,7 @@ function pantallaNueva() {
       <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600;margin-top:12px">Turnos con personal</legend>
       ${['MATUTINO', 'VESPERTINO', 'NOCTURNO', 'JORNADA ACUMULADA'].map(t =>
         `<label style="font-weight:400;display:flex;gap:8px;align-items:center"><input type="checkbox" name="turno" value="${t}" style="width:auto">${t}</label>`).join('')}</fieldset>
+      <p id="msgTurnos" role="alert" style="color:var(--mal);font-weight:600;margin:6px 0 0"></p>
       <p style="margin-top:20px"><button class="prim" id="crear">Crear evaluación</button> <a class="btn" href="#/">Cancelar</a></p>
     </form></div>`;
   $('#f').onsubmit = async (e) => {
@@ -501,6 +504,14 @@ function pantallaNueva() {
     if (btn.disabled) return; // M1: doble clic = una sola evaluación
     btn.disabled = true; btn.textContent = 'Creando…';
     const turnos = [...document.querySelectorAll('input[name=turno]:checked')].map(c => c.value);
+    // v0.11.0: sin turnos, las secciones S09–S12 no se pueden poner «No aplica» y la calificación sale mal
+    if (!turnos.length) {
+      // Es un dato que falta, no un error de la app: se dice junto a los turnos y no se registra en «errores»
+      $('#msgTurnos').textContent = 'Marca al menos un turno con personal (matutino, vespertino, nocturno o jornada acumulada).';
+      btn.disabled = false; btn.textContent = 'Crear evaluación';
+      document.querySelector('input[name=turno]')?.focus();
+      return;
+    }
     try {
       const id = await store.crearEvaluacion({
         unidad: { tipo: $('#tipo').value, nombreCompleto: $('#nombre').value.trim(), clavePresupuestal: $('#clave').value.trim(),
@@ -528,11 +539,16 @@ async function pantallaEvaluacion(id) {
   const ajena = !puedeEditar(rev);       // de otro evaluador: solo lectura
   const soloLectura = cerrada || ajena;
   const turnos = rev.unidad?.turnos || [];
+  const guia = leerGuia(id);   // Excel de la clínica: solo sugerencias, guardadas en este navegador
 
   app.innerHTML = `<div class="fila" style="justify-content:space-between;flex-wrap:wrap">
       <div><h1>${esc(rev.unidad.nombreCompleto)}</h1><p class="sub">${esc(nombreTipo(rev.unidad.tipo))}</p><p class="sub" id="resumen"></p></div>
       <div class="fila"><a class="btn" href="#/">Inicio</a><a class="btn" href="#/carga/${esc(id)}">Cargar archivos</a><a class="btn prim" href="#/ced/${esc(id)}">Calificación</a>${conFormato(rev) ? `<a class="btn" href="#/fmt/${esc(id)}">Formato evaluador</a>` : ''}<a class="btn" href="#/rep/${esc(id)}">Reporte</a>
       ${cerrada ? '<span class="pill cerrada">Cerrada: solo lectura</span>' : ajena ? '<span class="pill borrador">De otro evaluador: solo lectura</span>' : '<button id="cerrar" class="prim">Cerrar evaluación</button>'}</div></div>
+    <div class="card" style="padding:10px 16px">${guia
+        ? `<b>Guía: Excel de la clínica</b> <span class="sub">(${esc(guia.archivo)}, ${esc(guia.fecha)})</span> · ${guia.si} SÍ · ${guia.no} NO${guia.ambos ? ` · ${guia.ambos} con SÍ y NO` : ''} · ${guia.vacios} vacíos (No aplica) · ${guia.sinDato.length} sin dato en el Excel${guia.hojasSinUsar.length ? `<br><small class="sub">Pestañas que no reconocí: ${guia.hojasSinUsar.map(esc).join(', ')}. Esos puntos se contestan a mano.</small>` : ''}<br><small class="sub">Lo que dice la clínica es solo una sugerencia: confirma cada punto con la evidencia.</small> <button id="quitarGuia">Quitar guía</button>`
+        : `<b>¿La clínica mandó su Excel de cotejo?</b> <small class="sub">Lo vacío se marca «No aplica» y lo que la clínica marcó SÍ o NO aparece como sugerencia. El archivo se lee aquí y no se sube.</small>`}
+      ${soloLectura ? '' : `<label class="btn" style="margin-left:8px">${guia ? 'Cambiar Excel' : 'Cargar Excel de la clínica'}<input type="file" id="excelClinica" accept=".xlsx,.xlsm" style="display:none"></label>`}</div>
     <details class="notas"><summary><b>Notas del evaluador OOAD (${catalogo.notasGeneralesOOAD.length})</b></summary>
       <ul>${catalogo.notasGeneralesOOAD.map(n => `<li>${esc(n)}</li>`).join('')}</ul></details>
     <div id="secciones"></div>`;
@@ -549,7 +565,7 @@ async function pantallaEvaluacion(id) {
         const h = puntos[it.id]?.humano || {};
         const v = valorDe(puntos, sec, it, turnos);
         return `<div class="item" data-item="${esc(it.id)}">
-          <div class="txt"><span class="id">${esc(it.id)}</span>${esc(it.texto)}</div>
+          <div class="txt"><span class="id">${esc(it.id)}</span>${esc(it.texto)}${guia?.sugerencias[it.id] ? ` <span class="pill guia ${guia.sugerencias[it.id].toLowerCase()}">${esc(Guia.TEXTO_SUGERENCIA[guia.sugerencias[it.id]])}</span>` : ''}</div>
           ${it.notas.length ? `<div class="notas">${it.notas.map(esc).join('<br>')}</div>` : ''}
           <div class="fila" role="group" aria-label="Respuesta del punto ${esc(it.id)}"><button class="sn si ${v === 'SI' ? 'on' : ''}" data-v="SI" aria-pressed="${v === 'SI'}" ${dis}>SÍ</button>
           <button class="sn no ${v === 'NO' ? 'on' : ''}" data-v="NO" aria-pressed="${v === 'NO'}" ${dis}>NO</button>
@@ -654,6 +670,42 @@ async function pantallaEvaluacion(id) {
     }
   });
 
+  // v0.11.0: Excel de cotejo de la clínica como guía
+  $('#quitarGuia')?.addEventListener('click', () => {
+    if (!confirm('¿Quitar la guía? Los «No aplica» que ya se guardaron se quedan; solo se quitan las sugerencias.')) return;
+    borrarGuia(id); router();
+  });
+  $('#excelClinica')?.addEventListener('change', async (e) => {
+    const archivo = e.target.files[0]; e.target.value = '';
+    if (!archivo) return;
+    try {
+      if (archivo.size > Lector.LIMITE_MB * 1024 * 1024) throw new Error(`pesa más de ${Lector.LIMITE_MB} MB.`);
+      const { JSZip } = await cargarLibs();
+      const leido = await Lector.leerXlsx(await archivo.arrayBuffer(), { JSZip });
+      const g = Guia.guiaDesdeHojas(leido.hojas, catalogo);
+      const problema = Guia.problemaGuia(g);
+      if (problema) throw new Error(problema);
+      const na = Guia.puntosNoAplica(g, puntos).filter(i => {
+        const sec = catalogo.secciones.find(s => s.items.some(it => it.id === i));
+        return !seccionSinTurno(sec, turnos);     // esos ya son «No aplica» por turno
+      });
+      if (!confirm(`Excel «${archivo.name}»:\n· ${g.si} SÍ y ${g.no} NO de la clínica (se muestran como sugerencia)\n`
+        + `· ${na.length} puntos vacíos se marcarán «No aplica» (solo los que no has contestado)\n`
+        + `· ${g.sinDato.length} puntos no vienen en el Excel y se contestan a mano\n\n¿Usar este Excel como guía?`)) return;
+      await esperarGuardados(enCamino);
+      for (let i = 0; i < na.length; i += 400) {   // lotes: Firestore acepta máximo 500 escrituras
+        const lote = na.slice(i, i + 400);
+        for (const k of lote) puntos[k] = { humano: { ...(puntos[k]?.humano || { observacion: '' }), valor: 'NA', uid: usuario.uid, fecha: hoy() } };
+        await seguir(store.guardarPuntos(id, Object.fromEntries(lote.map(k => [k, puntos[k].humano])), calcularResumen(puntos, turnos)));
+      }
+      guardarGuia(id, { ...g, archivo: archivo.name, fecha: new Date().toLocaleDateString('es-MX') });
+      router();
+    } catch (err) {
+      avisarError('No se usó el Excel de la clínica: ' + err.message, err);
+      router(); // vuelve a pintar con lo que sí quedó guardado
+    }
+  });
+
   // M4: el resumen guardado (el que ve la lista de Inicio) se corrige si no coincide con los puntos
   if (!soloLectura) {
     const real = calcularResumen(puntos, turnos), g = rev.resumen || {};
@@ -666,6 +718,17 @@ async function pantallaEvaluacion(id) {
 async function esperarGuardados(enCamino) {
   while (enCamino.size) await Promise.allSettled([...enCamino]);
 }
+// Guía del Excel de la clínica: se guarda SOLO en este navegador (localStorage), no en la base.
+// Son marcas SÍ/NO de una lista de cotejo; no lleva nombres ni datos personales.
+function leerGuia(id) {
+  try { return JSON.parse(localStorage.getItem('pipc_guia_' + id) || 'null'); }
+  catch (err) { avisarError('No se pudo leer la guía guardada: ' + err.message, err); return null; }
+}
+function guardarGuia(id, g) {
+  try { localStorage.setItem('pipc_guia_' + id, JSON.stringify(g)); }
+  catch (err) { avisarError('Los «No aplica» sí se guardaron, pero las sugerencias no (¿navegador privado o sin espacio?): ' + err.message, err); }
+}
+function borrarGuia(id) { try { localStorage.removeItem('pipc_guia_' + id); } catch { /* nada que borrar */ } }
 // Cola de guardado de la cédula por evaluación: «Cerrar» la espera aunque se cambie de pantalla
 const colaCedula = new Map(); // evaluacionId -> promesa (nunca rechaza; los errores ya se avisaron)
 

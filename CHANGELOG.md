@@ -1,5 +1,21 @@
 # Cambios
 
+## 0.11.0 · Excel de la clínica como guía y turnos obligatorios
+- **Excel de cotejo de la clínica como guía** (decisión de Angel, 20-dic-2026). En la evaluación, botón **«Cargar Excel de la clínica»** (`.xlsx`/`.xlsm`, plantilla «PIPC 2027 TABLA EXCEL»):
+  - Se lee en el navegador con `lector.js`; nada se sube.
+  - Cada pestaña se asigna a su sección por los textos de sus conceptos, y cada renglón a su punto (sin acentos ni signos). La Hoja1 (lista maestra) solo se usa si trae marcas.
+  - **Vacío en el Excel = «No aplica»** (se guarda), solo en puntos que el evaluador no ha contestado y que no son ya «No aplica» por turno.
+  - **SÍ / NO de la clínica = sugerencia** junto al punto («Clínica: SÍ», «Clínica: NO», «Clínica: marcó SÍ y NO»). El evaluador sigue contestando cada punto.
+  - Antes de aplicar se muestra cuántos SÍ, NO, «No aplica» y puntos sin dato hay, y se pide confirmación.
+  - Si el Excel casi no tiene marcas (menos del 10 %) no se usa, para que no quede todo en «No aplica».
+  - Pestañas que no se reconocen (p. ej. una carta con otros textos) se listan; esos puntos se contestan a mano.
+  - Las sugerencias se guardan solo en este navegador (`localStorage`); «Quitar guía» las borra (los «No aplica» guardados se quedan). Al borrar la evaluación se borra su guía.
+  - Probado con el Excel de prueba de Angel: 382 SÍ, 12 NO, 51 vacíos y 17 puntos sin dato (portada sin domicilio ni misión, carta con otros textos, hoja amarilla sin lista).
+- **Turnos obligatorios:** ya no se puede crear una evaluación sin marcar al menos un turno (antes los 4 turnos quedaban por contestar y bajaban la calificación). El aviso sale junto a los turnos.
+- «No aplica» marcados en la evaluación (antes decía «a mano»), porque ahora también pueden venir del Excel.
+- **Sin cambio:** indicadores 19 (Fundamento legal) y 20 (Propósito) pesan 0 en la columna W de la Cédula 2027 oficial; la app copia la hoja. Es pregunta para la Coordinación, no falla de código.
+- Pruebas: 9 nuevas de la guía (`npm run test:guia`). Reglas de Firestore sin cambios.
+
 ## 0.10.1 · Formato evaluador solo para Tiendas
 - El botón «Formato evaluador» aparece solo en evaluaciones de tipo **Tienda IMSS** (`TIPOS_CON_FORMATO` en `index.html`). Si se abre la dirección en otro tipo, se explica y no se muestra.
 
