@@ -1,5 +1,5 @@
 /* =====================================================================
-   Lector de archivos del PIPC · Fase 2 (B-1) · Evaluador PIPC v0.10.1
+   Lector de archivos del PIPC · Fase 2 (B-1) · Evaluador PIPC v0.13.0
    ---------------------------------------------------------------------
    Lee .docx, .xlsx y .pdf DENTRO DEL NAVEGADOR. Ningún archivo se envía
    a internet ni se guarda: el texto vive solo en la memoria de la pestaña.
@@ -47,6 +47,9 @@ export const decodificarXml = (s) => s.replace(/&(lt|gt|quot|apos|amp);/g, m => 
 export function textoDeWordXml(xml) {
   const limpio = xml
     .replace(/<mc:Fallback\b[\s\S]*?<\/mc:Fallback>/g, '')       // cuadros de texto: Word guarda 2 copias; se lee una
+    // <w:del .../> sin contenido = solo se borró el salto de párrafo. Se quita primero: si se toma como
+    // apertura, se pierde todo el texto vigente hasta el siguiente </w:del>.
+    .replace(/<w:del(?:\s[^>]*)?\/>/g, '')
     .replace(/<w:del(?:\s[^>]*)?>[\s\S]*?<\/w:del>/g, '');        // texto borrado con control de cambios: no cuenta
   // Solo cuenta el texto dentro de <w:t>. Lo demás (posición de imágenes, «left», medidas) no es texto del documento.
   let out = '';

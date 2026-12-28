@@ -1,5 +1,37 @@
 # Cambios
 
+## 0.13.0 · Corrige las 23 fallas de la auditoría del 28-dic-2026
+**Pérdida de respuestas y cierre**
+- (1) Al terminar de leer archivos u OCR, la app vuelve a leer la evaluación antes de guardar: ya no reemplaza lo que contestaste mientras leía.
+- (2) Si faltan archivos de otra sesión, o el cálculo nuevo sale más bajo con menos archivos, **no se guarda solo**: explica qué falta y ofrece «Guardar de todos modos».
+- (5) No se puede cerrar con guardados fallidos. La respuesta que falló no se olvida: se reintenta con el siguiente cambio y al cerrar.
+- (6) Franja «cambios SIN GUARDAR» cuando la red falla, y el navegador pregunta antes de cerrar la pestaña. Las lecturas van directo al servidor: sin red se dice, en vez de mostrar una evaluación vacía.
+- (7) La cédula se guarda indicador por indicador (`guardado.js`, nuevo). Salir y volver, o tener dos pantallas abiertas, ya no borra respuestas.
+- (9) Para cerrar hay que haber contestado la cédula (también lo exigen las reglas). El aviso de cierre dice cuántos indicadores faltan y con qué porcentaje queda. Una evaluación vieja cerrada sin cédula ya se puede rechazar.
+
+**Lectura y calificación automática**
+- (3) Ya cuenta el anexo reconocido por el nombre del archivo o elegido a mano. Si ese anexo sirve a varios indicadores (croquis, cédula del inmueble), queda «por revisar».
+- (4) La raya para firmar ya no se toma como espacio en blanco.
+- (8) Word con control de cambios: ya no se saltan párrafos vigentes.
+- (10, 11) Más formatos de teléfono, directorios numerados a mano, portada en varios renglones, citas a la Ciudad de México y tablas de PDF con un renglón por fila.
+- (12, 13) «No hay», «ninguno», «pendiente de compra», «00» y «no se ha impartido» ya no cuentan como cumplido. Los cargos y áreas ya no cuentan como nombres.
+- (14) Guardería, CSS, Tienda y Velatorio: explica que el 0 % es por la autorización sin contestar y muestra a cuánto llegaría. Se actualiza al contestarla.
+- (16) Una lista de cotejo arrastrada ya no se califica como PIPC.
+
+**Privacidad y reglas**
+- (15) No se guardan en la base nombres de archivo ni renglones del PIPC, tampoco en el registro de errores.
+- (17) La calificación automática se recalcula al mostrarla. **Reglas nuevas de Firestore:** tipos y tamaños en `calificacionAuto`, `calificacion` y `autorizacionLocal`. Límite que queda: el dueño de la evaluación podría escribir respuestas automáticas falsas por fuera de la app; por eso se muestra como preliminar.
+
+**Excel, celular y detalles**
+- (18) Excel de la clínica: primero busca el texto idéntico. Si un renglón se parece a varios puntos, no lo asigna.
+- (19) En celular las tablas se ven como tarjetas, sin deslizar de lado.
+- (20) El Excel del formato evaluador da el mismo total que la pantalla.
+- (21) «Marcar Cumple en todo lo pendiente» pide confirmación y se puede deshacer.
+- (22) Al publicar no se mezclan archivos viejos y nuevos, y el OCR guardado se conserva.
+- (23) Teclado y lector de pantalla en login, Excel y autorización; nombres con `$&`; README al día.
+
+Pruebas: 164 (75 de reglas en el emulador y 89 de cálculo, lectura y guardado).
+
 ## 0.12.1 · Diagnóstico de «Sin permisos»
 - La pantalla «Sin permisos» muestra el UID de la cuenta, si existe su documento en `usuarios` y el rol exacto que se leyó (entre comillas, para ver espacios). Botón «Copiar mi UID».
 

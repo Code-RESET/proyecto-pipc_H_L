@@ -2,7 +2,7 @@
 
 PWA de un solo `index.html` (HTML/JS sin build) para evaluar Programas Internos de Protección Civil contra la lista de cotejo del OOAD Coahuila (462 puntos, 41 secciones).
 
-**Versión:** 0.9.1 · Fase A (lista de cotejo digital), Fase 2 (lectura local de archivos y OCR) y calificación con la Cédula 2027. Los cambios de cada versión están en `CHANGELOG.md`. Sin inteligencia artificial: ningún documento del PIPC sale de la computadora del evaluador.
+**Versión:** 0.13.0 · Lista de cotejo digital, lectura local de archivos y OCR, calificación con la Cédula 2027, calificación automática sin IA y visto bueno del jefe. Los cambios de cada versión están en `CHANGELOG.md`. Sin inteligencia artificial: ningún documento del PIPC sale de la computadora del evaluador.
 
 > Herramienta de apoyo. El dictamen lo emite y firma el Jefe de Oficina de Protección Civil.
 
@@ -14,14 +14,17 @@ PWA de un solo `index.html` (HTML/JS sin build) para evaluar Programas Internos 
 | `data/catalogo-2027.json` | La lista de cotejo. Si el OOAD la cambia, solo se cambia este archivo |
 | `tools/build_catalog.py` | Genera el catálogo a partir del Apéndice A de la especificación |
 | `firestore.rules` | Reglas de seguridad de Firestore |
-| `tests/reglas.test.mjs` | 49 pruebas de las reglas en el emulador |
+| `tests/reglas.test.mjs` | 75 pruebas de las reglas en el emulador |
 | `calificacion.js`, `data/cedula-2027.json` | Calificación con las fórmulas de la Cédula de Evaluación 2027 (`tests/calificacion.test.mjs`, 8 pruebas) |
-| `formato.js`, `data/formato-evaluacion-2027.xlsx` | Formato evaluador «Seguimiento de asesoría y evaluación del PIPC»: pantalla imprimible y Excel llenado sobre la plantilla (`tests/formato.test.mjs`, 5 pruebas) |
+| `guardado.js` | Guardado seguro: guarda solo lo que cambió, recuerda lo que falló y avisa lo que sigue sin guardar (`tests/guardado.test.mjs`, 8 pruebas) |
+| `autocalificacion.js`, `data/reglas-auto-2027.json` | Calificación automática con reglas fijas, sin IA (`tests/autocalificacion.test.mjs`, 25 pruebas) |
+| `guia.js` | Excel de cotejo de la clínica como guía (`tests/guia.test.mjs`, 11 pruebas) |
+| `formato.js`, `data/formato-evaluacion-2027.xlsx` | Formato evaluador «Seguimiento de asesoría y evaluación del PIPC»: pantalla imprimible y Excel llenado sobre la plantilla (`tests/formato.test.mjs`, 7 pruebas) |
 | `icons/` | Emblema IMSS Protección Civil: íconos de la app instalada, favicon y logo del encabezado |
 | `lector.js` | Lee .docx, .xlsx y .pdf en el navegador y reconoce el anexo |
 | `data/anexos-2027.json` | Cómo reconocer cada anexo (por nombre de archivo y por título). Ajustable sin tocar código |
 | `vendor/` | Firebase JS SDK 13.5.0 (app, auth, firestore), JSZip 3.10.2, pdf.js 6.5.438 (con wasm y fuentes) y Tesseract.js 7.0.0 con modelo de español, con sus licencias. Se incluyen para no depender de un CDN |
-| `tests/lector.test.mjs` | 29 pruebas del lector con archivos ficticios de `tests/archivos-prueba/` |
+| `tests/lector.test.mjs` | 30 pruebas del lector con archivos ficticios de `tests/archivos-prueba/` |
 | `sw.js`, `manifest.json`, `icons/` | Lo que la hace PWA (instalable y abre sin internet) |
 
 ## Probar sin Firebase (modo demo)
@@ -51,9 +54,13 @@ Requiere Node y Java.
 ```bash
 cd tests
 npm ci --legacy-peer-deps
-npm run test:reglas        # debe decir: 49 pasaron, 0 fallaron
-npm run test:lector        # debe decir: pass 29, fail 0
+npm run test:reglas        # debe decir: 75 pasaron, 0 fallaron
+npm run test:lector        # debe decir: pass 30, fail 0
 npm run test:calificacion  # debe decir: pass 8, fail 0
+npm run test:auto          # debe decir: pass 25, fail 0
+npm run test:guia          # debe decir: pass 11, fail 0
+npm run test:formato       # debe decir: pass 7, fail 0
+npm run test:guardado      # debe decir: pass 8, fail 0
 ```
 
 ## Privacidad de los archivos
@@ -69,7 +76,9 @@ evaluaciones/{id}              unidad{tipo, nombreCompleto, clavePresupuestal, m
                                estado: "borrador" | "cerrada", cerradaPor, cerradaFecha,
                                resumen{total, si, no, na, aplicables, pendientes, avance, cumplimiento},
                                cedula{indicador: "C"|"N"|"NA"}, autorizacionLocal{aplica, cumple},
-                               calificacion{porcentaje, resultado, estatus, bloqueado, completa, version}
+                               calificacion{porcentaje, resultado, estatus, bloqueado, completa, version},
+                               calificacionAuto{respuestas, detalle{v, m, d, f, n}, minimo, maximo…}: números y motivos, nunca texto del PIPC,
+                               dictamen{resultado, porcentaje, comentario, porUid, porCorreo, fecha}   (solo admin, solo cerrada)
 evaluaciones/{id}/puntos/{S##.##} humano{valor: "SI"|"NO"|"NA"|null, observacion, uid, fecha}
 errores/{auto}                 mensaje, stack, url, version, uid, fecha
 ```

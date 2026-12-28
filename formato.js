@@ -60,7 +60,7 @@ export function datosFormato(k) {
     if (!f.grupo) return { ...f, titulo: true };
     const g = porId[f.grupo];
     if (!g) return { ...f, vacio: true };
-    return { ...f, cumplidos: g.cumplidos, indicadores: g.indicadores, nivel: g.nivel, porcentaje: g.porcentaje,
+    return { ...f, cumplidos: g.cumplidos, indicadores: g.indicadores, nivel: g.nivel, porcentaje: g.porcentaje, exacto: g.exacto,
              resultado: estatusRegional(g.nivel), pendientes: g.pendientes };
   });
   const conDatos = filas.filter(f => !f.titulo && !f.vacio);
@@ -91,7 +91,7 @@ export function ponerCelda(xml, ref, valor, formula) {
   if (valor === null || valor === undefined || valor === '') nueva = formula ? `<c r="${ref}"${s}><f>${escXml(formula)}</f></c>` : `<c r="${ref}"${s}/>`;
   else if (typeof valor === 'number') nueva = `<c r="${ref}"${s}>${formula ? `<f>${escXml(formula)}</f>` : ''}<v>${valor}</v></c>`;
   else nueva = `<c r="${ref}"${s} t="${formula ? 'str' : 'inlineStr'}">${formula ? `<f>${escXml(formula)}</f><v>${escXml(valor)}</v>` : `<is><t xml:space="preserve">${escXml(valor)}</t></is>`}</c>`;
-  return xml.replace(re, nueva);
+  return xml.replace(re, () => nueva); // función: así un «$&» en el nombre no se toma como comando de reemplazo
 }
 
 const dosDig = (n) => String(n).padStart(2, '0');
@@ -110,14 +110,12 @@ export async function llenarExcel(JSZip, plantilla, d, info) {
   const f = info.fecha instanceof Date && !isNaN(info.fecha) ? info.fecha : null;
   xml = ponerCelda(xml, 'A2', `Unidad / Inmueble: ${info.unidad || '______________________________________'}`);
   xml = ponerCelda(xml, 'A3', f ? `Fecha de evaluación: ${dosDig(f.getDate())} / ${dosDig(f.getMonth() + 1)} / ${f.getFullYear()}` : 'Fecha de evaluación: ____ / ____ / ________');
-  let sumaE = 0;
   for (const r of d.filas) {
     if (r.titulo || r.vacio) continue;
     xml = ponerCelda(xml, 'C' + r.fila, r.cumplidos);
     xml = ponerCelda(xml, 'D' + r.fila, Math.round(r.nivel * 10) / 1000);   // la celda tiene formato 0 %
-    xml = ponerCelda(xml, 'E' + r.fila, Math.round(r.porcentaje * 100) / 10000); // formato 0.00 %
+    xml = ponerCelda(xml, 'E' + r.fila, Math.round(r.exacto * 1e8) / 1e10); // valor exacto; la celda muestra 0.00 %
     xml = ponerCelda(xml, 'F' + r.fila, r.resultado);
-    sumaE += r.porcentaje;
   }
   xml = ponerCelda(xml, 'C46', d.totalCumplidos, 'SUM(C7:C45)');
   if (d.bloqueado) {
@@ -126,8 +124,8 @@ export async function llenarExcel(JSZip, plantilla, d, info) {
     xml = ponerCelda(xml, 'E48', 0);
     xml = ponerCelda(xml, 'A49', 'Encontrándose en estado (total en 0: falta la autorización de la autoridad local de PC):');
   } else {
-    xml = ponerCelda(xml, 'E46', Math.round(sumaE * 100) / 10000, 'SUM(E7:E45)');
-    xml = ponerCelda(xml, 'E48', Math.round(sumaE * 100) / 10000, 'E46');
+    xml = ponerCelda(xml, 'E46', Math.round(d.porcentaje * 100) / 10000, 'SUM(E7:E45)');
+    xml = ponerCelda(xml, 'E48', Math.round(d.porcentaje * 100) / 10000, 'E46');
   }
   xml = ponerCelda(xml, 'C49', d.estado || '');
   zip.file(ruta, xml);

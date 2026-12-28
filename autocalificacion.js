@@ -37,6 +37,23 @@ export function titulos(ls) {
   return out;
 }
 
+// Directorios numerados a mano: «1. JUAN PEREZ LOPEZ» no es un título, es una persona en una lista.
+// Se le quita el número. Sin «LIC.», «DR.»…, solo si el renglón anterior o el siguiente de la lista
+// (número ± 1, cerca) también es una persona: así no se confunde con un título de tres palabras.
+const RE_NUMERADA = /^(\d{1,2})[.)-]*\s+(.+)$/;
+export function quitarNumeroDeLista(ls, esTituloConocido = () => false) {
+  const n = ls.map(l => {
+    const m = RE_NUMERADA.exec(l);
+    if (!m || esTituloConocido(m[2]) || !esPersona(m[2])) return null;
+    return { num: +m[1], texto: m[2], seguro: RE_PERSONA.test(m[2].slice(0, 40)) };
+  });
+  return ls.map((l, i) => {
+    if (!n[i]) return l;
+    const vecina = n.slice(Math.max(0, i - 8), i + 9).some(x => x && Math.abs(x.num - n[i].num) === 1);
+    return n[i].seguro || vecina ? n[i].texto : l;
+  });
+}
+
 /* ---------- 2) Plantilla contra datos capturados ---------- */
 // Etiquetas de los formatos (no son datos)
 const ETIQUETAS = new Set(['CANTIDAD', 'UBICACION', 'FUNCIONA', 'SI / NO', 'SI/NO', 'SI', 'NO', 'FECHA DE MANTENIMIENTO',
@@ -50,18 +67,23 @@ const ETIQUETAS = new Set(['CANTIDAD', 'UBICACION', 'FUNCIONA', 'SI / NO', 'SI/N
 const RE_INSTRUCCION = /^(INDICAR|LOCALIZACION|SENALAR|TRAZAR|EL PRESENTE|NOTA|CONSIDERAR|PARA EL CORRECTO|PARA LA|EN CASO DE QUE|SE DEBERA|DEBERA|ANEXO|CONSULTAR|AGREGAR|INTEGRAR|COLOCAR|LLENAR|UTILIZAR|ESTA INFORMACION DEBERA|\(EN CASO)/;
 const RE_PLANTILLA = [
   [/(?<!POR )(?<!COMO )(?<!SIGUIENTES )\bEJEMPLO\b/, 'dice «EJEMPLO»'],
-  [/CIUDAD DE MEXICO/, 'dice «Ciudad de México»'],
+  // Solo el lugar y fecha del ejemplo («Ciudad de México a 4 de…»); citar un decreto o un domicilio es normal
+  [/^.{0,30}CIUDAD DE MEXICO,? A (?!LOS\b)/m, 'dice «Ciudad de México»'],
   [/MARIO MARTINEZ GARCIA/, 'firma de ejemplo «Lic. Mario Martínez García»'],
   [/TITULO, NOMBRE Y CARGO/, 'dice «Título, Nombre y Cargo»'],
-  [/_{5,}/, 'tiene espacios en blanco «_____»'],
   [/X{4,}/, 'tiene «XXXX»'],
   [/NOMBRE DE LA UNIDAD\b/, 'dice «NOMBRE DE LA UNIDAD»'],
   [/\(ANEXO XX\)/, 'dice «Anexo XX»']
 ];
+// «_____» es un dato sin llenar, salvo que sea la raya para firmar
+const RE_FIRMA = /FIRMA|RUBRICA|SELLO|VO\.? ?BO|\b(ELABORO|REVISO|AUTORIZO|RECIBIO|ENTREGO|ATENTAMENTE|TESTIGO)\b/;
+const soloRaya = (l) => /^[_\s.|-]+$/.test(l);
+const conBlancos = (ls) => ls.some(l => /_{5,}/.test(l) && !soloRaya(l) && !RE_FIRMA.test(l));
 const RE_UNIDAD = /\b(UMF|UMAA|HGZ|HGSZ|HGR|UMAE|UNIDAD DE MEDICINA FAMILIAR|UNIDAD MEDICA DE ATENCION AMBULATORIA|HOSPITAL GENERAL DE ZONA)\.?\s*(?:NO\.?|NUM\.?|N°|#)?\s*(\d{1,3})\b/g;
 
 export function marcasPlantilla(ls, { unidad } = {}) {
   const t = ls.join('\n'), out = RE_PLANTILLA.filter(([re]) => re.test(t)).map(([, d]) => d);
+  if (conBlancos(ls)) out.push('tiene espacios en blanco «_____»');
   const num = unidad ? numeroUnidad(unidad) : null;
   if (num) {
     const otras = [...new Set([...t.matchAll(RE_UNIDAD)].filter(m => String(+m[2]) !== String(+num)).map(m => `${m[1]} ${m[2]}`))];
@@ -72,22 +94,55 @@ export function marcasPlantilla(ls, { unidad } = {}) {
 }
 
 // Líneas capturadas por la unidad: ni título, ni etiqueta, ni instrucción, ni repetida en todo el documento
-export function valores(ls, repetidas, { prosa = false } = {}) {
-  return ls.filter(l => l && l.length > 1 && !RE_TITULO.test(l) && !/:$/.test(l) && !ETIQUETAS.has(l)
+// digitos: en equipos, «Cantidad: 4» es un dato aunque sea un solo número o se repita
+export function valores(ls, repetidas, { prosa = false, digitos = false } = {}) {
+  return ls.filter(l => (digitos && /^[1-9]\d{0,3}$/.test(l)) || l && l.length > 1 && !RE_TITULO.test(l) && !/:$/.test(l) && !ETIQUETAS.has(l)
     && !ETIQUETAS.has(l.replace(/[.:]$/, '')) && !repetidas.has(l) && !RE_INSTRUCCION.test(l)
-    && (prosa || l.length <= 250) && !RE_PLANTILLA.some(([re]) => re.test(l)));
+    && (prosa || l.length <= 250) && !/_{5,}/.test(l) && !RE_PLANTILLA.some(([re]) => re.test(l)));
 }
 const RE_PERSONA = /\b(DR|DRA|LIC|ING|ENF|QFB|MTRO|MTRA|ARQ|C\.P|T\.S|TEC|PSIC|NUT|PROF)\.?\s*[A-Z]{3,}\s+[A-Z]{2,}/;
-export const personas = (vs) => new Set(vs.filter(v => RE_PERSONA.test(v) || /^[A-Z]{3,}( [A-Z]{2,}){2,4}$/.test(v) && !/\b(BRIGADA|UNIDAD|PROTECCION|COORDINADOR|PRESIDENTE|DIRECTORIO|SERVICIOS|EMERGENCIA|INMUEBLE|EQUIPO|SISTEMA|TURNO|INSTITUTO|SEGURO|SOCIAL|PROGRAMA|CIVIL|ATENCION|MEDICA|PLAN|AREA|CUARTO)\b/.test(v))
-  .map(v => v.match(RE_PERSONA)?.[0] || v)).size;
+// Palabras de cargos, áreas y títulos: si aparecen, el renglón (o esa parte) no es un nombre
+const RE_NO_NOMBRE = /^(BRIGADAS?|UNIDAD|PROTECCION|COORDINADORA?|PRESIDENT[AE]|DIRECTORIO|SERVICIOS?|EMERGENCIAS?|INMUEBLES?|EQUIPOS?|SISTEMAS?|TURNOS?|INSTITUTO|SEGURO|SOCIAL|PROGRAMA|CIVIL|ATENCION|MEDIC[AO]S?|PLAN|AREAS?|CUARTO|JEF[AE]S?|JEFATURA|SALA|DIRECTORA?|SUBDIRECTORA?|ADMINISTRADORA?|ADMINISTRACION|ENFERMERIA|ENFERMER[AO]S?|SUPLENTE|SECRETARI[AO]|VOCAL|RESPONSABLE|ENCARGAD[AO]|DEPARTAMENTO|OFICINAS?|CONSULTORIOS?|CONSULTA|FARMACIA|LABORATORIO|ARCHIVO|CONSERVACION|TRABAJADORA?|TRABAJO|PERSONAL|BRIGADISTAS?|EVACUACION|INCENDIOS?|PRIMEROS|AUXILIOS|BUSQUEDA|RESCATE|COMUNICACION|NOMBRE|CARGO|FIRMA|TELEFONO|RIESGOS?|PASILLO|ACCESO|ESTACIONAMIENTO|URGENCIAS|LIMPIEZA|GOBIERNO|MANTENIMIENTO|SEGURIDAD|EXTINTOR(ES)?|MATUTINO|VESPERTINO|NOCTURNO|ANEXO|REGISTRO|CALENDARIO|EVALUACION|SENALIZACION|CAPACITACION|DIFUSION|PROCEDIMIENTOS?|NO|SIN|CON|PARA|QUE|POR|SE|EN|UN|UNA|SU|SUS|CADA|COMO|DEBE|DEBERA|ESTA|ESTE|TODOS?|TODAS?)$/;
+// «JUAN PEREZ LOPEZ JEFE DE ENFERMERIA»: se queda con lo que va antes del cargo
+function soloNombre(l) {
+  const p = l.replace(/^\d{1,3}[.)-]*\s+/, '').split(' ');
+  const k = p.findIndex(x => RE_NO_NOMBRE.test(x));
+  return (k < 0 ? p : p.slice(0, k)).join(' ');
+}
+function esPersona(l) {
+  if (l.length > 120) return false;
+  const n = soloNombre(l);
+  return RE_PERSONA.test(l) || (/^[A-Z]{3,}( [A-Z]{2,}){2,4}$/.test(n) && !/^(LOS|LAS|DEL) |\b(DE|LA|DEL|LOS|LAS)$/.test(n));
+}
+export const personas = (vs) => new Set(vs.filter(esPersona).map(v => v.match(RE_PERSONA)?.[0] || soloNombre(v))).size;
 // Teléfonos de la plantilla (SETIQ, toxicológico, 911) no cuentan
 const PREFIJADOS = /800 ?00 ?21 ?400|55 ?55 ?59 ?15 ?88|800 ?009 ?28 ?00|\b911\b/;
-export const telefonos = (vs) => vs.filter(v => !PREFIJADOS.test(v) && (/(?<!\d)\d{2,3}[ -]?\d{3,4}[ -]?\d{4}(?!\d)/.test(v) || /\bEXT\.?\s*\d{3,5}\b/.test(v) || /@/.test(v))).length;
-export const numeros = (vs, { sinCeros = false } = {}) => vs.filter(v => /^\d{1,6}([.,]\d+)?\s?(%|M2|M|KG|L|PZAS?)?$/.test(v) && !(sinCeros && /^0+([.,]0+)?$/.test(v))).length;
-const NO_APLICA = /\bNO APLICA\b|\bN\/A\b|NO SE CUENTA CON|NO CUENTA CON/;
+// 10 dígitos agrupados como sea: 871 123 4567, (871) 729-0800, 871-729-08-00, 55 1234 5678
+const RE_TELEFONO = /(?<!\d)(?:\(?\d{3}\)?[ .-]*\d{3}[ .-]*\d{2}[ .-]*\d{2}|\(?\d{2}\)?[ .-]*\d{4}[ .-]*\d{4}|\d{2}(?:[ .-]\d{2}){4})(?!\d)/;
+export const telefonos = (vs) => vs.filter(v => !PREFIJADOS.test(v) && (RE_TELEFONO.test(v) || /\bEXT\.?\s*\d{3,5}\b/.test(v) || /@/.test(v))).length;
+// Números capturados. Un renglón de tabla completo («AREA DE CAJAS 12 4 8», común en PDF) aporta cada uno
+// de sus números, menos el consecutivo del inicio; las frases, fechas y teléfonos no cuentan.
+const RE_NUMERO = /^\d{1,6}([.,]\d+)?(%|M2|M|KG|L|PZAS?)?$/;
+const RE_MES = /\b(ENERO|FEBRERO|MARZO|ABRIL|MAYO|JUNIO|JULIO|AGOSTO|SEPTIEMBRE|OCTUBRE|NOVIEMBRE|DICIEMBRE)\b/;
+export const numeros = (vs, { sinCeros = false } = {}) => vs.reduce((total, v) => {
+  const vale = (x) => RE_NUMERO.test(x) && !(sinCeros && /^0+([.,]0+)?$/.test(x));
+  if (/^\d{1,6}([.,]\d+)?\s?(%|M2|M|KG|L|PZAS?)?$/.test(v)) return total + (vale(v.replace(/\s/g, '')) ? 1 : 0);
+  if (v.length > 160 || RE_TELEFONO.test(v) || RE_MES.test(v)) return total;
+  const partes = v.split(' '), nums = partes.filter(x => RE_NUMERO.test(x));
+  if (nums.length < 2 || nums.length / partes.length < 0.3) return total;
+  const utiles = /^\d{1,3}[.)]?$/.test(partes[0]) ? partes.slice(1) : partes;
+  return total + utiles.filter(vale).length;
+}, 0);
+const NO_APLICA = /\bNO APLICA\b|\bN\/A\b|\bNO (SE )?CUENTA CON/;
+// «No hay», «ninguno»…: el renglón dice que el equipo no existe
+const NO_EXISTE = /\bNO APLICA\b|\bN\/A\b|\bNO (HAY|EXISTEN?|TIENE|TENEMOS|(SE )?CUENTA|CONTAMOS|SE TIENE)\b|\bNINGUN[OA]?\b|\bSIN (EQUIPO|EXISTENCIA|SERVICIO|DETECTOR(ES)?|EXTINTOR(ES)?)\b|\bCARECE|\bINEXISTENTE/;
+const PENDIENTE = /\bPENDIENTE|\bPOR (COMPRAR|INSTALAR|ADQUIRIR|DEFINIR|ASIGNAR)\b|\bEN TRAMITE\b|\bNO (ESTA )?INSTALAD[OA]S?\b|\bSIN INSTALAR\b/;
+// «No se ha impartido», «no se realizó»…: la actividad no se hizo
+const NO_HECHO = /\bNO (SE )?(HA|HAN|HUBO|FUE|FUERON|REALIZ\w*|IMPART\w*|CUMPL\w*|CUENTA|HAY|APLICA|EXISTE)\b|\bNINGUN[OA]?\b|\bSIN (REALIZAR|EVIDENCIA|IMPARTIR)\b|\bCANCELAD[OA]/;
 
 /* ---------- 3) Buscar el apartado de cada indicador ---------- */
-// Cada documento: { nombre, ls, tit, anexoId, anexosEnTexto }
+// Cada documento: { ls, tit, cortes, repetidas, anexoId, anexosDentro }
+// «donde» se guarda en la base: nunca lleva el nombre del archivo ni texto del renglón (pueden traer datos personales)
 function apartados(docs, regla) {
   const out = [];
   if (regla.titulo) {
@@ -96,21 +151,24 @@ function apartados(docs, regla) {
       d.tit.forEach((t, k) => {
         if (!re.test(t.texto)) return;
         const fin = d.tit.slice(k + 1).find(x => x.nivel <= t.nivel)?.i ?? d.ls.length;
-        out.push({ doc: d, ls: d.ls.slice(t.i + 1, Math.min(fin, t.i + 1500)), donde: `${d.nombre}, apartado ${t.num}` });
+        out.push({ doc: d, ls: d.ls.slice(t.i + 1, Math.min(fin, t.i + 1500)), donde: `apartado ${t.num}` });
       });
       // Títulos sin número (formatos sueltos, tablas): una línea corta que coincide
       d.ls.forEach((l, i) => {
         if (l.length > 120 || RE_TITULO.test(l) || !re.test(l)) return;
         // Termina en el siguiente título (numerado o de otra regla)
         const fin = d.cortes.find(c => c > i) ?? d.ls.length;
-        out.push({ doc: d, ls: d.ls.slice(i + 1, Math.min(fin, i + 400)), donde: `${d.nombre}, «${l.slice(0, 50)}»`, suelto: true });
+        out.push({ doc: d, ls: d.ls.slice(i + 1, Math.min(fin, i + 400)), donde: 'formato sin número de apartado' });
       });
     }
   }
-  // Archivo completo reconocido como ese anexo (por nombre o contenido)
-  for (const d of docs) if (regla.anexos?.includes(d.anexoId) && !Object.keys(d.anexosEnTexto || {}).length > 2) out.push({ doc: d, ls: d.ls, donde: d.nombre });
   return out;
 }
+// Archivo suelto reconocido como ese anexo (por nombre, contenido o elegido a mano) aunque no traiga el título.
+// Un PIPC completo (3 o más anexos dentro) no cuenta como un solo anexo.
+const archivosDelAnexo = (docs, regla) => docs
+  .filter(d => regla.anexos?.includes(d.anexoId) && Object.keys(d.anexosDentro || {}).length < 3)
+  .map(d => ({ doc: d, ls: d.ls, donde: 'archivo reconocido como el anexo' }));
 
 /* ---------- 4) Evaluar una regla ---------- */
 const C = (motivo, extra) => ({ valor: 'C', motivo, ...extra });
@@ -119,7 +177,16 @@ const REV = (motivo, extra) => ({ valor: null, motivo, ...extra });
 
 function evaluar(regla, ind, docs, ctx) {
   if (regla.tipo === 'revisar') return REV(regla.motivo || 'La app no lo puede comprobar en un archivo.');
-  const cands = apartados(docs, regla);
+  if (regla.tipo === 'portada') return evaluarPortada(regla, docs, ctx);
+  const prosa = regla.tipo === 'prosa', digitos = regla.tipo === 'equipo';
+  const conDatos = (cs) => cs.map(c => ({ ...c, vs: valores(c.ls, c.doc.repetidas, { prosa, digitos }) }));
+  let cands = conDatos(apartados(docs, regla));
+  if (!cands.some(c => c.vs.length)) {
+    const sueltos = conDatos(archivosDelAnexo(docs, regla)).filter(c => c.vs.length);
+    // El mismo anexo sirve a varios indicadores (p. ej. los croquis): sin el título no se sabe cuál es
+    if (sueltos.length && regla.compartido) return REV('Reconocí el archivo del anexo, pero no el título de este apartado: revísalo a la vista.', { donde: sueltos[0].donde });
+    if (sueltos.length) cands = sueltos;
+  }
   const firma = regla.firma ? { firma: true } : {};
   const nota = regla.nota ? { nota: regla.nota } : {};
   if (!cands.length) {
@@ -127,8 +194,7 @@ function evaluar(regla, ind, docs, ctx) {
     return N('No encontré el apartado en los archivos.');
   }
   // De todos los lugares donde aparece el título, se califica el que tiene más datos (el índice no tiene)
-  const conValores = cands.map(c => ({ ...c, vs: valores(c.ls, c.doc.repetidas, { prosa: regla.tipo === 'prosa' }) }))
-    .sort((a, b) => b.vs.length - a.vs.length);
+  const conValores = cands.sort((a, b) => b.vs.length - a.vs.length);
   const mejor = conValores[0], donde = { donde: mejor.donde };
   let vs = mejor.vs;
   // «tras»: solo cuentan los datos que vienen después del encabezado de la tabla
@@ -141,14 +207,6 @@ function evaluar(regla, ind, docs, ctx) {
     : N(`Formato en blanco o incompleto: ${que}.`, donde);
   const min = regla.min || 1;
   switch (regla.tipo) {
-    case 'portada': {
-      const t = docs.map(d => d.ls.slice(0, 80).join('\n')).join('\n');
-      const num = ctx.unidad ? numeroUnidad(ctx.unidad) : null;
-      if (!/PROGRAMA INTERNO DE PROTECCION CIVIL/.test(t)) return N('No encontré la portada.');
-      if (!new RegExp(`\\b${ctx.anio}\\b`).test(t)) return N(`La portada no dice ${ctx.anio}.`);
-      if (num && !new RegExp(`\\b0*${num}\\b`).test(t)) return N('La portada no dice el número de la unidad.');
-      return C('Portada con año y unidad.', { ...firma });
-    }
     case 'personas': {
       const n = personas(vs), tel = telefonos(vs);
       if (n < min) return vacio(`${n} nombre(s) de ${min} mínimo`);
@@ -186,7 +244,7 @@ function evaluar(regla, ind, docs, ctx) {
       return C('Plano con simbología o descripción.', { ...donde, nota: regla.nota || 'El plano es imagen: confirma a la vista.' });
     }
     case 'calendario': {
-      const fila = vs.find(v => new RegExp(regla.buscar).test(v));
+      const fila = vs.find(v => new RegExp(regla.buscar).test(v) && !NO_HECHO.test(v));
       if (!fila) return N(`El calendario no tiene la actividad de ${regla.buscar.toLowerCase()}.`, donde);
       if (!new RegExp(`\\b${ctx.anio}\\b`).test(mejor.ls.slice(0, 200).join(' '))) return N(`El calendario no es de ${ctx.anio}.`, donde);
       return C('Actividad en el calendario.', { ...donde, ...firma, nota: 'Confirma el seguimiento (programado / realizado).' });
@@ -195,18 +253,25 @@ function evaluar(regla, ind, docs, ctx) {
       const re = new RegExp(regla.buscar);
       const filas = conValores.flatMap(c => c.vs).filter(v => re.test(v));
       if (!filas.length) return ind.opcional ? REV('No aparece en el programa de mantenimiento. Si no tiene ese equipo, márcalo «No aplica».', donde) : N('No aparece en el programa de mantenimiento.', donde);
+      if (filas.every(v => NO_HECHO.test(v))) return ind.opcional ? REV('El programa dice que no se hace o no aplica. Si no tiene ese equipo, márcalo «No aplica».', donde) : N('El programa dice que no se realizó o no aplica.', donde);
       if (vs.length < 8) return vacio('programa casi vacío');
       return C('Aparece en el programa de mantenimiento.', { ...donde, nota: 'Confirma bitácoras y seguimiento.' });
     }
     case 'equipo': {
-      const datos = vs.filter(v => !/^(SI|NO)$/.test(v));
-      if (datos.some(v => NO_APLICA.test(v))) return { valor: ind.opcional ? 'NA' : 'N', motivo: 'Dice «No aplica / no cuenta con».', ...donde };
+      const llenos = vs.filter(v => !/^(SI|NO)$/.test(v) && !/^[0\s.,/–—-]+$/.test(v)); // «0», «00» y «--» no son equipo
+      const pend = llenos.some(v => PENDIENTE.test(v)), noHay = llenos.some(v => NO_EXISTE.test(v));
+      const datos = llenos.filter(v => !PENDIENTE.test(v) && !NO_EXISTE.test(v));
+      if (!datos.length && pend) return N('Dice que el equipo está pendiente o sin instalar.', donde);
+      if (!datos.length && noHay) return { valor: ind.opcional ? 'NA' : 'N', motivo: 'Dice que no hay o no aplica.', ...donde };
       if (!datos.length) return vacio('cantidad, ubicación y características vacías');
+      // Sin cantidad y con un «no hay» o «pendiente» al lado, el texto se contradice: lo decide una persona
+      if ((pend || noHay) && !datos.some(v => /^\d/.test(v))) return REV('Tiene datos, pero también dice «no hay» o «pendiente»: revísalo.', donde);
+      if (datos.every(v => /^[\d.,]+$/.test(v))) return REV('Solo trae números sueltos, sin ubicación ni características: revísalo.', donde);
       return C(`${datos.length} dato(s) de cantidad, ubicación o características.`, donde);
     }
     case 'curso': {
       const re = new RegExp(regla.buscar), evid = /LISTA DE ASISTENCIA|REGISTRO DE PARTICIPANTES|CONSTANCIA|RECONOCIMIENTO/;
-      const hay = docs.some(d => d.ls.some((l, i) => re.test(l) && d.ls.slice(Math.max(0, i - 15), i + 15).some(x => evid.test(x))
+      const hay = docs.some(d => d.ls.some((l, i) => re.test(l) && !NO_HECHO.test(l) && !PENDIENTE.test(l) && d.ls.slice(Math.max(0, i - 15), i + 15).some(x => evid.test(x) && !NO_HECHO.test(x) && !PENDIENTE.test(x))
         && d.ls.slice(Math.max(0, i - 40), i + 40).some(x => /\b20(26|27)\b/.test(x))));
       return hay ? C('Hay lista de asistencia o constancia del curso.', { nota: 'Confirma vigencia (máximo 1 año).' })
                  : N('No encontré lista de asistencia ni constancia de este curso.');
@@ -215,11 +280,32 @@ function evaluar(regla, ind, docs, ctx) {
   }
 }
 
+// Portada: el título al inicio de un renglón (puede venir partido en varios) y el año cerca, en las primeras hojas
+function evaluarPortada(regla, docs, ctx) {
+  const num = ctx.unidad ? numeroUnidad(ctx.unidad) : null;
+  const portadas = [];
+  let enOtroAnexo = false;
+  for (const d of docs) {
+    const ls = d.ls.slice(0, 80).filter(Boolean);
+    const i = ls.findIndex((l, k) => l.length <= 120 && /^PROGRAMA\b/.test(l) && /^PROGRAMA INTERNO DE PROTECCION CIVIL\b/.test(ls.slice(k, k + 4).join(' ')));
+    if (i < 0) continue;
+    // Un archivo que es otro anexo suele traer el mismo encabezado: no basta para dar por buena la portada
+    if (d.anexoId && d.anexoId !== 'PORTADA' && Object.keys(d.anexosDentro || {}).length < 3) enOtroAnexo = true;
+    else portadas.push(ls.slice(Math.max(0, i - 6), i + 14).join('\n'));
+  }
+  if (!portadas.length && enOtroAnexo) return REV('El encabezado del programa aparece en un archivo reconocido como otro anexo: confirma que exista la portada.');
+  if (!portadas.length) return N('No encontré la portada.');
+  const conAnio = portadas.filter(t => new RegExp(`\\b${ctx.anio}\\b`).test(t));
+  if (!conAnio.length) return N(`La portada no dice ${ctx.anio}.`);
+  if (num && !conAnio.some(t => new RegExp(`\\b0*${num}\\b`).test(t))) return N('La portada no dice el número de la unidad.');
+  return C('Portada con año y unidad.', regla.firma ? { firma: true } : {});
+}
+
 // Texto adaptado: menciona la unidad, su número o a alguien de la UIPC (no solo el texto del documento rector)
 function adaptado(ls, ctx) {
   const t = ls.slice(0, 400).join('\n');
   const num = ctx.unidad ? numeroUnidad(ctx.unidad) : null;
-  if (/_{5,}/.test(t)) return false;
+  if (conBlancos(ls.slice(0, 400))) return false;
   return (num && new RegExp(`\\b(UMF|UMAA|HGZ|UNIDAD|N°|NO\\.)\\s*0*${num}\\b`).test(t)) || RE_PERSONA.test(t);
 }
 
@@ -240,7 +326,7 @@ function evaluarPco(reglas, docs, ctx) {
   const out = {};
   const n = procesosCriticos(docs);
   for (const [k, re] of Object.entries(reglas.pco.subtemas)) {
-    const r = evaluar({ titulo: re, anexos: ['P'], tipo: 'valores', min: 3 }, { opcional: false }, docs, ctx);
+    const r = evaluar({ titulo: re, anexos: ['P'], tipo: 'valores', min: 3, compartido: true }, { opcional: false }, docs, ctx);
     for (let p = 1; p <= 4; p++) {
       const id = `${20 + p}.${k}`;
       if (n < p) out[id] = N(n ? `Solo hay ${n} proceso(s) crítico(s) llenado(s) en el Anexo P; se piden 4.`
@@ -265,33 +351,68 @@ export function autocalificar(archivos, reglas, cedula, ctx = {}) {
     .concat(Object.values(reglas.pco?.subtemas || {}));
   const reTodos = new RegExp(todos.map(t => `(?:${t})`).join('|'));
   const docs = archivos.filter(a => a.texto && a.texto.length > 50).map(a => {
-    const ls = lineas(a.texto);
+    const ls = quitarNumeroDeLista(lineas(a.texto), (t) => reTodos.test(t));
     const cuenta = {}; for (const l of ls) if (l) cuenta[l] = (cuenta[l] || 0) + 1;
     // Una línea que se repite 4 o más veces es etiqueta de formato («Cantidad», «Funciona»…)
     const repetidas = new Set(Object.keys(cuenta).filter(l => cuenta[l] >= 4));
     const tit = titulos(ls);
     const cortes = ls.map((l, i) => (l && l.length <= 120 && reTodos.test(l)) || tit.some(t => t.i === i) ? i : -1).filter(i => i >= 0);
-    return { nombre: a.nombre, ls, tit, cortes, repetidas, anexoId: a.anexoId, anexosEnTexto: a.anexosEnTexto };
+    return { ls, tit, cortes, repetidas, anexoId: a.anexoId, anexosDentro: { ...a.anexosEnTexto, ...a.anexosEnPaginas } };
   });
   const indicadores = Object.fromEntries(cedula.grupos.flatMap(g => g.indicadores.map(i => [i.id, i])));
   const detalle = {};
+  // Anexos que sirven a varios indicadores distintos. En calendario y mantenimiento es el mismo formato
+  // con varias actividades, así que ahí el archivo completo sí alcanza para decidir.
+  const usos = {};
+  for (const r of Object.values(reglas.grupos).flat()) if (!['calendario', 'mantenimiento'].includes(r.tipo)) for (const x of r.anexos || []) usos[x] = (usos[x] || 0) + 1;
   for (const lista of Object.values(reglas.grupos)) {
     for (const regla of lista) {
       if (regla.tipo === 'pco') { if (docs.length) Object.assign(detalle, evaluarPco(reglas, docs, ctx)); continue; }
       const ind = indicadores[regla.id];
       if (!ind) continue;
-      detalle[regla.id] = docs.length ? evaluar(regla, ind, docs, ctx) : REV('No hay archivos con texto.');
+      detalle[regla.id] = docs.length ? evaluar({ ...regla, compartido: (regla.anexos || []).some(x => usos[x] > 1) }, ind, docs, ctx) : REV('No hay archivos con texto.');
     }
   }
   for (const id of Object.keys(indicadores)) if (!detalle[id]) detalle[id] = REV('Sin regla automática.');
   const respuestas = Object.fromEntries(Object.entries(detalle).filter(([, d]) => d.valor).map(([id, d]) => [id, d.valor]));
   const porRevisar = Object.keys(detalle).filter(id => !detalle[id].valor);
   const aut = ctx.autorizacion || { aplica: false, cumple: null };
-  const minimo = calificar(cedula, respuestas, aut);
-  const maximo = calificar(cedula, { ...respuestas, ...Object.fromEntries(porRevisar.map(id => [id, 'C'])) }, aut);
+  const t = totales(cedula, respuestas, aut);
   const conFirma = Object.keys(detalle).filter(id => detalle[id].firma && detalle[id].valor === 'C');
-  return { respuestas, detalle, porRevisar, conFirma, minimo: minimo.porcentaje, maximo: maximo.porcentaje,
-           estatus: minimo.estatus, resultado: minimo.resultado, version: reglas.version };
+  return { respuestas, detalle, porRevisar, conFirma, minimo: t.minimo, maximo: t.maximo,
+           estatus: t.estatus, resultado: t.resultado, version: reglas.version };
+}
+
+/**
+ * Mínimo (lo por revisar cuenta 0) y máximo (todo lo por revisar cumple) a partir de las respuestas.
+ * Con la autorización local sin contestar, el mínimo es 0 (regla oficial) y el máximo supone que sí la tiene.
+ */
+export function totales(cedula, respuestas, aut = { aplica: false, cumple: null }) {
+  const todo = { ...respuestas };
+  for (const g of cedula.grupos) for (const i of g.indicadores) todo[i.id] ||= 'C';
+  const min = calificar(cedula, respuestas, aut);
+  const max = calificar(cedula, todo, { ...aut, cumple: aut.cumple ?? true });
+  return { minimo: min.porcentaje, maximo: max.porcentaje, sinBloqueo: min.sinBloqueo, bloqueado: min.bloqueado,
+           faltaAutorizacion: !!aut.aplica && aut.cumple == null, estatus: min.estatus, resultado: min.resultado };
+}
+
+/**
+ * Lo guardado en la base, listo para mostrar: los totales se vuelven a calcular con las respuestas (no se
+ * confía en los números guardados) y se descarta lo que no tenga la forma esperada.
+ */
+export function leerGuardada(a, cedula, aut) {
+  if (!a || typeof a !== 'object') return null;
+  const ids = cedula.grupos.flatMap(g => g.indicadores.map(i => i.id));
+  const respuestas = {}, detalle = {};
+  for (const id of ids) {
+    const v = a.respuestas?.[id], d = a.detalle?.[id];
+    if (['C', 'N', 'NA'].includes(v)) respuestas[id] = v;
+    const o = d && typeof d === 'object' ? d : {};
+    detalle[id] = { ...o, v: respuestas[id] || '?', m: String(o.m || 'Sin motivo guardado.').slice(0, 200) };
+  }
+  const { porcentaje, ...resto } = a;
+  return { ...resto, ...totales(cedula, respuestas, aut), respuestas, detalle,
+           conFirma: ids.filter(id => detalle[id].f && respuestas[id] === 'C'), porRevisar: ids.filter(id => !respuestas[id]) };
 }
 
 // Lo que se guarda en la base (calificacionAuto): números, respuestas y motivos cortos. NUNCA texto del PIPC.

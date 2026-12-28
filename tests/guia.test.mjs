@@ -86,3 +86,29 @@ test('renglón sin número o sin texto se ignora', () => {
   const g = G.guiaDesdeHojas([h], catalogo);
   assert.equal(g.si, 5);
 });
+
+test('v0.13.0: si falta un renglón, ninguna marca se va a un punto con otro texto', () => {
+  const texto = Object.fromEntries(catalogo.secciones.flatMap(s => s.items).map(i => [i.id, i.texto]));
+  let casos = 0;
+  for (const s of catalogo.secciones) {
+    if (s.items.length < 4) continue;
+    s.items.forEach((_, quitar) => {
+      const marcas = {}; // texto -> marcas que sí trae el Excel con ese texto
+      const quedan = s.items.filter((_, k) => k !== quitar), m = quedan.map((_, k) => (k % 2 ? 'SI' : 'NO'));
+      quedan.forEach((i, k) => (marcas[i.texto] ||= new Set()).add(m[k]));
+      const g = G.guiaDesdeHojas([hoja('PESTAÑA', quedan.map(i => i.texto), m)], catalogo);
+      // Se compara el texto y no el número: S09–S12 y S39/S41 comparten renglones idénticos
+      for (const [id, v] of Object.entries(g.sugerencias)) assert.ok(marcas[texto[id]]?.has(v), `${s.id} sin el renglón ${quitar + 1}: ${id}`);
+      assert.ok(Object.keys(g.sugerencias).length >= quedan.length - 1);
+      casos++;
+    });
+  }
+  assert.ok(casos > 400);
+});
+
+test('v0.13.0: texto recortado que se parece a varios puntos no se asigna', () => {
+  const cat = { secciones: [{ id: 'S1', items: ['PROCEDIMIENTO EN CASO DE EMERGENCIA POR SISMO', 'PROCEDIMIENTO EN CASO DE EMERGENCIA POR INCENDIO', 'CROQUIS DEL INMUEBLE', 'OTRO PUNTO CUALQUIERA'].map((texto, k) => ({ id: 'S1.' + k, texto })) }] };
+  const g = G.guiaDesdeHojas([hoja('X', ['PROCEDIMIENTO EN CASO DE EMERGENCIA', 'CROQUIS DEL INMUEBLE', 'OTRO PUNTO CUALQUIERA'], ['SI', 'NO', 'NO'])], cat);
+  assert.deepEqual(g.sugerencias, { 'S1.2': 'NO', 'S1.3': 'NO' });
+  assert.deepEqual(g.sinDato, ['S1.0', 'S1.1']);
+});

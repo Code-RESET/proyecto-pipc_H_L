@@ -58,7 +58,8 @@ export function calificar(cedula, resp = {}, autorizacion = { aplica: false, cum
     // En 7.2 (equipo instalado) la hoja cuenta «no aplica» como cumplido: (cumplidos + NA) / total.
     const nivel = g.conNA ? (c + na) / n : (n - na ? c / (n - na) : 1);
     suma += pct;
-    return { id: g.id, nombre: g.nombre, porcentaje: red2(pct), nivel: Math.round(nivel * 1000) / 10,
+    // «exacto» = aporte sin redondear: si se suman grupos ya redondeados, el total puede variar 0.01
+    return { id: g.id, nombre: g.nombre, porcentaje: red2(pct), exacto: Math.round(pct * 1e8) / 1e8, nivel: Math.round(nivel * 1000) / 10,
              cumplidos: c, noAplica: na, indicadores: n,
              resultado: resultado2027(nivel * 100), pendientes: pend };
   });

@@ -1,6 +1,6 @@
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
 import { readFileSync } from 'node:fs';
-import { doc, getDoc, setDoc, updateDoc, addDoc, collection, deleteDoc, writeBatch } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, addDoc, collection, deleteDoc, writeBatch, FieldPath, deleteField } from 'firebase/firestore';
 
 const env = await initializeTestEnvironment({ projectId: 'demo-pipc', firestore: { rules: readFileSync('../firestore.rules', 'utf8'), host: '127.0.0.1', port: 8080 } });
 await env.withSecurityRulesDisabled(async c => {
@@ -99,6 +99,19 @@ await t('jefe rechaza con comentario', assertSucceeds(updateDoc(doc(jefe, 'evalu
 await t('NO dictamen con resultado inventado', assertFails(updateDoc(doc(jefe, 'evaluaciones/cerrada'), { dictamen: dict('jefe', { resultado: 'quizá' }) })));
 await t('NO jefe cambia la cédula junto con el dictamen', assertFails(updateDoc(doc(jefe, 'evaluaciones/cerrada'), { dictamen: dict('jefe'), cedula: { P: 'C' } })));
 await t('NO jefe reabre con el dictamen', assertFails(updateDoc(doc(jefe, 'evaluaciones/cerrada'), { dictamen: dict('jefe'), estado: 'borrador' })));
+// v0.13.0: tipos, tamaños y cierre con cédula
+await t('NO automática con texto largo en estatus', assertFails(updateDoc(doc(rev1, 'evaluaciones/abierta'), { calificacionAuto: auto('rev1', { estatus: 'x'.repeat(5000) }) })));
+await t('NO automática con máximo de texto', assertFails(updateDoc(doc(rev1, 'evaluaciones/abierta'), { calificacionAuto: auto('rev1', { maximo: 'cien' }) })));
+await t('NO automática con lista enorme', assertFails(updateDoc(doc(rev1, 'evaluaciones/abierta'), { calificacionAuto: auto('rev1', { porRevisar: Array.from({ length: 201 }, (_, i) => 'x' + i) }) })));
+await t('NO calificación con campos extra', assertFails(updateDoc(doc(rev1, 'evaluaciones/abierta'), { calificacion: { porcentaje: 3, nota: 'texto del PIPC' } })));
+await t('NO autorización con texto', assertFails(updateDoc(doc(rev1, 'evaluaciones/abierta'), { autorizacionLocal: { aplica: true, cumple: 'sí' } })));
+await t('NO autorización con campos extra', assertFails(updateDoc(doc(rev1, 'evaluaciones/abierta'), { autorizacionLocal: { aplica: true, cumple: null, x: 'y' } })));
+await t('guardar UN indicador con puntos en el número, como lo hace la app', assertSucceeds(updateDoc(doc(rev1, 'evaluaciones/abierta'), 'actualizado', 'f', new FieldPath('cedula', '7.2.1.1'), 'NA',
+  'calificacion', { porcentaje: 3, resultado: 'No cumple', estatus: 'Crítico', bloqueado: false, completa: false, version: '2027' }, 'autorizacionLocal', { aplica: true, cumple: null })));
+await t('los demás indicadores siguen ahí', getDoc(doc(rev1, 'evaluaciones/abierta')).then(s => { const c = s.data().cedula; if (c.P !== 'C' || c['7.2.1.1'] !== 'NA') throw new Error(JSON.stringify(c)); }));
+await t('quitar UN indicador', assertSucceeds(updateDoc(doc(rev1, 'evaluaciones/abierta'), new FieldPath('cedula', '7.2.1.1'), deleteField())));
+await t('NO cerrar sin cédula contestada', assertFails(updateDoc(doc(jefe, 'evaluaciones/borrar3'), { estado: 'cerrada', cerradaPor: 'jefe', cerradaFecha: 'f' })));
+await t('jefe rechaza una cerrada sin calificar', assertSucceeds(updateDoc(doc(jefe, 'evaluaciones/cerrada'), { dictamen: dict('jefe', { resultado: 'rechazada', porcentaje: 0, comentario: 'Se cerró sin cédula' }) })));
 await t('cerrar evaluación abierta', assertSucceeds(updateDoc(doc(rev1, 'evaluaciones/abierta'), { estado: 'cerrada', cerradaPor: 'rev1', cerradaFecha: 'f' })));
 await t('registrar error con sesión', assertSucceeds(addDoc(collection(sinRol, 'errores'), { uid: 'nada', mensaje: 'x', stack: '', url: 'u', version: '0.9.0', fecha: 'f' })));
 await t('NO registrar error sin sesión', assertFails(addDoc(collection(anon, 'errores'), { uid: 'x', mensaje: 'x' })));
