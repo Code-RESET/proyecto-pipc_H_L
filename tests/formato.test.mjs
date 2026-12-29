@@ -51,3 +51,18 @@ test('sin calificar: filas vacías', () => {
   const d = F.datosFormato(null);
   assert.ok(d.filas.every(f => f.titulo || f.vacio)); assert.equal(d.porcentaje, null);
 });
+
+test('v0.13.0: la suma del Excel da lo mismo que la pantalla', () => {
+  const ids = cedula.grupos.flatMap(g => g.indicadores.map(i => i.id));
+  let semilla = 7; const azar = () => (semilla = semilla * 16807 % 2147483647) / 2147483647;
+  for (let n = 0; n < 2000; n++) {
+    const k = K.calificar(cedula, Object.fromEntries(ids.map(i => [i, azar() < 0.6 ? 'C' : 'N'])));
+    const suma = F.datosFormato(k).filas.reduce((s, f) => s + (f.exacto || 0), 0);
+    assert.equal(Math.round(suma * 100) / 100, k.porcentaje);
+  }
+});
+
+test('v0.13.0: un «$&» en el nombre de la unidad no daña el Excel', async () => {
+  const zip = await F.llenarExcel(JSZip, plantilla, F.datosFormato(null), { unidad: "Tienda $& $1 $'", fecha: null });
+  assert.match(celda(await zip.file('xl/worksheets/sheet1.xml').async('string'), 'A2'), /Tienda \$&amp; \$1 \$'<\/t>/);
+});

@@ -317,3 +317,15 @@ test('v0.9.0 B9: el texto del OCR pasa por los avisos de año y de formato', () 
   assert.ok(a.some(x => /2027/.test(x)), 'avisa que no es 2027: ' + JSON.stringify(a));
   assert.deepEqual(L.avisosOcr('', 'B', { anio: 2027 }), []);
 });
+
+test('v0.13.0: control de cambios con un salto de párrafo borrado no se traga el texto vigente', () => {
+  const xml = '<w:p><w:pPr><w:rPr><w:del w:id="1" w:author="x"/></w:rPr></w:pPr><w:r><w:t>UNO</w:t></w:r></w:p><w:p><w:r><w:t>DOS</w:t></w:r></w:p>'
+    + '<w:p><w:del w:id="2"><w:r><w:delText>viejo</w:delText><w:t>BORRADO</w:t></w:r></w:del><w:r><w:t>TRES</w:t></w:r></w:p>';
+  assert.equal(L.textoDeWordXml(xml).replace(/\n+/g, ' '), 'UNO DOS TRES');
+});
+
+test('un PIPC cuyo índice cita la «Lista de cotejo» no es una lista de cotejo', () => {
+  const pipc = 'PROGRAMA INTERNO DE PROTECCIÓN CIVIL 2027\nUMF 99\nCONTENIDO\n1. Organización\n2. Calendario de actividades\nAnexo Z. Lista de cotejo\nRevisión rápida ........ 45\n1.2.1 ACTA CONSTITUTIVA\nReunidos en la unidad';
+  assert.equal(L.esListaCotejo(pipc, 'docx', anexos), false);
+  assert.equal(L.esListaCotejo('IMSS OOAD COAHUILA\nLISTA DE COTEJO PIPC 2027\nCONCEPTO\nSI\nNO', 'docx', anexos), true);
+});

@@ -1,5 +1,71 @@
 # Cambios
 
+## 0.13.1 · Corrige las 19 fallas de la segunda revisión del 28-dic-2026
+**Respuestas y visto bueno**
+- (1) Lista de cotejo en dos pestañas: a la base va solo lo que cambió (respuesta u observación). «Toda la sección no aplica» y el Excel de la clínica vuelven a leer la base y solo tocan lo que sigue vacío.
+- (2) Si la base rechaza una respuesta de la Calificación (evaluación cerrada, sin permiso), se descarta, se dice cuál fue y la pantalla vuelve a lo guardado. Antes se seguía mostrando como si estuviera guardada. El visto bueno se da sobre lo que está en la base en ese momento.
+- (3) La propuesta de autorización local ya no se guarda sola: no borra lo que se contestó en otra pestaña. «Marcar Cumple en todo lo pendiente» vuelve a leer la base.
+- (4, 19) El resumen final se calcula con lo que está en la base. Si algo cambia mientras lees el aviso de «¿Cerrar?», no se cierra y se avisa.
+- (12) Al cambiar de cuenta, una lectura en curso ya no aparece ni se guarda con la cuenta nueva.
+- (13) «Quitar todos» y cargar un solo archivo ya no baja la calificación sin preguntar.
+- (15) **Aceptada es definitiva:** la app pide confirmación y las reglas ya no dejan cambiarla. Antes bastaba rechazarla para poder reabrirla.
+- (16) Crear una evaluación sin internet: no te saca de la pantalla en la que estés, y no deja crearla dos veces.
+
+**Calificación automática** (reglas `2027-auto-0.2`)
+- (5) Un nombre, un teléfono o un lugar que se repite 4 veces o más sí cuenta. Esto completa las fallas 7 y 11 de la 0.13.0, que quedaron a medias.
+- (6) Cuentan los números de una cifra (Mosler, William Fine, MESERI, cantidades). El consecutivo de la tabla y las llamadas de una figura no cuentan.
+- (7) Un renglón que empieza con número («12 extintores de 6 kg», «1 AREA DE CAJAS 120 0 4 80») ya no se toma como título.
+- (8) Los renglones de los formatos oficiales en blanco están en `data/reglas-auto-2027.json` y no cuentan como datos. Mantenimiento y calendario piden fecha o marca; los cursos piden nombres. Si no hay, queda «por revisar» porque puede estar marcado con color.
+- (9) Reconoce el año en el título, «Nombre de la unidad: UMF 23», más formas de escribir nombres y otros tipos de unidad. «Recursos Humanos» como cargo ya no corta un acta.
+- (10) «4 en pasillo principal, recarga pendiente» queda «por revisar» en vez de «No cumple».
+
+**Archivos, teclado y Excel**
+- (11) Al cambiar el anexo con el teclado no se pierde el lugar.
+- (14) Excel de la clínica: la columna «No.» del consecutivo ya no se confunde con NO, y una casilla sin palomita está vacía.
+- (17) Al volver a arrastrar un archivo se respeta el anexo que elegiste a mano.
+- (18) Un PIPC cuyo índice cita la «Lista de cotejo» ya no se descarta.
+
+**La calificación automática cambia:** el Word de la UMAA 90 pasa de 37.99 % a 31.08 % (máximo de 58.25 % a 53.19 %). Bajó porque MESERI contaba los números de una figura (23, 22, 21…), el botiquín estaba vacío y el mantenimiento era solo la lista de lo que hay que integrar.
+
+Pruebas: 200 (99 de reglas en el emulador y 101 de cálculo, lectura y guardado).
+
+## 0.13.0 · Corrige las 23 fallas de la auditoría del 28-dic-2026
+**Pérdida de respuestas y cierre**
+- (1) Al terminar de leer archivos u OCR, la app vuelve a leer la evaluación antes de guardar: ya no reemplaza lo que contestaste mientras leía.
+- (2) Si faltan archivos de otra sesión, o el cálculo nuevo sale más bajo con menos archivos, **no se guarda solo**: explica qué falta y ofrece «Guardar de todos modos».
+- (5) No se puede cerrar con guardados fallidos. La respuesta que falló no se olvida: se reintenta con el siguiente cambio y al cerrar.
+- (6) Franja «cambios SIN GUARDAR» cuando la red falla, y el navegador pregunta antes de cerrar la pestaña. Las lecturas van directo al servidor: sin red se dice, en vez de mostrar una evaluación vacía.
+- (7) La cédula se guarda indicador por indicador (`guardado.js`, nuevo). Salir y volver, o tener dos pantallas abiertas, ya no borra respuestas.
+- (9) Para cerrar hay que haber contestado la cédula (también lo exigen las reglas). El aviso de cierre dice cuántos indicadores faltan y con qué porcentaje queda. Una evaluación vieja cerrada sin cédula ya se puede rechazar.
+
+**Lectura y calificación automática**
+- (3) Ya cuenta el anexo reconocido por el nombre del archivo o elegido a mano. Si ese anexo sirve a varios indicadores (croquis, cédula del inmueble), queda «por revisar».
+- (4) La raya para firmar ya no se toma como espacio en blanco.
+- (8) Word con control de cambios: ya no se saltan párrafos vigentes.
+- (10, 11) Más formatos de teléfono, directorios numerados a mano, portada en varios renglones, citas a la Ciudad de México y tablas de PDF con un renglón por fila.
+- (12, 13) «No hay», «ninguno», «pendiente de compra», «00» y «no se ha impartido» ya no cuentan como cumplido. Los cargos y áreas ya no cuentan como nombres.
+- (14) Guardería, CSS, Tienda y Velatorio: explica que el 0 % es por la autorización sin contestar y muestra a cuánto llegaría. Se actualiza al contestarla.
+- (16) Una lista de cotejo arrastrada ya no se califica como PIPC.
+
+**Privacidad y reglas**
+- (15) No se guardan en la base nombres de archivo ni renglones del PIPC, tampoco en el registro de errores.
+- (17) La calificación automática se recalcula al mostrarla. **Reglas nuevas de Firestore:** tipos y tamaños en `calificacionAuto`, `calificacion` y `autorizacionLocal`. Límite que queda: el dueño de la evaluación podría escribir respuestas automáticas falsas por fuera de la app; por eso se muestra como preliminar.
+
+**Excel, celular y detalles**
+- (18) Excel de la clínica: primero busca el texto idéntico. Si un renglón se parece a varios puntos, no lo asigna.
+- (19) En celular las tablas se ven como tarjetas, sin deslizar de lado.
+- (20) El Excel del formato evaluador da el mismo total que la pantalla.
+- (21) «Marcar Cumple en todo lo pendiente» pide confirmación y se puede deshacer.
+- (22) Al publicar no se mezclan archivos viejos y nuevos, y el OCR guardado se conserva.
+- (23) Teclado y lector de pantalla en login, Excel y autorización; nombres con `$&`; README al día.
+
+**Nuevo: reabrir una evaluación rechazada** (decisión de Angel, 28-dic-2026)
+- El admin tiene el botón «Reabrir para corregir» solo en las rechazadas. Vuelve a quedar en curso con todas sus respuestas.
+- El rechazo no se pierde: pasa al historial (`reaperturas`) con motivo, quién la reabrió y cuándo. Las reglas no dejan cambiarlo ni quitarlo.
+- El evaluador ve el motivo al abrirla. Una evaluación reabierta solo la puede borrar el admin.
+
+Pruebas: 180 (91 de reglas en el emulador y 89 de cálculo, lectura y guardado).
+
 ## 0.12.1 · Diagnóstico de «Sin permisos»
 - La pantalla «Sin permisos» muestra el UID de la cuenta, si existe su documento en `usuarios` y el rol exacto que se leyó (entre comillas, para ver espacios). Botón «Copiar mi UID».
 

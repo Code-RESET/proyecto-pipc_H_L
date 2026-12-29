@@ -1,5 +1,5 @@
 /* =====================================================================
-   Lector de archivos del PIPC · Fase 2 (B-1) · Evaluador PIPC v0.10.1
+   Lector de archivos del PIPC · Fase 2 (B-1) · Evaluador PIPC v0.13.1
    ---------------------------------------------------------------------
    Lee .docx, .xlsx y .pdf DENTRO DEL NAVEGADOR. Ningún archivo se envía
    a internet ni se guarda: el texto vive solo en la memoria de la pestaña.
@@ -47,6 +47,9 @@ export const decodificarXml = (s) => s.replace(/&(lt|gt|quot|apos|amp);/g, m => 
 export function textoDeWordXml(xml) {
   const limpio = xml
     .replace(/<mc:Fallback\b[\s\S]*?<\/mc:Fallback>/g, '')       // cuadros de texto: Word guarda 2 copias; se lee una
+    // <w:del .../> sin contenido = solo se borró el salto de párrafo. Se quita primero: si se toma como
+    // apertura, se pierde todo el texto vigente hasta el siguiente </w:del>.
+    .replace(/<w:del(?:\s[^>]*)?\/>/g, '')
     .replace(/<w:del(?:\s[^>]*)?>[\s\S]*?<\/w:del>/g, '');        // texto borrado con control de cambios: no cuenta
   // Solo cuenta el texto dentro de <w:t>. Lo demás (posición de imágenes, «left», medidas) no es texto del documento.
   let out = '';
@@ -243,9 +246,12 @@ export function detectarAnexo(nombreArchivo, texto, anexos) {
 /* ---------- 6a) Listas de cotejo, formatos vacíos o de ejemplo, año y unidad ----------
    Son AVISOS para el evaluador: la app no rechaza nada por su cuenta. */
 const RE_COTEJO = /LISTA DE COTEJO|\bNO ACEPTADO\b|METODO DE SUPERVISION|REVISION RAPIDA|CEDULA DE EVALUACION (DEL? )?(PIPC|PROGRAMA INTERNO)|MECANISMO DE REVISION|RECEPCION DE(L)? (PIPC|PROGRAMA INTERNO)/;
+const RE_RENGLON_INDICE = /^(ANEXO|APENDICE)\b|^\d{1,2}(\.\d{1,2})*[.)]?\s+[A-Z]|\.{4,}|\D\s\d{1,3}$/;
 export function esListaCotejo(texto, ext, anexos) {
   const t = normalizar(texto);
-  if (RE_COTEJO.test(t.slice(0, 1500))) return true;
+  // Las primeras hojas, sin los renglones de índice: un PIPC puede citar «Anexo Z. Lista de cotejo ... 45» y no por eso es una
+  const inicio = normalizar(String(texto || '').split('\n').filter(l => !RE_RENGLON_INDICE.test(normalizar(l))).join('\n').slice(0, 2500)).slice(0, 1500);
+  if (RE_COTEJO.test(inicio)) return true;
   // Un Excel que nombra muchos anexos y tiene columnas tipo CONCEPTO / SÍ / NO es una lista, no un anexo
   if (ext === 'xlsx' || ext === 'xlsm') {
     const distintos = anexos.filter(a => a.id !== 'PORTADA' && new RegExp(a.titulo).test(t)).length;

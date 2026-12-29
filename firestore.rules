@@ -1,5 +1,5 @@
 rules_version = '2';
-// Reglas de seguridad de Firestore · Evaluador PIPC v0.12.0
+// Reglas de seguridad de Firestore · Evaluador PIPC v0.13.1
 // Pruébalas PRIMERO en un proyecto de prueba (emulador o Rules Playground).
 service cloud.firestore {
   match /databases/{db}/documents {
@@ -18,7 +18,9 @@ service cloud.firestore {
     }
     // Borrar: el evaluador solo SUS evaluaciones en curso; el admin cualquiera (también cerradas).
     function puedeBorrar(ev) {
-      return isAdmin() || (isEvaluador() && ev.estado != 'cerrada' && ev.evaluadorUid == request.auth.uid);
+      return isAdmin() || (isEvaluador() && ev.estado != 'cerrada' && ev.evaluadorUid == request.auth.uid
+        // Una reabierta guarda el rechazo del jefe: es evidencia, solo el admin la borra
+        && ev.get('reaperturas', []).size() == 0);
     }
 
     // Cada quien puede leer SOLO su propio documento de usuario. Nadie escribe desde la app.
@@ -41,13 +43,35 @@ service cloud.firestore {
         && textoCorto(u.get('municipio', ''), 80) && textoCorto(u.get('estado', ''), 40)
         && u.get('turnos', []) is list && u.get('turnos', []).size() <= 4;
     }
+    function porciento(n) { return n is number && n >= 0 && n <= 100; }
+    // v0.13.0: solo los campos que escribe la app, con su tipo
+    function calificacionValida(c) {
+      return c is map
+        && c.keys().hasOnly(['porcentaje', 'resultado', 'estatus', 'bloqueado', 'completa', 'version'])
+        && porciento(c.porcentaje)
+        && textoCorto(c.get('resultado', ''), 40) && textoCorto(c.get('estatus', ''), 30)
+        && c.get('bloqueado', false) is bool && c.get('completa', false) is bool
+        && textoCorto(c.get('version', ''), 40);
+    }
+    function autorizacionValida(x) {
+      return x is map && x.keys().hasOnly(['aplica', 'cumple'])
+        && x.get('aplica', false) is bool
+        && (x.get('cumple', null) == null || x.get('cumple', null) is bool);
+    }
     // v0.12.0: calificación automática (sin IA) que la app calcula al leer los archivos
     function autoValida(a) {
       return a is map
         && a.keys().hasOnly(['porcentaje', 'minimo', 'maximo', 'estatus', 'resultado', 'respuestas', 'detalle',
                              'porRevisar', 'conFirma', 'archivos', 'version', 'fecha', 'uid'])
         && a.porcentaje is number && a.porcentaje >= 0 && a.porcentaje <= 100
+        && porciento(a.get('minimo', 0)) && porciento(a.get('maximo', 0))
         && a.uid == request.auth.uid
+        // v0.13.0: tipos y tamaños de todos los campos (antes cabía cualquier texto)
+        && textoCorto(a.get('estatus', ''), 30) && textoCorto(a.get('resultado', ''), 40)
+        && textoCorto(a.get('version', ''), 40) && textoCorto(a.get('fecha', ''), 40)
+        && a.get('archivos', 0) is int && a.get('archivos', 0) >= 0
+        && a.get('porRevisar', []) is list && a.get('porRevisar', []).size() <= 200
+        && a.get('conFirma', []) is list && a.get('conFirma', []).size() <= 200
         && a.get('respuestas', {}) is map && a.get('respuestas', {}).size() <= 200
         && a.get('respuestas', {}).values().hasOnly(['C', 'N', 'NA'])
         && a.get('detalle', {}) is map && a.get('detalle', {}).size() <= 200;
@@ -64,6 +88,19 @@ service cloud.firestore {
         && textoCorto(d.fecha, 40)
         // Rechazar sin decir por qué no sirve a la unidad
         && (d.resultado == 'aceptada' || d.get('comentario', '').size() >= 5);
+    }
+    // v0.13.0: reabrir una RECHAZADA para corregirla. El rechazo no se pierde: pasa a la lista «reaperturas»,
+    // que solo crece (los registros anteriores no se pueden cambiar ni quitar).
+    function reaperturaValida(antes, nuevo) {
+      let previas = antes.get('reaperturas', []);
+      let n = previas.size();
+      let r = nuevo.reaperturas[n];
+      return nuevo.reaperturas.size() == n + 1 && n < 20
+        && (n == 0 || nuevo.reaperturas[0:n] == previas)
+        && r.keys().hasOnly(['porUid', 'porCorreo', 'fecha', 'dictamen'])
+        && r.porUid == request.auth.uid
+        && textoCorto(r.get('porCorreo', ''), 200) && textoCorto(r.fecha, 40)
+        && r.dictamen == antes.dictamen;
     }
     function resumenValido(r) {
       return r is map && r.avance is number && r.cumplimiento is number
@@ -98,16 +135,17 @@ service cloud.firestore {
         && (!('resumen' in request.resource.data.diff(resource.data).affectedKeys()) || resumenValido(request.resource.data.resumen))
         // Cerrar: queda a nombre de quien cierra, con fecha
         && (request.resource.data.estado != 'cerrada'
-            || (request.resource.data.cerradaPor == request.auth.uid && textoCorto(request.resource.data.cerradaFecha, 40)))
+            || (request.resource.data.cerradaPor == request.auth.uid && textoCorto(request.resource.data.cerradaFecha, 40)
+                // v0.13.0: sin cédula contestada el jefe no puede dar el visto bueno, y cerrada ya no se corrige
+                && request.resource.data.get('cedula', {}).size() > 0))
         // Cédula 2027: 160 indicadores (se deja margen) y solo Cumple / No cumple / No aplica
         && (!('cedula' in request.resource.data) || (request.resource.data.cedula is map
              && request.resource.data.cedula.size() <= 200
              && request.resource.data.cedula.values().hasOnly(['C', 'N', 'NA'])))
-        && (!('autorizacionLocal' in request.resource.data) || request.resource.data.autorizacionLocal is map)
-        && (!('calificacion' in request.resource.data) || (request.resource.data.calificacion is map
-             && request.resource.data.calificacion.porcentaje is number
-             && request.resource.data.calificacion.porcentaje >= 0
-             && request.resource.data.calificacion.porcentaje <= 100))
+        && (!('autorizacionLocal' in request.resource.data.diff(resource.data).affectedKeys())
+            || autorizacionValida(request.resource.data.autorizacionLocal))
+        && (!('calificacion' in request.resource.data.diff(resource.data).affectedKeys())
+            || calificacionValida(request.resource.data.calificacion))
         && (!('calificacionAuto' in request.resource.data.diff(resource.data).affectedKeys())
             || autoValida(request.resource.data.calificacionAuto));
 
@@ -115,9 +153,22 @@ service cloud.firestore {
       // (Es una regla aparte: el evaluador dueño NO puede escribir «dictamen».)
       allow update: if isAdmin()
         && resource.data.estado == 'cerrada'
+        // v0.13.1: una aceptada ya no se cambia (si no, bastaba rechazarla para poder reabrirla)
+        && resource.data.get('dictamen', {}).get('resultado', '') != 'aceptada'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['dictamen', 'actualizado'])
         && dictamenValido(request.resource.data.dictamen)
         && textoCorto(request.resource.data.get('actualizado', ''), 40);
+
+      // Reabrir: solo el admin y solo una cerrada con dictamen «rechazada» (decisión de Angel, 28-dic-2026).
+      allow update: if isAdmin()
+        && resource.data.estado == 'cerrada'
+        && resource.data.get('dictamen', {}).get('resultado', '') == 'rechazada'
+        && request.resource.data.estado == 'borrador'
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['estado', 'dictamen', 'reaperturas', 'cerradaPor', 'cerradaFecha', 'actualizado'])
+        && !request.resource.data.keys().hasAny(['dictamen', 'cerradaPor', 'cerradaFecha'])
+        && textoCorto(request.resource.data.get('actualizado', ''), 40)
+        && reaperturaValida(resource.data, request.resource.data);
 
       // Una evaluación cerrada es evidencia: solo el admin la puede borrar.
       allow delete: if puedeBorrar(resource.data);
@@ -130,9 +181,9 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['humano'])
           && request.resource.data.humano.keys().hasOnly(['valor', 'observacion', 'uid', 'fecha'])
           && request.resource.data.humano.uid == request.auth.uid
-          && request.resource.data.humano.valor in ['SI', 'NO', 'NA', null]
-          && request.resource.data.humano.observacion is string
-          && request.resource.data.humano.observacion.size() <= 500
+          && request.resource.data.humano.get('valor', null) in ['SI', 'NO', 'NA', null]
+          // v0.13.1: la app manda solo el campo que cambió, así que uno puede no existir todavía
+          && textoCorto(request.resource.data.humano.get('observacion', ''), 500)
           && textoCorto(request.resource.data.humano.fecha, 40);
         // Los puntos se borran junto con su evaluación (en el mismo lote).
         allow delete: if puedeBorrar(get(/databases/$(db)/documents/evaluaciones/$(id)).data);
