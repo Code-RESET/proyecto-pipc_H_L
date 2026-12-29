@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { autocalificar, paraGuardar, valores, lineas, marcasPlantilla, telefonos, personas, procesosCriticos,
-  numeros, quitarNumeroDeLista, totales, leerGuardada } from '../autocalificacion.js';
+  numeros, quitarNumeroDeLista, sinConsecutivos, titulos, totales, leerGuardada } from '../autocalificacion.js';
 
 const leer = (p) => JSON.parse(readFileSync(new URL('../data/' + p, import.meta.url)));
 const reglas = leer('reglas-auto-2027.json'), cedula = leer('cedula-2027.json');
@@ -153,7 +153,8 @@ test('equipo: «no hay», ceros y pendientes no son equipo', () => {
 
 test('curso y mantenimiento que no se hicieron no cumplen', () => {
   assert.equal(uno('No se ha impartido el curso de evacuación 2027\nLista de asistencia pendiente' + relleno, '9.2').valor, 'N');
-  assert.equal(uno('Curso de evacuación, 5 de marzo de 2027\nLista de asistencia' + relleno, '9.2').valor, 'C');
+  assert.equal(uno('Curso de evacuación, 5 de marzo de 2027\nLista de asistencia\nJUAN PEREZ LOPEZ\nANA RUIZ SOTO\nLUIS MORA DIAZ' + relleno, '9.2').valor, 'C');
+  assert.equal(uno('Curso de evacuación, 5 de marzo de 2027\nLista de asistencia\nNombre\nFirma' + relleno, '9.2').valor, null);
   const prog = (l) => uno('6. MANTENIMIENTO PREVENTIVO\n' + ['Equipo uno', 'Equipo dos', 'Equipo tres', 'Equipo cuatro', 'Equipo cinco', 'Equipo seis', 'Equipo siete', l].join('\n'), '6.1').valor;
   assert.equal(prog('Instalación eléctrica: enero y julio'), 'C');
   assert.equal(prog('Instalación eléctrica: no se realizó'), 'N');
@@ -184,4 +185,76 @@ test('lo guardado se recalcula al mostrarlo: no se confía en los números', () 
   assert.deepEqual(a.respuestas, { P: 'N' });
   assert.equal(a.detalle.CC.v, '?');
   assert.equal(leerGuardada(undefined, cedula), null);
+});
+
+/* ---------- v0.13.1: documentos completos (segunda revisión del 28-dic-2026) ---------- */
+const GENTE = ['DR. JUAN PEREZ LOPEZ', 'LIC. ANA RUIZ SOTO', 'ING. LUIS MORA DIAZ', 'ENF. EVA LARA CRUZ', 'DRA. SARA VEGA LUNA'];
+const calif = (texto, extra = {}, c = ctx) => autocalificar([{ ...doc(texto + relleno), ...extra }], reglas, cedula, c).detalle;
+const valoresDe = (d, ids) => ids.map(i => d[i].valor);
+
+test('las mismas personas en 4 apartados y el mismo conmutador para todos: sí son datos', () => {
+  const dir = GENTE.map(g => g + '\n871 729 08 00').join('\n');
+  const d = calif(['1.2.1 ACTA CONSTITUTIVA', '1.2.2 ORGANIGRAMA', '3.1.1 DIRECTORIO DEL CUERPO DE GOBIERNO', '3.1.2 DIRECTORIO DE LOS INTEGRANTES DE LA UNIDAD INTERNA'].map(t => t + '\n' + dir).join('\n') + '\n3.1.3 OTRO DIRECTORIO');
+  assert.deepEqual(valoresDe(d, ['1.2.1', '1.2.2', '3.1.1', '3.1.2']), ['C', 'C', 'C', 'C']);
+});
+
+test('números de una cifra, una celda por renglón (Mosler, 8.1); el consecutivo de la tabla no cuenta', () => {
+  const mosler = ['Sismo', 'Incendio', 'Fuga', 'Inundación'].map(r => [r, 3, 2, 4, 1, 2, 3].join('\n')).join('\n');
+  assert.equal(calif('16. VALORACION DEL RIESGO MOSLER\n' + mosler)['16'].valor, 'C');
+  assert.equal(calif('8.1. UNIDAD INTERNA DE PROTECCION CIVIL\nEquipo\nCantidad\nCasco\n5\nChaleco\n5\nSilbato\n6\nRadio\n2\n8.2. BRIGADISTAS')['8.1.'].valor, 'C');
+  const vacia = 'N°\nMaterial\nCantidad\n' + Array.from({ length: 18 }, (_, i) => i + 1).join('\n\n');
+  assert.equal(calif('4.3.1 CLASIFICACION DEL RIESGO DE INCENDIO\n' + vacia)['4.3.1'].valor, 'N');
+  assert.deepEqual(sinConsecutivos(['8', '7', '5', '6', '4', 'X']), ['', '', '', '', '', 'X'], 'llamadas de una figura');
+});
+
+test('un renglón que empieza con número no corta el apartado', () => {
+  const tabla = ['AREA DE CAJAS 120 0 4 80', 'ARCHIVO CLINICO 60 0 2 40', 'FARMACIA CENTRAL 85 5 12 300'].map((x, i) => `${i + 1} ${x}`).join('\n');
+  assert.equal(calif('4.3.1 CLASIFICACION DEL RIESGO DE INCENDIO\n' + tabla + '\n4.3.2 METODO MESERI')['4.3.1'].valor, 'C');
+  const d = calif('7.2.3.7 EXTINTORES DE PQS\n12 EXTINTORES DE 6 KG EN PASILLOS\n7.2.3.8 EXTINTORES DE CO2\n2 PIEZAS EN SITE\n7.2.3.9 EXTINTORES TIPO K\nCantidad:\nUbicación\n7.2.3.10 OTRO TIPO DE EXTINTOR');
+  assert.deepEqual(valoresDe(d, ['7.2.3.7', '7.2.3.8', '7.2.3.9']), ['C', 'C', null], 'el opcional en blanco se revisa');
+  assert.deepEqual(titulos(lineas('3. DIRECTORIOS\n6 PROGRAMA DE MANTENIMIENTO\n12 EXTINTORES DE 6 KG\n2.5 KG DE POLVO')).map(t => t.num), ['3', '6']);
+});
+
+test('formatos oficiales en blanco: ninguno da «Cumple»', () => {
+  const mant = '6. MANTENIMIENTO PREVENTIVO Y CORRECTIVO 2027\n' + ['MANTENIMIENTO PREVENTIVO A INSTALACIÓN ELÉCTRICA', 'SISTEMA HIDRO-SANITARIO', 'EXTERIORES', 'EQUIPOS SUJETOS A PRESIÓN'].map(x => x + '\n1\n2\n00-00-00\nP\nR').join('\n');
+  const cal = '2. CALENDARIO DE ACTIVIDADES 2027\nSesiones de trabajo\nDifusión\nSimulacros\nCapacitación\nENE\nFEB\nMAR';
+  const org = '1.2.2 ORGANIGRAMA\nTitular del inmueble\nApoyo técnico operativo\nComité de seguridad interna\nGrupo de apoyo externo\nOperaciones y logística\nControl de fluidos energéticos';
+  const gral = '3.2.1 INFORMACION GENERAL\nCalle\nNúmero exterior\nColonia\nMunicipio\nEstado\nCódigo postal\nSuperficie construida\nZona de Ubicación:\nRural\nCuentan con elevadores en el inmueble';
+  const d = calif([org, cal, gral, mant, '9. CAPACITACION\nLISTA DE ASISTENCIA\nCurso de evacuación 2027\nNombre\nFirma'].join('\n'));
+  for (const i of ['1.2.2', '2.1', '2.2', '2.3', '2.4', '3.2.1', '6.1', '6.2', '6.8', '6.12', '9.2']) assert.notEqual(d[i].valor, 'C', i + ': ' + d[i].motivo);
+  assert.equal(d['1.2.2'].valor, 'N'); assert.equal(d['6.1'].valor, null, 'puede estar marcado con color: lo ve una persona');
+});
+
+test('mantenimiento, calendario y cursos llenados sí cumplen; «no se realizó» en la celda de al lado no', () => {
+  const m = calif('6. MANTENIMIENTO PREVENTIVO\nInstalación eléctrica\nJefe de conservación\n15/03/2027\nInstalación hidrosanitaria\nNo se realizó\nExteriores\nX');
+  assert.deepEqual(valoresDe(m, ['6.1', '6.8']), ['C', 'C']); assert.notEqual(m['6.2'].valor, 'C');
+  const c = calif('2. CALENDARIO DE ACTIVIDADES 2027\nSesión ordinaria\n15 de enero\nDifusión del programa\nMarzo\nSimulacro de evacuación\n20-MAY-2027\nCapacitación a brigadas\nX');
+  assert.deepEqual(valoresDe(c, ['2.1', '2.2', '2.3', '2.4']), ['C', 'C', 'C', 'C'], 'el año solo está en el título');
+  assert.equal(calif('PROGRAMA ANUAL DE CAPACITACION 2027\nEvacuación\nAl concluir se integrará la lista de asistencia.')['9.2'].valor, 'N');
+});
+
+test('nombres como se escriben en la vida real', () => {
+  for (const n of ['C. JUAN PEREZ LOPEZ', 'M.C. JUAN PEREZ LOPEZ', 'MA. ELENA RIOS SOTO', 'PEREZ LOPEZ, JUAN', 'DIRECTOR: JUAN PEREZ LOPEZ', 'JUAN PEREZ LOPEZ 871 729 0801', 'PRESIDENTE JUAN PEREZ LOPEZ', 'JEFE DE CONSERVACION LUIS MORA DIAZ'])
+    assert.equal(personas([n]), 1, n);
+  for (const n of ['APOYO TECNICO OPERATIVO', 'CONTROL DE FLUIDOS Y ENERGETICOS', 'TORREON COAHUILA MEXICO', 'BRIGADA DE PRIMEROS AUXILIOS', 'JEFE DE RECURSOS HUMANOS'])
+    assert.equal(personas([n]), 0, n);
+});
+
+test('etiqueta con la unidad, cargo de Recursos Humanos y otros tipos de unidad', () => {
+  assert.equal(calif('1.2.1 ACTA CONSTITUTIVA\nNombre de la unidad: UMF 23\n' + GENTE.join('\n'))['1.2.1'].valor, 'C');
+  const acta = 'ACTA CONSTITUTIVA DE LA UNIDAD INTERNA\n' + GENTE[0] + '\nJefa de Recursos Humanos\n' + GENTE.slice(1).join('\n');
+  assert.equal(calif(acta, { anexoId: 'B4' })['1.2.1'].valor, 'C');
+  const plan = (u) => '12.1 PLAN DE ALERTAMIENTO\n' + Array.from({ length: 6 }, (_, i) => `Paso ${i} que debe seguir todo el personal de la ${u} en una emergencia.`).join('\n');
+  for (const [escrito, unidad] of [['Unidad de Medicina Familiar 99', 'UMF 99'], ['HGZ/MF 99', 'HGZ/MF 99'], ['Tienda No. 5', 'Tienda 5'], ['Subdelegación Torreón', 'Subdelegación Torreón']])
+    assert.equal(calif(plan(escrito), {}, { ...ctx, unidad })['12.1'].valor, 'C', unidad);
+  assert.equal(calif(plan('unidad médica'), {}, { ...ctx, unidad: 'UMF 99' })['12.1'].valor, 'N');
+});
+
+test('equipo con cantidad y un pendiente: lo decide una persona; «sin observaciones» no es un «no hay»', () => {
+  const eq = (l) => calif('7.2.3.7 EXTINTORES DE PQS\n' + l + '\n7.2.3.8 EXTINTORES DE CO2')['7.2.3.7'].valor;
+  assert.equal(eq('4 en pasillo principal, recarga pendiente'), null);
+  assert.equal(eq('Cantidad: 6 en pasillos. Pendiente de señalizar'), null);
+  assert.equal(eq('PQS 6 KG en pasillo, no tiene observaciones'), 'C');
+  assert.equal(eq('Pendiente de comprar 4'), 'N');
+  assert.equal(eq('Cantidad: Ubicación: Características: Funciona: SI NO'), 'N');
 });

@@ -112,3 +112,11 @@ test('v0.13.0: texto recortado que se parece a varios puntos no se asigna', () =
   assert.deepEqual(g.sugerencias, { 'S1.2': 'NO', 'S1.3': 'NO' });
   assert.deepEqual(g.sinDato, ['S1.0', 'S1.1']);
 });
+
+test('la columna «No.» del consecutivo no es la respuesta NO, y una casilla sin palomita (FALSO) está vacía', () => {
+  const h = hoja('CARTA', textos('S02'), textos('S02').map((_, k) => k ? 'SI' : ''));
+  h.celdas.A2 = 'No.';
+  assert.deepEqual([G.guiaDesdeHojas([h], catalogo)].map(g => [g.si, g.no, g.ambos, g.vacios])[0], [6, 0, 0, 1]);
+  textos('S02').forEach((_, k) => { h.celdas['D' + (3 + k)] = k ? 'VERDADERO' : 'FALSO'; h.celdas['E' + (3 + k)] = 'FALSO'; });
+  assert.deepEqual([G.guiaDesdeHojas([h], catalogo)].map(g => [g.si, g.no, g.ambos, g.vacios])[0], [6, 0, 0, 1]);
+});

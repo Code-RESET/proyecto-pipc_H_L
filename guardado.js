@@ -1,4 +1,4 @@
-// Guardado seguro (v0.13.0): que ninguna respuesta se pierda sin avisar.
+// Guardado seguro (v0.13.1): que ninguna respuesta se pierda sin avisar.
 // No sabe nada de Firebase ni de pantallas: recibe funciones, y por eso se puede probar en Node.
 //
 //   crearRastreador  → sabe qué guardados siguen en camino (para avisar «sin guardar» y no cerrar antes).
@@ -53,12 +53,17 @@ export function aplicar(cedula, cambios) {
 
 /**
  * @param enviar(id, datos, cambios)  escribe en la base; «cambios» son solo los indicadores tocados
- * @param alFallar(err)               avisa al usuario
+ * @param alFallar(err, { id, descartados })  avisa al usuario; «descartados» = indicadores que la base rechazó para siempre
+ *
+ * Hay dos clases de falla. Si se cayó la red, el cambio se conserva y se reintenta. Si la base lo RECHAZÓ
+ * (evaluación cerrada, sin permiso, borrada), reintentar no sirve: se descarta y se avisa. Conservarlo haría
+ * que la pantalla mostrara una respuesta que no está en la base.
  */
+export const esRechazo = (err) => /permission-denied|not-found|invalid-argument/.test(err?.code || '') || /est[aá] cerrada/i.test(err?.message || '');
 export function crearColaCedula({ enviar, alFallar }) {
   const porId = new Map();
   const de = (id) => {
-    if (!porId.has(id)) porId.set(id, { cambios: {}, datos: {}, enviando: null, turno: Promise.resolve(true) });
+    if (!porId.has(id)) porId.set(id, { cambios: {}, datos: {}, enviando: null, turno: Promise.resolve(true), perdido: false });
     return porId.get(id);
   };
   const vacio = (o) => !Object.keys(o).length;
@@ -68,9 +73,15 @@ export function crearColaCedula({ enviar, alFallar }) {
     e.cambios = {}; e.datos = {};
     try { await enviar(id, envio.datos, envio.cambios); return true; }
     catch (err) {
+      if (esRechazo(err)) {
+        const descartados = Object.keys({ ...envio.cambios, ...e.cambios });
+        e.cambios = {}; e.datos = {}; e.perdido = true;
+        alFallar(err, { id, descartados });
+        return false;
+      }
       // No se olvidan: regresan a la lista (sin pisar lo más nuevo) y se mandan con el siguiente cambio o al cerrar
       e.cambios = { ...envio.cambios, ...e.cambios }; e.datos = { ...envio.datos, ...e.datos };
-      alFallar(err);
+      alFallar(err, { id, descartados: null });
       return false;
     } finally { e.enviando = null; }
   }
@@ -90,13 +101,15 @@ export function crearColaCedula({ enviar, alFallar }) {
       const e = porId.get(id);
       if (!e) return true;
       await e.turno;
+      if (e.perdido) { e.perdido = false; return false; } // algo se descartó: que no se cierre como si nada
       if (vacio(e.cambios) && vacio(e.datos)) return true;
       return (e.turno = e.turno.then(() => mandar(id, e)));
     },
     /** Lee la evaluación y le pone encima lo que aún no confirma la base, para no mostrar ni usar datos viejos. */
     async leer(id, obtener) {
       const antes = pendiente(id), ev = await obtener(), ahora = pendiente(id);
-      if (!ev) return ev;
+      // Cerrada: vale lo que está en la base; lo pendiente ya no puede entrar
+      if (!ev || ev.estado === 'cerrada') return ev;
       const cambios = { ...antes.cambios, ...ahora.cambios };
       return { ...ev, ...antes.datos, ...ahora.datos, ...(ev.cedula || !vacio(cambios) ? { cedula: aplicar(ev.cedula, cambios) } : {}) };
     },

@@ -1,7 +1,7 @@
 // Service worker: permite abrir la app sin internet después de la primera carga.
 // Estrategia "red primero": si hay internet usa la versión nueva; si no, la guardada.
 // Al publicar una versión nueva, cambia CACHE para que se borre la anterior.
-const CACHE = 'evaluador-pipc-v0.13.0';
+const CACHE = 'evaluador-pipc-v0.13.1';
 // Librerías (vendor/): llevan su versión en la ruta y nunca cambian. Van en una caché aparte que NO se borra
 // al publicar, para que el OCR (~10 MB) siga funcionando sin internet después de actualizar la app.
 const CACHE_LIBS = 'evaluador-pipc-librerias';

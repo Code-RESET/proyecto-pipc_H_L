@@ -1,7 +1,7 @@
 // Pruebas del guardado seguro (v0.13.0). «Base» de mentira: un objeto, con retraso y fallas a voluntad.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { crearRastreador, crearColaCedula, diferencias, aplicar } from '../guardado.js';
+import { crearRastreador, crearColaCedula, esRechazo, diferencias, aplicar } from '../guardado.js';
 
 const pausa = (ms) => new Promise(ok => setTimeout(ok, ms));
 function montar({ ms = 5 } = {}) {
@@ -85,4 +85,25 @@ test('rastreador: cuenta, espera y avisa si se acaba el tiempo', async () => {
   assert.ok(r.espera() >= 20); assert.ok(cambios >= 3);
   r.seguir('c', Promise.reject(new Error('x'))).catch(() => {});
   assert.equal(await r.esperar('c', 100), true);
+});
+
+test('lo que la base RECHAZA no se conserva ni se muestra: se avisa cuáles fueron', async () => {
+  const base = { a: { id: 'a', estado: 'cerrada', cedula: { P: 'N' } } }, avisos = [];
+  const cola = crearColaCedula({ enviar: async () => { throw Object.assign(new Error('Missing permissions'), { code: 'permission-denied' }); },
+    alFallar: (err, x) => avisos.push(x) });
+  assert.equal(await cola.guardar('a', { calificacion: 1 }, { P: 'C', CC: 'C' }), false);
+  assert.deepEqual(avisos, [{ id: 'a', descartados: ['P', 'CC'] }]);
+  assert.equal(cola.hayPendientes(), false);
+  assert.deepEqual((await cola.leer('a', async () => base.a)).cedula, { P: 'N' });
+  assert.equal(await cola.asentar('a'), false, 'quien quiera cerrar se entera de que algo se perdió');
+  assert.equal(await cola.asentar('a'), true, 'y después ya puede seguir');
+});
+
+test('sin red el cambio se conserva, pero una evaluación cerrada se muestra como está en la base', async () => {
+  const { control, cola } = montar();
+  control.falla = true;
+  await cola.guardar('a', {}, { P: 'C' });
+  assert.equal(cola.cambiosPendientes('a'), 1);
+  assert.deepEqual((await cola.leer('a', async () => ({ id: 'a', estado: 'cerrada', cedula: { P: 'N' } }))).cedula, { P: 'N' });
+  assert.ok(esRechazo(new Error('La evaluación está cerrada.'))); assert.ok(!esRechazo(new Error('unavailable')));
 });

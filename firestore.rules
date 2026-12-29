@@ -1,5 +1,5 @@
 rules_version = '2';
-// Reglas de seguridad de Firestore · Evaluador PIPC v0.13.0
+// Reglas de seguridad de Firestore · Evaluador PIPC v0.13.1
 // Pruébalas PRIMERO en un proyecto de prueba (emulador o Rules Playground).
 service cloud.firestore {
   match /databases/{db}/documents {
@@ -153,6 +153,8 @@ service cloud.firestore {
       // (Es una regla aparte: el evaluador dueño NO puede escribir «dictamen».)
       allow update: if isAdmin()
         && resource.data.estado == 'cerrada'
+        // v0.13.1: una aceptada ya no se cambia (si no, bastaba rechazarla para poder reabrirla)
+        && resource.data.get('dictamen', {}).get('resultado', '') != 'aceptada'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['dictamen', 'actualizado'])
         && dictamenValido(request.resource.data.dictamen)
         && textoCorto(request.resource.data.get('actualizado', ''), 40);
@@ -179,9 +181,9 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['humano'])
           && request.resource.data.humano.keys().hasOnly(['valor', 'observacion', 'uid', 'fecha'])
           && request.resource.data.humano.uid == request.auth.uid
-          && request.resource.data.humano.valor in ['SI', 'NO', 'NA', null]
-          && request.resource.data.humano.observacion is string
-          && request.resource.data.humano.observacion.size() <= 500
+          && request.resource.data.humano.get('valor', null) in ['SI', 'NO', 'NA', null]
+          // v0.13.1: la app manda solo el campo que cambió, así que uno puede no existir todavía
+          && textoCorto(request.resource.data.humano.get('observacion', ''), 500)
           && textoCorto(request.resource.data.humano.fecha, 40);
         // Los puntos se borran junto con su evaluación (en el mismo lote).
         allow delete: if puedeBorrar(get(/databases/$(db)/documents/evaluaciones/$(id)).data);

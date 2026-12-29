@@ -1,5 +1,34 @@
 # Cambios
 
+## 0.13.1 · Corrige las 19 fallas de la segunda revisión del 28-dic-2026
+**Respuestas y visto bueno**
+- (1) Lista de cotejo en dos pestañas: a la base va solo lo que cambió (respuesta u observación). «Toda la sección no aplica» y el Excel de la clínica vuelven a leer la base y solo tocan lo que sigue vacío.
+- (2) Si la base rechaza una respuesta de la Calificación (evaluación cerrada, sin permiso), se descarta, se dice cuál fue y la pantalla vuelve a lo guardado. Antes se seguía mostrando como si estuviera guardada. El visto bueno se da sobre lo que está en la base en ese momento.
+- (3) La propuesta de autorización local ya no se guarda sola: no borra lo que se contestó en otra pestaña. «Marcar Cumple en todo lo pendiente» vuelve a leer la base.
+- (4, 19) El resumen final se calcula con lo que está en la base. Si algo cambia mientras lees el aviso de «¿Cerrar?», no se cierra y se avisa.
+- (12) Al cambiar de cuenta, una lectura en curso ya no aparece ni se guarda con la cuenta nueva.
+- (13) «Quitar todos» y cargar un solo archivo ya no baja la calificación sin preguntar.
+- (15) **Aceptada es definitiva:** la app pide confirmación y las reglas ya no dejan cambiarla. Antes bastaba rechazarla para poder reabrirla.
+- (16) Crear una evaluación sin internet: no te saca de la pantalla en la que estés, y no deja crearla dos veces.
+
+**Calificación automática** (reglas `2027-auto-0.2`)
+- (5) Un nombre, un teléfono o un lugar que se repite 4 veces o más sí cuenta. Esto completa las fallas 7 y 11 de la 0.13.0, que quedaron a medias.
+- (6) Cuentan los números de una cifra (Mosler, William Fine, MESERI, cantidades). El consecutivo de la tabla y las llamadas de una figura no cuentan.
+- (7) Un renglón que empieza con número («12 extintores de 6 kg», «1 AREA DE CAJAS 120 0 4 80») ya no se toma como título.
+- (8) Los renglones de los formatos oficiales en blanco están en `data/reglas-auto-2027.json` y no cuentan como datos. Mantenimiento y calendario piden fecha o marca; los cursos piden nombres. Si no hay, queda «por revisar» porque puede estar marcado con color.
+- (9) Reconoce el año en el título, «Nombre de la unidad: UMF 23», más formas de escribir nombres y otros tipos de unidad. «Recursos Humanos» como cargo ya no corta un acta.
+- (10) «4 en pasillo principal, recarga pendiente» queda «por revisar» en vez de «No cumple».
+
+**Archivos, teclado y Excel**
+- (11) Al cambiar el anexo con el teclado no se pierde el lugar.
+- (14) Excel de la clínica: la columna «No.» del consecutivo ya no se confunde con NO, y una casilla sin palomita está vacía.
+- (17) Al volver a arrastrar un archivo se respeta el anexo que elegiste a mano.
+- (18) Un PIPC cuyo índice cita la «Lista de cotejo» ya no se descarta.
+
+**La calificación automática cambia:** el Word de la UMAA 90 pasa de 37.99 % a 31.08 % (máximo de 58.25 % a 53.19 %). Bajó porque MESERI contaba los números de una figura (23, 22, 21…), el botiquín estaba vacío y el mantenimiento era solo la lista de lo que hay que integrar.
+
+Pruebas: 200 (99 de reglas en el emulador y 101 de cálculo, lectura y guardado).
+
 ## 0.13.0 · Corrige las 23 fallas de la auditoría del 28-dic-2026
 **Pérdida de respuestas y cierre**
 - (1) Al terminar de leer archivos u OCR, la app vuelve a leer la evaluación antes de guardar: ya no reemplaza lo que contestaste mientras leía.

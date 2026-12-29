@@ -14,7 +14,8 @@ const col = (ref) => /^[A-Z]+/.exec(ref)[0];
 const colNum = (c) => [...c].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0);
 const fila = (ref) => +/\d+$/.exec(ref)[0];
 const clave = (t) => normalizar(t).replace(/[^A-Z0-9]+/g, ' ').trim();
-const marcado = (v) => v != null && String(v).trim() !== '';
+// Una casilla de Excel sin palomita se guarda como FALSO: está vacía, no es una marca
+const marcado = (v) => v != null && !/^\s*(FALSO|FALSE|☐|□)?\s*$/i.test(String(v));
 
 /* 1) Bloques de una hoja: { filas: [{ texto, si, no, obs }] } */
 export function bloquesDeHoja(celdas) {
@@ -26,7 +27,8 @@ export function bloquesDeHoja(celdas) {
     const enc = Object.entries(r).map(([c, v]) => [c, clave(v)]);
     const cConcepto = enc.find(([, v]) => v === 'CONCEPTO')?.[0];
     if (cConcepto) {
-      const buscar = (re) => enc.find(([, v]) => re.test(v))?.[0];
+      // SÍ y NO van a la derecha de CONCEPTO: una columna «No.» a la izquierda es el consecutivo, no la respuesta
+      const buscar = (re) => enc.find(([c, v]) => colNum(c) > colNum(cConcepto) && re.test(v))?.[0];
       cur = { cConcepto, cSi: buscar(/^SI$/), cNo: buscar(/^NO$/), cObs: buscar(/^OBSERVACION/), filas: [] };
       if (cur.cSi && cur.cNo) bloques.push(cur); else cur = null;
       continue;

@@ -14,7 +14,7 @@ await env.withSecurityRulesDisabled(async c => {
     for (let i = 1; i <= 462; i++) await setDoc(doc(db, `evaluaciones/${id}/puntos/P${i}`), { humano: { valor: 'SI', observacion: '', uid, fecha: 'f' } });
   }
   await setDoc(doc(db, 'evaluaciones/abierta'), { evaluadorUid: 'rev1', estado: 'borrador', unidad: { nombreCompleto: 'X' }, resumen: { avance: 0, cumplimiento: 0 }, fecha: 'f' });
-  await setDoc(doc(db, 'evaluaciones/cerrada'), { evaluadorUid: 'rev1', estado: 'cerrada', unidad: { nombreCompleto: 'X' }, resumen: { avance: 0, cumplimiento: 0 }, fecha: 'f' });
+  for (const id of ['aceptar', 'cerrada']) await setDoc(doc(db, 'evaluaciones/' + id), { evaluadorUid: 'rev1', estado: 'cerrada', unidad: { nombreCompleto: 'X' }, resumen: { avance: 0, cumplimiento: 0 }, fecha: 'f' });
 });
 const rev1 = env.authenticatedContext('rev1').firestore();
 const rev2 = env.authenticatedContext('rev2').firestore();
@@ -47,6 +47,15 @@ await t('NO cambiar el evaluador', assertFails(updateDoc(doc(rev1, 'evaluaciones
 await t('punto «No aplica» (NA)', assertSucceeds(setDoc(doc(rev1, 'evaluaciones/abierta/puntos/S01.03'), punto('rev1', 'NA'))));
 await t('NO punto con valor inválido', assertFails(setDoc(doc(rev1, 'evaluaciones/abierta/puntos/S01.02'), punto('rev1', 'TAL VEZ'))));
 await t('NO punto a nombre de otro', assertFails(setDoc(doc(rev1, 'evaluaciones/abierta/puntos/S01.02'), punto('rev2'))));
+// v0.13.1: la app manda solo el campo que cambió (merge). Lo demás se conserva.
+const parte = (db, id, humano) => setDoc(doc(db, 'evaluaciones/abierta/puntos/' + id), { humano: { uid: 'rev1', fecha: 'f', ...humano } }, { merge: true });
+const leido = async (id) => (await getDoc(doc(rev1, 'evaluaciones/abierta/puntos/' + id))).data().humano;
+await t('primer cambio con solo el valor', assertSucceeds(parte(rev1, 'S01.07', { valor: 'SI' })));
+await t('la observación no borra el valor', (async () => { await parte(rev1, 'S01.07', { observacion: 'falta sello' }); const h = await leido('S01.07'); if (h.valor !== 'SI' || h.observacion !== 'falta sello') throw new Error(JSON.stringify(h)); })());
+await t('el valor no borra la observación', (async () => { await parte(rev1, 'S01.07', { valor: 'NO' }); const h = await leido('S01.07'); if (h.valor !== 'NO' || h.observacion !== 'falta sello') throw new Error(JSON.stringify(h)); })());
+await t('primer cambio con solo la observación', assertSucceeds(parte(rev1, 'S02.01', { observacion: 'sin foto' })));
+await t('NO parte con valor inválido', assertFails(parte(rev1, 'S01.07', { valor: 'TAL VEZ' })));
+await t('NO parte a nombre de otro', assertFails(parte(rev1, 'S01.07', { valor: 'SI', uid: 'rev2' })));
 await t('NO observación de más de 500', assertFails(setDoc(doc(rev1, 'evaluaciones/abierta/puntos/S01.02'), { humano: { valor: 'SI', observacion: 'x'.repeat(501), uid: 'rev1', fecha: 'f' } })));
 // Borrado: evaluación + sus 462 puntos en un solo lote (como lo hace la app)
 const borrarLote = (db, id) => { const b = writeBatch(db);
@@ -92,7 +101,10 @@ await t('NO calificación automática de otro evaluador', assertFails(updateDoc(
 await t('NO dictamen en evaluación abierta (ni el jefe)', assertFails(updateDoc(doc(jefe, 'evaluaciones/abierta'), { dictamen: dict('jefe') })));
 await t('NO calificación automática en evaluación cerrada', assertFails(updateDoc(doc(rev1, 'evaluaciones/cerrada'), { calificacionAuto: auto('rev1') })));
 await t('NO dictamen del evaluador dueño', assertFails(updateDoc(doc(rev1, 'evaluaciones/cerrada'), { dictamen: dict('rev1') })));
-await t('jefe acepta evaluación cerrada', assertSucceeds(updateDoc(doc(jefe, 'evaluaciones/cerrada'), { dictamen: dict('jefe'), actualizado: 'f' })));
+await t('jefe acepta evaluación cerrada', assertSucceeds(updateDoc(doc(jefe, 'evaluaciones/aceptar'), { dictamen: dict('jefe'), actualizado: 'f' })));
+// v0.13.1: aceptada es definitiva. Si se pudiera rechazar, bastaba eso para reabrirla
+await t('NO rechazar una ya aceptada', assertFails(updateDoc(doc(jefe, 'evaluaciones/aceptar'), { dictamen: dict('jefe', { resultado: 'rechazada', comentario: 'me equivoqué' }) })));
+await t('NO volver a aceptar con otro porcentaje', assertFails(updateDoc(doc(jefe, 'evaluaciones/aceptar'), { dictamen: dict('jefe', { porcentaje: 99 }) })));
 await t('NO dictamen a nombre de otro', assertFails(updateDoc(doc(jefe, 'evaluaciones/cerrada'), { dictamen: dict('rev1') })));
 await t('NO rechazo sin comentario', assertFails(updateDoc(doc(jefe, 'evaluaciones/cerrada'), { dictamen: dict('jefe', { resultado: 'rechazada' }) })));
 await t('jefe rechaza con comentario', assertSucceeds(updateDoc(doc(jefe, 'evaluaciones/cerrada'), { dictamen: dict('jefe', { resultado: 'rechazada', comentario: 'Faltan directorios' }) })));

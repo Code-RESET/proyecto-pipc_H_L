@@ -1,5 +1,5 @@
 /* =====================================================================
-   Lector de archivos del PIPC · Fase 2 (B-1) · Evaluador PIPC v0.13.0
+   Lector de archivos del PIPC · Fase 2 (B-1) · Evaluador PIPC v0.13.1
    ---------------------------------------------------------------------
    Lee .docx, .xlsx y .pdf DENTRO DEL NAVEGADOR. Ningún archivo se envía
    a internet ni se guarda: el texto vive solo en la memoria de la pestaña.
@@ -246,9 +246,12 @@ export function detectarAnexo(nombreArchivo, texto, anexos) {
 /* ---------- 6a) Listas de cotejo, formatos vacíos o de ejemplo, año y unidad ----------
    Son AVISOS para el evaluador: la app no rechaza nada por su cuenta. */
 const RE_COTEJO = /LISTA DE COTEJO|\bNO ACEPTADO\b|METODO DE SUPERVISION|REVISION RAPIDA|CEDULA DE EVALUACION (DEL? )?(PIPC|PROGRAMA INTERNO)|MECANISMO DE REVISION|RECEPCION DE(L)? (PIPC|PROGRAMA INTERNO)/;
+const RE_RENGLON_INDICE = /^(ANEXO|APENDICE)\b|^\d{1,2}(\.\d{1,2})*[.)]?\s+[A-Z]|\.{4,}|\D\s\d{1,3}$/;
 export function esListaCotejo(texto, ext, anexos) {
   const t = normalizar(texto);
-  if (RE_COTEJO.test(t.slice(0, 1500))) return true;
+  // Las primeras hojas, sin los renglones de índice: un PIPC puede citar «Anexo Z. Lista de cotejo ... 45» y no por eso es una
+  const inicio = normalizar(String(texto || '').split('\n').filter(l => !RE_RENGLON_INDICE.test(normalizar(l))).join('\n').slice(0, 2500)).slice(0, 1500);
+  if (RE_COTEJO.test(inicio)) return true;
   // Un Excel que nombra muchos anexos y tiene columnas tipo CONCEPTO / SÍ / NO es una lista, no un anexo
   if (ext === 'xlsx' || ext === 'xlsm') {
     const distintos = anexos.filter(a => a.id !== 'PORTADA' && new RegExp(a.titulo).test(t)).length;
