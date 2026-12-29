@@ -112,6 +112,28 @@ await t('los demás indicadores siguen ahí', getDoc(doc(rev1, 'evaluaciones/abi
 await t('quitar UN indicador', assertSucceeds(updateDoc(doc(rev1, 'evaluaciones/abierta'), new FieldPath('cedula', '7.2.1.1'), deleteField())));
 await t('NO cerrar sin cédula contestada', assertFails(updateDoc(doc(jefe, 'evaluaciones/borrar3'), { estado: 'cerrada', cerradaPor: 'jefe', cerradaFecha: 'f' })));
 await t('jefe rechaza una cerrada sin calificar', assertSucceeds(updateDoc(doc(jefe, 'evaluaciones/cerrada'), { dictamen: dict('jefe', { resultado: 'rechazada', porcentaje: 0, comentario: 'Se cerró sin cédula' }) })));
+// v0.13.0: el jefe reabre una rechazada (aquí «cerrada» tiene dictamen rechazada)
+const actual = (await getDoc(doc(jefe, 'evaluaciones/cerrada'))).data().dictamen;
+const reabrir = (uid, reg = {}, extra = {}) => ({ estado: 'borrador', actualizado: 'f', dictamen: deleteField(), cerradaPor: deleteField(), cerradaFecha: deleteField(),
+  reaperturas: [{ porUid: uid, porCorreo: 'j@x.mx', fecha: 'f', dictamen: actual, ...reg }], ...extra });
+const refCerrada = (db) => doc(db, 'evaluaciones/cerrada');
+await t('NO reabre el evaluador dueño', assertFails(updateDoc(refCerrada(rev1), reabrir('rev1'))));
+await t('NO reabrir sin registro', assertFails(updateDoc(refCerrada(jefe), { estado: 'borrador', dictamen: deleteField() })));
+await t('NO reabrir a nombre de otro', assertFails(updateDoc(refCerrada(jefe), reabrir('rev1'))));
+await t('NO reabrir cambiando el rechazo', assertFails(updateDoc(refCerrada(jefe), reabrir('jefe', { dictamen: { ...actual, comentario: 'otro motivo' } }))));
+await t('NO reabrir cambiando la cédula', assertFails(updateDoc(refCerrada(jefe), reabrir('jefe', {}, { cedula: { P: 'C' } }))));
+await t('jefe reabre una rechazada', assertSucceeds(updateDoc(refCerrada(jefe), reabrir('jefe'))));
+await t('el dueño ya puede corregirla', assertSucceeds(updateDoc(refCerrada(rev1), { cedula: { P: 'C' }, actualizado: 'f' })));
+await t('NO borra el dueño una reabierta (guarda el rechazo)', assertFails(deleteDoc(refCerrada(rev1))));
+await t('NO cambia el dueño el historial', assertFails(updateDoc(refCerrada(rev1), { reaperturas: [] })));
+await t('se vuelve a cerrar', assertSucceeds(updateDoc(refCerrada(rev1), { estado: 'cerrada', cerradaPor: 'rev1', cerradaFecha: 'f' })));
+await t('NO reabrir sin dictamen', assertFails(updateDoc(refCerrada(jefe), reabrir('jefe'))));
+await t('segundo rechazo', assertSucceeds(updateDoc(refCerrada(jefe), { dictamen: dict('jefe', { resultado: 'rechazada', comentario: 'Sigue incompleta' }) })));
+const historial = (await getDoc(refCerrada(jefe))).data();
+await t('NO reabrir borrando el historial', assertFails(updateDoc(refCerrada(jefe), reabrir('jefe', { dictamen: historial.dictamen }))));
+await t('segunda reapertura conserva la primera', assertSucceeds(updateDoc(refCerrada(jefe), reabrir('jefe', {}, { reaperturas: [...historial.reaperturas, { porUid: 'jefe', porCorreo: '', fecha: 'f2', dictamen: historial.dictamen }] }))));
+await t('se cierra y se acepta', (async () => { await updateDoc(refCerrada(rev1), { estado: 'cerrada', cerradaPor: 'rev1', cerradaFecha: 'f' }); await updateDoc(refCerrada(jefe), { dictamen: dict('jefe') }); })());
+await t('NO reabrir una aceptada', assertFails(updateDoc(refCerrada(jefe), reabrir('jefe', {}, { reaperturas: [...historial.reaperturas, historial.reaperturas[0], historial.reaperturas[0]] }))));
 await t('cerrar evaluación abierta', assertSucceeds(updateDoc(doc(rev1, 'evaluaciones/abierta'), { estado: 'cerrada', cerradaPor: 'rev1', cerradaFecha: 'f' })));
 await t('registrar error con sesión', assertSucceeds(addDoc(collection(sinRol, 'errores'), { uid: 'nada', mensaje: 'x', stack: '', url: 'u', version: '0.9.0', fecha: 'f' })));
 await t('NO registrar error sin sesión', assertFails(addDoc(collection(anon, 'errores'), { uid: 'x', mensaje: 'x' })));

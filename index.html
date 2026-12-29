@@ -195,7 +195,7 @@ window.addEventListener('online', pintarGuardado);
 window.addEventListener('offline', pintarGuardado);
 // Toda escritura de «store» pasa por el rastreador; las pantallas no tienen que acordarse
 function conRastreo(st) {
-  for (const f of ['guardarPunto', 'guardarPuntos', 'guardarCedula', 'guardarDictamen', 'cerrarEvaluacion', 'crearEvaluacion', 'borrarEvaluacion']) {
+  for (const f of ['guardarPunto', 'guardarPuntos', 'guardarCedula', 'guardarDictamen', 'cerrarEvaluacion', 'reabrirEvaluacion', 'crearEvaluacion', 'borrarEvaluacion']) {
     const original = st[f].bind(st);
     st[f] = (id, ...resto) => rastreador.seguir(typeof id === 'string' ? id : 'nueva', original(id, ...resto));
   }
@@ -249,6 +249,12 @@ function crearStoreDemo() {
       const revs = leer('evaluaciones', {});
       if (revs[id].estado !== 'cerrada') throw new Error('Primero se cierra la evaluación.');
       Object.assign(revs[id], { dictamen, actualizado: hoy() }); guardar('evaluaciones', revs);
+    },
+    async reabrirEvaluacion(id, registro) {
+      const revs = leer('evaluaciones', {}), r = revs[id];
+      if (r.estado !== 'cerrada' || r.dictamen?.resultado !== 'rechazada') throw new Error('Solo se reabre una evaluación rechazada.');
+      Object.assign(r, { estado: 'borrador', reaperturas: [...(r.reaperturas || []), registro], actualizado: hoy() });
+      delete r.dictamen; delete r.cerradaPor; delete r.cerradaFecha; guardar('evaluaciones', revs);
     },
     async borrarEvaluacion(id) {
       const revs = leer('evaluaciones', {}); delete revs[id]; guardar('evaluaciones', revs);
@@ -322,6 +328,9 @@ async function crearStoreFirebase() {
     },
     // Visto bueno del jefe (solo admin y con la evaluación cerrada; lo exige firestore.rules)
     guardarDictamen: (id, dictamen) => F.updateDoc(F.doc(db, 'evaluaciones', id), { dictamen, actualizado: hoy() }),
+    // Reabrir una rechazada: el dictamen pasa a «reaperturas» (historial) y la evaluación vuelve a borrador
+    reabrirEvaluacion: (id, registro) => F.updateDoc(F.doc(db, 'evaluaciones', id), { estado: 'borrador', actualizado: hoy(),
+      reaperturas: F.arrayUnion(registro), dictamen: F.deleteField(), cerradaPor: F.deleteField(), cerradaFecha: F.deleteField() }),
     async borrarEvaluacion(id) {
       // Firestore NO borra las subcolecciones solas: primero los puntos, al final la evaluación.
       // Lotes de 450 (el máximo es 500). La evaluación va en el último lote.
@@ -524,7 +533,7 @@ function filaEvaluacion(r) {
       <td>${k ? `<b>${k.porcentaje.toFixed(2)} %</b><br><small>${esc(k.estatus)}${k.completa ? '' : ' · incompleta'}</small>` : '<small>Sin calificar</small>'}
         ${a ? `<br><small class="sub">Automática ${a.minimo.toFixed(2)}–${a.maximo.toFixed(2)} %${a.faltaAutorizacion ? ' · falta la autorización local' : ''}</small>` : ''}</td>
       <td><span class="pill ${r.estado === 'cerrada' ? 'cerrada' : 'borrador'}">${r.estado === 'cerrada' ? 'Cerrada' : 'En curso'}</span>
-        ${r.dictamen ? `<br>${pillDictamen(r.dictamen)}` : r.estado === 'cerrada' ? '<br><small class="sub">Falta visto bueno</small>' : ''}</td>
+        ${r.dictamen ? `<br>${pillDictamen(r.dictamen)}` : r.estado === 'cerrada' ? '<br><small class="sub">Falta visto bueno</small>' : r.reaperturas?.length ? '<br><small class="sub">Reabierta para corregir</small>' : ''}</td>
       <td style="white-space:nowrap"><a class="btn" href="#/rev/${esc(r.id)}">Abrir</a>
         ${puedeBorrar(r) ? `<span data-borrar="${esc(r.id)}"><button class="btn mal" data-paso="1">Borrar</button></span>` : ''}</td></tr>`;
   } catch (err) {
@@ -575,9 +584,9 @@ async function pantallaInicio() {
   };
 }
 
-// Mismo criterio que firestore.rules: el evaluador borra SUS evaluaciones en curso; el admin, cualquiera.
+// Mismo criterio que firestore.rules: el evaluador borra SUS evaluaciones en curso (si nunca se reabrieron); el admin, cualquiera.
 function puedeBorrar(r) {
-  return usuario.rol === 'admin' || (r.estado !== 'cerrada' && r.evaluadorUid === usuario.uid);
+  return usuario.rol === 'admin' || (r.estado !== 'cerrada' && r.evaluadorUid === usuario.uid && !r.reaperturas?.length);
 }
 // Mismo criterio que firestore.rules: modifica el dueño o el admin. Otro evaluador solo la ve.
 function puedeEditar(r) {
@@ -648,6 +657,7 @@ async function pantallaEvaluacion(id) {
       <div class="fila"><a class="btn" href="#/">Inicio</a><a class="btn" href="#/carga/${esc(id)}">Cargar archivos</a><a class="btn prim" href="#/ced/${esc(id)}">Calificación</a>${conFormato(rev) ? `<a class="btn" href="#/fmt/${esc(id)}">Formato evaluador</a>` : ''}<a class="btn" href="#/rep/${esc(id)}">Reporte</a>
       ${cerrada ? '<span class="pill cerrada">Cerrada: solo lectura</span>' : ajena ? '<span class="pill borrador">De otro evaluador: solo lectura</span>' : '<button id="cerrar" class="prim">Cerrar evaluación</button>'}</div></div>
     <p id="msgCerrar" role="alert" style="color:var(--mal);font-weight:600;margin:0 0 12px"></p>
+    ${!cerrada && rev.reaperturas?.length ? `<div class="bloq"><b>Reabierta para corregir</b>${historialReaperturas(rev)}</div>` : ''}
     <div class="card" style="padding:10px 16px">${guia
         ? `<b>Guía: Excel de la clínica</b> <span class="sub">(${esc(guia.archivo)}, ${esc(guia.fecha)})</span> · ${guia.si} SÍ · ${guia.no} NO${guia.ambos ? ` · ${guia.ambos} con SÍ y NO` : ''} · ${guia.vacios} vacíos (No aplica) · ${guia.sinDato.length} sin dato en el Excel (no vienen o el renglón se parece a varios puntos)${guia.hojasSinUsar.length ? `<br><small class="sub">Pestañas que no reconocí: ${guia.hojasSinUsar.map(esc).join(', ')}. Esos puntos se contestan a mano.</small>` : ''}<br><small class="sub">Lo que dice la clínica es solo una sugerencia: confirma cada punto con la evidencia.</small> <button id="quitarGuia">Quitar guía</button>`
         : `<b>¿La clínica mandó su Excel de cotejo?</b> <small class="sub">Lo vacío se marca «No aplica» y lo que la clínica marcó SÍ o NO aparece como sugerencia. El archivo se lee aquí y no se sube.</small>`}
@@ -966,12 +976,17 @@ function resumenAuto(a) {
     <br><small class="sub">${a.faltaAutorizacion ? `Está en 0 porque falta contestar en la Calificación si cuenta con la autorización de la autoridad local de PC. Si la tiene, sería ${a.sinBloqueo.toFixed(2)} %. ` : a.bloqueado ? `Está en 0 porque no cuenta con la autorización de la autoridad local de PC. ` : ''}Si todo lo «por revisar» cumpliera${a.faltaAutorizacion ? ' y tuviera la autorización' : ''}, llegaría a ${num(a.maximo).toFixed(2)} %. ${n('C')} cumplen · ${n('N')} no cumplen · ${n('NA')} no aplican · ${n('?')} por revisar
     · ${(a.conFirma || []).length} con firmas por confirmar en papel · ${num(a.archivos)} archivo(s) · ${esc(fechaMx(a.fecha))}</small>`;
 }
+// Historial de rechazos: por qué se rechazó y quién la reabrió. Lo ve también el evaluador que corrige.
+function historialReaperturas(rev) {
+  return (rev.reaperturas || []).map(r => `<p style="margin:6px 0 0"><small>${pillDictamen(r.dictamen || {})} ${esc(fechaMx(r.dictamen?.fecha))} con ${num(r.dictamen?.porcentaje).toFixed(2)} % · <i>${esc(r.dictamen?.comentario || '')}</i>
+    <br>Reabierta por ${esc(r.porCorreo || r.porUid)} el ${esc(fechaMx(r.fecha))}</small></p>`).join('');
+}
 function tarjetaDictamen(rev) {
   const d = rev.dictamen;
   const k = calificacionDe(rev), a = autoDe(rev);
   const hecho = d ? `<p>${pillDictamen(d)} con ${num(d.porcentaje).toFixed(2)} % · ${esc(d.porCorreo || '')} · ${esc(fechaMx(d.fecha))}${d.comentario ? `<br><i>${esc(d.comentario)}</i>` : ''}</p>` : '';
-  if (rev.estado !== 'cerrada') return `<div class="card"><b>Visto bueno del jefe</b><p class="sub" style="margin-bottom:0">Cuando el evaluador confirme lo «por revisar» y cierre la evaluación, el jefe la acepta (da paso) o la rechaza.</p></div>`;
-  if (usuario.rol !== 'admin') return `<div class="card"><b>Visto bueno del jefe</b>${hecho || '<p class="sub" style="margin-bottom:0">Pendiente: lo da el jefe (cuenta de administrador).</p>'}</div>`;
+  if (rev.estado !== 'cerrada') return `<div class="card"><b>Visto bueno del jefe</b><p class="sub" style="margin-bottom:0">Cuando el evaluador confirme lo «por revisar» y cierre la evaluación, el jefe la acepta (da paso) o la rechaza.</p>${historialReaperturas(rev)}</div>`;
+  if (usuario.rol !== 'admin') return `<div class="card"><b>Visto bueno del jefe</b>${hecho || '<p class="sub" style="margin-bottom:0">Pendiente: lo da el jefe (cuenta de administrador).</p>'}${historialReaperturas(rev)}</div>`;
   return `<div class="card" id="dictamen"><b>Visto bueno del jefe</b>${hecho}
     <p class="sub">Calificación de la cédula: <b>${k ? k.porcentaje.toFixed(2) + ' % · ' + esc(k.estatus) : 'sin calificar'}</b>${a ? ` · automática ${a.minimo.toFixed(2)} % (preliminar: la calcula la computadora del evaluador)` : ''}</p>
     <label for="dicCom">Comentario <small class="sub">(obligatorio para rechazar)</small></label>
@@ -979,11 +994,19 @@ function tarjetaDictamen(rev) {
     <p class="sub" id="dicMsg" role="alert"></p>
     <div class="fila"><button class="prim" data-dic="aceptada" ${k ? '' : 'disabled'}>Aceptar calificación · da paso</button>
       <button class="btn mal" data-dic="rechazada">Rechazar · no da paso</button></div>
-    ${k ? '' : '<p class="sub" style="margin:8px 0 0">Se cerró sin calificar la cédula: no se puede aceptar, solo rechazar.</p>'}</div>`;
+    ${k ? '' : '<p class="sub" style="margin:8px 0 0">Se cerró sin calificar la cédula: no se puede aceptar, solo rechazar.</p>'}
+    ${d?.resultado === 'rechazada' ? '<p style="margin:12px 0 0"><button data-reabrir="1">Reabrir para corregir</button> <small class="sub">Vuelve a quedar en curso con todas sus respuestas. El rechazo se conserva en el historial.</small></p>' : ''}${historialReaperturas(rev)}</div>`;
 }
 function montarDictamen(rev, id) {
   const caja = $('#dictamen'); if (!caja) return;
   caja.onclick = async (e) => {
+    if (e.target.closest('button[data-reabrir]')) {
+      if (!confirm('La evaluación volverá a quedar en curso para corregirla. Queda registrado que tú la reabriste. ¿Continuar?')) return;
+      caja.querySelectorAll('button').forEach(x => (x.disabled = true));
+      try { await store.reabrirEvaluacion(id, { porUid: usuario.uid, porCorreo: usuario.correo || '', fecha: hoy(), dictamen: rev.dictamen }); }
+      catch (err) { avisarError('No se reabrió la evaluación: ' + err.message, err); }
+      return router();
+    }
     const b = e.target.closest('button[data-dic]'); if (!b) return;
     const comentario = $('#dicCom').value.trim();
     if (b.dataset.dic === 'rechazada' && comentario.length < 5) { $('#dicMsg').textContent = 'Escribe por qué se rechaza (lo que la unidad debe corregir).'; $('#dicCom').focus(); return; }

@@ -18,7 +18,9 @@ service cloud.firestore {
     }
     // Borrar: el evaluador solo SUS evaluaciones en curso; el admin cualquiera (también cerradas).
     function puedeBorrar(ev) {
-      return isAdmin() || (isEvaluador() && ev.estado != 'cerrada' && ev.evaluadorUid == request.auth.uid);
+      return isAdmin() || (isEvaluador() && ev.estado != 'cerrada' && ev.evaluadorUid == request.auth.uid
+        // Una reabierta guarda el rechazo del jefe: es evidencia, solo el admin la borra
+        && ev.get('reaperturas', []).size() == 0);
     }
 
     // Cada quien puede leer SOLO su propio documento de usuario. Nadie escribe desde la app.
@@ -87,6 +89,19 @@ service cloud.firestore {
         // Rechazar sin decir por qué no sirve a la unidad
         && (d.resultado == 'aceptada' || d.get('comentario', '').size() >= 5);
     }
+    // v0.13.0: reabrir una RECHAZADA para corregirla. El rechazo no se pierde: pasa a la lista «reaperturas»,
+    // que solo crece (los registros anteriores no se pueden cambiar ni quitar).
+    function reaperturaValida(antes, nuevo) {
+      let previas = antes.get('reaperturas', []);
+      let n = previas.size();
+      let r = nuevo.reaperturas[n];
+      return nuevo.reaperturas.size() == n + 1 && n < 20
+        && (n == 0 || nuevo.reaperturas[0:n] == previas)
+        && r.keys().hasOnly(['porUid', 'porCorreo', 'fecha', 'dictamen'])
+        && r.porUid == request.auth.uid
+        && textoCorto(r.get('porCorreo', ''), 200) && textoCorto(r.fecha, 40)
+        && r.dictamen == antes.dictamen;
+    }
     function resumenValido(r) {
       return r is map && r.avance is number && r.cumplimiento is number
         && r.avance >= 0 && r.avance <= 100 && r.cumplimiento >= 0 && r.cumplimiento <= 100;
@@ -141,6 +156,17 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['dictamen', 'actualizado'])
         && dictamenValido(request.resource.data.dictamen)
         && textoCorto(request.resource.data.get('actualizado', ''), 40);
+
+      // Reabrir: solo el admin y solo una cerrada con dictamen «rechazada» (decisión de Angel, 28-dic-2026).
+      allow update: if isAdmin()
+        && resource.data.estado == 'cerrada'
+        && resource.data.get('dictamen', {}).get('resultado', '') == 'rechazada'
+        && request.resource.data.estado == 'borrador'
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['estado', 'dictamen', 'reaperturas', 'cerradaPor', 'cerradaFecha', 'actualizado'])
+        && !request.resource.data.keys().hasAny(['dictamen', 'cerradaPor', 'cerradaFecha'])
+        && textoCorto(request.resource.data.get('actualizado', ''), 40)
+        && reaperturaValida(resource.data, request.resource.data);
 
       // Una evaluación cerrada es evidencia: solo el admin la puede borrar.
       allow delete: if puedeBorrar(resource.data);

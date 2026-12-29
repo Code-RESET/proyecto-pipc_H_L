@@ -14,7 +14,7 @@ PWA de un solo `index.html` (HTML/JS sin build) para evaluar Programas Internos 
 | `data/catalogo-2027.json` | La lista de cotejo. Si el OOAD la cambia, solo se cambia este archivo |
 | `tools/build_catalog.py` | Genera el catálogo a partir del Apéndice A de la especificación |
 | `firestore.rules` | Reglas de seguridad de Firestore |
-| `tests/reglas.test.mjs` | 75 pruebas de las reglas en el emulador |
+| `tests/reglas.test.mjs` | 91 pruebas de las reglas en el emulador |
 | `calificacion.js`, `data/cedula-2027.json` | Calificación con las fórmulas de la Cédula de Evaluación 2027 (`tests/calificacion.test.mjs`, 8 pruebas) |
 | `guardado.js` | Guardado seguro: guarda solo lo que cambió, recuerda lo que falló y avisa lo que sigue sin guardar (`tests/guardado.test.mjs`, 8 pruebas) |
 | `autocalificacion.js`, `data/reglas-auto-2027.json` | Calificación automática con reglas fijas, sin IA (`tests/autocalificacion.test.mjs`, 25 pruebas) |
@@ -54,7 +54,7 @@ Requiere Node y Java.
 ```bash
 cd tests
 npm ci --legacy-peer-deps
-npm run test:reglas        # debe decir: 75 pasaron, 0 fallaron
+npm run test:reglas        # debe decir: 91 pasaron, 0 fallaron
 npm run test:lector        # debe decir: pass 30, fail 0
 npm run test:calificacion  # debe decir: pass 8, fail 0
 npm run test:auto          # debe decir: pass 25, fail 0
@@ -78,7 +78,8 @@ evaluaciones/{id}              unidad{tipo, nombreCompleto, clavePresupuestal, m
                                cedula{indicador: "C"|"N"|"NA"}, autorizacionLocal{aplica, cumple},
                                calificacion{porcentaje, resultado, estatus, bloqueado, completa, version},
                                calificacionAuto{respuestas, detalle{v, m, d, f, n}, minimo, maximo…}: números y motivos, nunca texto del PIPC,
-                               dictamen{resultado, porcentaje, comentario, porUid, porCorreo, fecha}   (solo admin, solo cerrada)
+                               dictamen{resultado, porcentaje, comentario, porUid, porCorreo, fecha}   (solo admin, solo cerrada),
+                               reaperturas[{porUid, porCorreo, fecha, dictamen}]   (historial de rechazos; solo crece)
 evaluaciones/{id}/puntos/{S##.##} humano{valor: "SI"|"NO"|"NA"|null, observacion, uid, fecha}
 errores/{auto}                 mensaje, stack, url, version, uid, fecha
 ```

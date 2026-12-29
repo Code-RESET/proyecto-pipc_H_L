@@ -30,7 +30,12 @@
 - (22) Al publicar no se mezclan archivos viejos y nuevos, y el OCR guardado se conserva.
 - (23) Teclado y lector de pantalla en login, Excel y autorización; nombres con `$&`; README al día.
 
-Pruebas: 164 (75 de reglas en el emulador y 89 de cálculo, lectura y guardado).
+**Nuevo: reabrir una evaluación rechazada** (decisión de Angel, 28-dic-2026)
+- El admin tiene el botón «Reabrir para corregir» solo en las rechazadas. Vuelve a quedar en curso con todas sus respuestas.
+- El rechazo no se pierde: pasa al historial (`reaperturas`) con motivo, quién la reabrió y cuándo. Las reglas no dejan cambiarlo ni quitarlo.
+- El evaluador ve el motivo al abrirla. Una evaluación reabierta solo la puede borrar el admin.
+
+Pruebas: 180 (91 de reglas en el emulador y 89 de cálculo, lectura y guardado).
 
 ## 0.12.1 · Diagnóstico de «Sin permisos»
 - La pantalla «Sin permisos» muestra el UID de la cuenta, si existe su documento en `usuarios` y el rol exacto que se leyó (entre comillas, para ver espacios). Botón «Copiar mi UID».
